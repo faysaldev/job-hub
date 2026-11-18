@@ -109,7 +109,8 @@ export default function AdminOperationsCenter() {
   const [decision, setDecision] = useState("");
   const [reason, setReason] = useState("");
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
-  useEffect(() => { if (rehydrated && !user) router.replace("/auth"); }, [rehydrated, user, router]);
+  // Allow anonymous visitors to see the "Platform administrator access required" screen
+  // instead of being immediately pushed away to /auth.
   useEffect(() => { const timeout = setTimeout(() => { setDebounced(search); setPage(1); }, 320);
     return () => clearTimeout(timeout); }, [search]);
   const overview = useOperationsOverviewQuery(undefined, { skip: !permitted });

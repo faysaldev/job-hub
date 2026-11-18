@@ -750,7 +750,7 @@ const Jobs = () => {
                 <Card className="mb-6 overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/90 p-5 shadow-sm backdrop-blur">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                      <h2 className="mb-1 text-2xl font-black tracking-tight text-[#163B5C]">
+                      <h1 className="mb-1 text-2xl font-black tracking-tight text-neutral-900">
                         {selectedCategory
                           ? `${jobCategories.find((c) => c.id === selectedCategory)?.name ?? "Category"} Jobs`
                           : "Available Positions"}
@@ -766,7 +766,7 @@ const Jobs = () => {
                             }
                           </span>
                         )}
-                      </h2>
+                      </h1>
                       <p aria-live="polite" className="text-sm font-medium text-[#516C83]">
                         {isFetching ? (
                           "Loading..."

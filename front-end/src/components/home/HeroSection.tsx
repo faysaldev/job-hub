@@ -1,50 +1,52 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
-  ArrowRight,
-  Briefcase,
-  ChevronDown,
-  DollarSign,
   MapPin,
   Search,
+  Sparkles,
   X,
+  ChevronDown,
 } from "lucide-react";
-import { Skeleton } from "@/src/components/feedback/LoadingStates";
 import type { DiscoveryJob } from "@/src/redux/features/generals/generalsApi";
-import JobCard from "@/src/components/jobs/JobCard";
-import type { Job } from "@/src/types";
 
 interface HeroSectionProps {
   searchQuery: string;
   setSearchQuery: (value: string) => void;
-  onSearch: () => void;
+  onSearch: (params?: { query?: string; location?: string }) => void;
   onTrendingClick: (term: string) => void;
-  heroJobs: DiscoveryJob[];
-  isLoading: boolean;
-  totalCategoryJobs: number;
+  heroJobs?: DiscoveryJob[];
+  isLoading?: boolean;
+  totalCategoryJobs?: number;
 }
 
-const DEFAULT_TAGS = ["Product Designer", "Artist", "Game Designer", "Designer"];
-const LOCATION_OPTIONS = ["All Countries", "United States", "United Kingdom", "Germany", "Remote"];
-const JOB_TYPE_OPTIONS = ["Job Type", "Full-time", "Part-time", "Remote", "Contract"];
-const SALARY_OPTIONS = ["Salary Range", "$30k - $50k", "$50k - $80k", "$80k - $120k", "$120k+"];
+const POPULAR_TAGS = [
+  "Video Editor",
+  "UI/UX Designer",
+  "Motion Designer",
+  "Content Creator",
+  "Brand Identity",
+  "Full Stack Dev",
+];
+
+const LOCATION_OPTIONS = [
+  "All Countries",
+  "United States",
+  "United Kingdom",
+  "Germany",
+  "Canada",
+  "Remote",
+];
 
 export default function HeroSection({
   searchQuery,
   setSearchQuery,
   onSearch,
   onTrendingClick,
-  heroJobs,
-  isLoading,
-  totalCategoryJobs,
 }: HeroSectionProps) {
-  const [activeTags, setActiveTags] = useState<string[]>(DEFAULT_TAGS);
+  const [activeTags, setActiveTags] = useState<string[]>([]);
   const [selectedLocation, setSelectedLocation] = useState("All Countries");
-  const [selectedType, setSelectedType] = useState("Job Type");
-  const [selectedSalary, setSelectedSalary] = useState("Salary Range");
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [showLocationMenu, setShowLocationMenu] = useState(false);
 
   const removeTag = (tagToRemove: string) => {
     setActiveTags(activeTags.filter((t) => t !== tagToRemove));
@@ -63,241 +65,153 @@ export default function HeroSection({
       e.preventDefault();
       if (searchQuery.trim()) {
         addTag(searchQuery);
-        setSearchQuery("");
       }
-      onSearch();
+      onSearch({
+        query: searchQuery.trim() || activeTags.join(" "),
+        location: selectedLocation === "All Countries" ? "" : selectedLocation,
+      });
     }
   };
 
-  const formattedHeroJobs: Job[] = heroJobs.map((j) => ({
-    id: j._id,
-    title: j.title,
-    company: j.company?.companyName || "Technology Partner",
-    companyLogo: j.company?.companyLogo,
-    location: j.location || j.locationType || "Global / Remote",
-    remote: (j.locationType || "").toLowerCase() === "remote",
-    type: j.type || "Full-Time",
-    experienceLevel: "Mid-Senior",
-    salaryMin: j.salaryMin,
-    salaryMax: j.salaryMax,
-    salaryPeriod: (j.salaryPeriod as any) || "yearly",
-    description: `Join as ${j.title}. Lead cross-functional initiatives, deliver outstanding software, and grow your career.`,
-    skills: ["Design", "Product", "Strategy"],
-    status: "active",
-    createdAt: j.createdAt,
-  }));
+  const handleSearchSubmit = () => {
+    onSearch({
+      query: searchQuery.trim() || activeTags.join(" "),
+      location: selectedLocation === "All Countries" ? "" : selectedLocation,
+    });
+  };
 
   return (
-    <section className="border-b border-[#e5e7eb] bg-[#f4f6f8] py-12 md:py-16">
-      <div className="jh-container">
-        {/* Hero Header */}
-        <div className="max-w-3xl mb-8">
-          <p className="jh-kicker mb-3">Find work. Build your next chapter.</p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl md:text-5xl leading-tight">
-            The right opportunity starts with a better search.
-          </h1>
-          <p className="mt-3 text-sm text-[#596d7e] leading-relaxed max-w-xl">
-            Filter through verified positions, compare competitive salary ranges, and connect directly with hiring teams.
-          </p>
+    <section className="relative overflow-hidden bg-gradient-to-b from-[#f0f9ff]/60 via-white to-white py-16 sm:py-20 lg:py-24">
+      {/* Subtle background ambient blur */}
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-sky-100/40 blur-3xl" />
+
+      <div className="jh-container relative z-10 mx-auto max-w-5xl text-center">
+        {/* Top Announcement Pill */}
+        <div className="inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/90 px-4 py-1.5 shadow-xs backdrop-blur-md transition-transform hover:scale-[1.02]">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-100 text-sky-600">
+            <Sparkles size={12} className="text-sky-600" />
+          </span>
+          <span className="text-xs font-semibold text-neutral-800">
+            10,000+ Creative Professionals Ready to Collaborate
+          </span>
         </div>
 
-        {/* Floating Search Bar matching Reference Image */}
-        <div className="relative z-20 mb-8 rounded-2xl border border-[#eaecf0] bg-white p-1.5 shadow-2xs">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-            {/* Search icon + Tag chips + text input */}
-            <div className="flex flex-1 flex-wrap items-center gap-1.5 px-2 py-0.5 min-h-[36px]">
-              <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
-              {activeTags.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center gap-1 rounded-md border border-neutral-200/70 bg-[#f4f5f7] px-2 py-0.5 text-[11px] font-medium text-neutral-700"
-                >
-                  {tag}
-                  <button
-                    type="button"
-                    onClick={() => removeTag(tag)}
-                    aria-label={`Remove ${tag} tag`}
-                    className="text-neutral-400 hover:text-black transition-colors"
+        {/* Main Title */}
+        <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-neutral-900 sm:text-5xl lg:text-6xl lg:leading-[1.12]">
+          Hire the Perfect <br className="hidden sm:inline" />
+          <span className="text-neutral-950">Creative Talent</span>
+        </h1>
+
+        {/* Subtitle */}
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-neutral-600 sm:text-lg">
+          Connect with vetted video editors, designers, photographers, and creative pros to bring your projects to life.
+        </p>
+
+        {/* Floating Unified Search Bar */}
+        <div className="mx-auto mt-8 max-w-3xl">
+          <div className="rounded-2xl border border-neutral-200/90 bg-white p-2 shadow-lg shadow-sky-950/5 transition-all focus-within:border-sky-300 focus-within:shadow-sky-500/10 sm:rounded-full sm:p-2.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              {/* Keyword / Role Input + Tag Chips */}
+              <div className="flex flex-1 flex-wrap items-center gap-1.5 px-3 py-1">
+                <Search size={16} className="text-neutral-400 shrink-0" />
+                {activeTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700"
                   >
-                    <X size={11} />
-                  </button>
-                </span>
-              ))}
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={activeTags.length ? "Add keyword..." : "Search job title, skills..."}
-                className="min-w-[80px] flex-1 bg-transparent text-xs text-[#111827] placeholder:text-neutral-400 focus:outline-none"
-              />
-            </div>
+                    {tag}
+                    <button
+                      type="button"
+                      onClick={() => removeTag(tag)}
+                      className="text-neutral-400 hover:text-black"
+                      aria-label={`Remove ${tag}`}
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={
+                    activeTags.length
+                      ? "Add more skills..."
+                      : "Search by role, skill, or keyword..."
+                  }
+                  className="min-w-[140px] flex-1 bg-transparent text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+                />
+              </div>
 
-            {/* Dropdown Filters Divider */}
-            <div className="hidden h-5 w-px bg-neutral-200 lg:block mx-0.5" />
+              {/* Divider */}
+              <div className="hidden h-7 w-px bg-neutral-200 sm:block" />
 
-            {/* Location Dropdown */}
-            <div className="relative">
+              {/* Location Select */}
+              <div className="relative shrink-0 px-2 sm:px-0">
+                <button
+                  type="button"
+                  onClick={() => setShowLocationMenu(!showLocationMenu)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-50 sm:w-auto sm:justify-start"
+                >
+                  <MapPin size={15} className="text-neutral-400 shrink-0" />
+                  <span className="truncate max-w-[120px] font-medium text-neutral-700">
+                    {selectedLocation}
+                  </span>
+                  <ChevronDown size={14} className="text-neutral-400 shrink-0" />
+                </button>
+
+                {showLocationMenu && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-2xl border border-neutral-100 bg-white p-1.5 shadow-xl">
+                    {LOCATION_OPTIONS.map((loc) => (
+                      <button
+                        key={loc}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLocation(loc);
+                          setShowLocationMenu(false);
+                        }}
+                        className={`w-full rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
+                          selectedLocation === loc
+                            ? "bg-sky-50 text-sky-700 font-semibold"
+                            : "text-neutral-700 hover:bg-neutral-100"
+                        }`}
+                      >
+                        {loc}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Search Action Button */}
               <button
                 type="button"
-                onClick={() => setActiveDropdown(activeDropdown === "location" ? null : "location")}
-                className="flex w-full items-center justify-between gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 transition-colors lg:w-auto"
+                onClick={handleSearchSubmit}
+                className="inline-flex h-11 items-center justify-center rounded-xl bg-[#0369a1] px-6 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#0284c7] hover:shadow-md sm:rounded-full sm:px-7"
               >
-                <div className="flex items-center gap-1.5">
-                  <MapPin size={13} className="text-neutral-400 shrink-0" />
-                  <span>{selectedLocation}</span>
-                </div>
-                <ChevronDown size={12} className="text-neutral-400 shrink-0" />
+                Search
               </button>
-              {activeDropdown === "location" && (
-                <div className="absolute left-0 top-full z-50 mt-1 w-36 rounded-xl border border-neutral-200/90 bg-white p-1 shadow-md">
-                  {LOCATION_OPTIONS.map((loc) => (
-                    <button
-                      key={loc}
-                      type="button"
-                      onClick={() => {
-                        setSelectedLocation(loc);
-                        setActiveDropdown(null);
-                      }}
-                      className="w-full text-left rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-black transition-colors"
-                    >
-                      {loc}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
+          </div>
+        </div>
 
-            <div className="hidden h-5 w-px bg-neutral-200 lg:block mx-0.5" />
-
-            {/* Job Type Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setActiveDropdown(activeDropdown === "type" ? null : "type")}
-                className="flex w-full items-center justify-between gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 transition-colors lg:w-auto"
-              >
-                <div className="flex items-center gap-1.5">
-                  <Briefcase size={13} className="text-neutral-400 shrink-0" />
-                  <span>{selectedType}</span>
-                </div>
-                <ChevronDown size={12} className="text-neutral-400 shrink-0" />
-              </button>
-              {activeDropdown === "type" && (
-                <div className="absolute left-0 top-full z-50 mt-1 w-36 rounded-xl border border-neutral-200/90 bg-white p-1 shadow-md">
-                  {JOB_TYPE_OPTIONS.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => {
-                        setSelectedType(t);
-                        setActiveDropdown(null);
-                      }}
-                      className="w-full text-left rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-black transition-colors"
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="hidden h-5 w-px bg-neutral-200 lg:block mx-0.5" />
-
-            {/* Salary Range Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setActiveDropdown(activeDropdown === "salary" ? null : "salary")}
-                className="flex w-full items-center justify-between gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-neutral-600 hover:text-black hover:bg-neutral-50 transition-colors lg:w-auto"
-              >
-                <div className="flex items-center gap-1.5">
-                  <DollarSign size={13} className="text-neutral-400 shrink-0" />
-                  <span>{selectedSalary}</span>
-                </div>
-                <ChevronDown size={12} className="text-neutral-400 shrink-0" />
-              </button>
-              {activeDropdown === "salary" && (
-                <div className="absolute left-0 top-full z-50 mt-1 w-36 rounded-xl border border-neutral-200/90 bg-white p-1 shadow-md">
-                  {SALARY_OPTIONS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSalary(s);
-                        setActiveDropdown(null);
-                      }}
-                      className="w-full text-left rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-black transition-colors"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* START SEARCHING Sleek Black CTA Button matching reference */}
+        {/* Popular Tags Row */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-neutral-500">
+          <span className="font-semibold text-neutral-600">Popular:</span>
+          {POPULAR_TAGS.map((tag) => (
             <button
+              key={tag}
               type="button"
-              onClick={onSearch}
-              className="inline-flex h-[30px] items-center justify-center rounded-lg bg-black px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white hover:bg-neutral-800 transition-colors shadow-2xs shrink-0"
+              onClick={() => {
+                addTag(tag);
+                onTrendingClick(tag);
+              }}
+              className="rounded-full border border-neutral-200/80 bg-white px-3 py-1 font-medium text-neutral-600 shadow-2xs transition-colors hover:border-sky-300 hover:bg-sky-50/50 hover:text-sky-700"
             >
-              Start Searching
+              {tag}
             </button>
-          </div>
-        </div>
-
-        {/* Quick Trending Tags & Count */}
-        <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#596d7e]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[#596d7e]">Popular:</span>
-            {["Full Time", "Remote", "Product Design", "Engineering", "AI"].map((term) => (
-              <button
-                key={term}
-                type="button"
-                onClick={() => {
-                  addTag(term);
-                  onTrendingClick(term);
-                }}
-                className="rounded-md border border-[#e5e7eb] bg-white px-2.5 py-1 text-xs font-medium text-neutral-600 hover:border-neutral-300 hover:text-black transition-colors"
-              >
-                {term}
-              </button>
-            ))}
-          </div>
-          {totalCategoryJobs > 0 && (
-            <p className="text-xs text-[#596d7e]">
-              <strong className="font-bold text-[#111827]">{totalCategoryJobs.toLocaleString()}</strong> open positions currently available
-            </p>
-          )}
-        </div>
-
-        {/* Featured Preview Grid */}
-        <div className="mt-10">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#596d7e]">
-              Top Picks For Today
-            </h2>
-            <Link
-              href="/job"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-black hover:underline"
-            >
-              Explore all <ArrowRight size={13} />
-            </Link>
-          </div>
-
-          {isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              <Skeleton className="h-44 rounded-2xl" />
-              <Skeleton className="h-44 rounded-2xl" />
-            </div>
-          ) : formattedHeroJobs.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              {formattedHeroJobs.slice(0, 2).map((job) => (
-                <JobCard key={job.id} job={job} />
-              ))}
-            </div>
-          ) : null}
+          ))}
         </div>
       </div>
     </section>
