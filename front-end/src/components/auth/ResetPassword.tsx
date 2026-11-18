@@ -189,7 +189,7 @@ const ResetPassword = ({ onSubmit, loading }: ResetPasswordProps) => {
 
       <Button
         type="submit"
-        className="w-full h-11 bg-black hover:bg-neutral-800 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-2xs transition-all cursor-pointer"
+        className="w-full h-11 bg-black hover:bg-neutral-800 active:bg-neutral-900 text-white rounded-none border border-black text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         disabled={loading || !passwordsMatch || passwordStrength.strength === "weak"}
       >
         {loading ? (

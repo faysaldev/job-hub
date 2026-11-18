@@ -122,10 +122,10 @@ const OTPVerification = ({ email, onVerify, onResend, loading, timeLeft }: OTPVe
 
       {/* Verify Button */}
       <Button
-        className={`w-full h-11 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-2xs ${
+        className={`w-full h-11 rounded-none border text-xs font-bold uppercase tracking-widest transition-colors ${
           isComplete
-            ? "bg-black hover:bg-neutral-800 text-white cursor-pointer"
-            : "bg-neutral-200 text-neutral-400 cursor-not-allowed"
+            ? "bg-black hover:bg-neutral-800 active:bg-neutral-900 border-black text-white cursor-pointer"
+            : "bg-neutral-100 border-neutral-200 text-neutral-400 cursor-not-allowed"
         }`}
         onClick={handleVerify}
         disabled={loading || !isComplete}

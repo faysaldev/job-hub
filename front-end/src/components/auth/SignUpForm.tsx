@@ -1,5 +1,7 @@
+"use client";
+
 import { useState } from "react";
-import { Button } from "@/src/components/ui/button";
+import Link from "next/link";
 import { Input } from "@/src/components/ui/input";
 import { Label } from "@/src/components/ui/label";
 import { Checkbox } from "@/src/components/ui/checkbox";
@@ -22,84 +24,116 @@ interface SignUpFormProps {
   fieldErrors?: Record<string, string>;
 }
 
-const SignUpForm = ({ loading, handleSignUp, error, fieldErrors = {} }: SignUpFormProps) => {
+const SignUpForm = ({
+  loading,
+  handleSignUp,
+  error,
+  fieldErrors = {},
+}: SignUpFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [userType, setUserType] = useState("seeker");
 
   return (
     <form onSubmit={handleSignUp} className="space-y-4">
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-      <div className="space-y-2">
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+        >
+          {error}
+        </div>
+      )}
+
+      {/* Full Name */}
+      <div className="space-y-1.5">
         <Label
           htmlFor="name"
-          className="text-[#163B5C] font-semibold text-sm tracking-wide"
+          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
         >
           Full Name
         </Label>
         <div className="relative">
-          <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]/80" />
+          <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
           <Input
             id="name"
             aria-invalid={!!fieldErrors.name}
             name="name"
-            placeholder="Enter your full name"
+            placeholder="John Doe"
             required
-            className="pl-11 h-12 border-slate-200/60 bg-white/60 backdrop-blur-md shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] focus:bg-white focus:border-[#163B5C] focus:ring-4 focus:ring-[#163B5C]/10 transition-all duration-300 rounded-xl placeholder:text-[#516C83]/50 text-[#163B5C]"
+            className="h-11 pl-10 pr-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
           />
         </div>
+        {fieldErrors.name && (
+          <p role="alert" className="text-xs text-red-700 font-medium">
+            {fieldErrors.name}
+          </p>
+        )}
       </div>
-      {fieldErrors.name && <p role="alert" className="text-xs text-red-700">{fieldErrors.name}</p>}
-      <div className="space-y-2">
+
+      {/* Email Address */}
+      <div className="space-y-1.5">
         <Label
           htmlFor="signup-email"
-          className="text-[#163B5C] font-semibold text-sm tracking-wide"
+          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
         >
           Email Address
         </Label>
         <div className="relative">
-          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]/80" />
+          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
           <Input
             id="signup-email"
             aria-invalid={!!fieldErrors.email}
             name="signup-email"
             type="email"
-            placeholder="Enter your email"
+            placeholder="you@example.com"
             required
-            className="pl-11 h-12 border-slate-200/60 bg-white/60 backdrop-blur-md shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] focus:bg-white focus:border-[#163B5C] focus:ring-4 focus:ring-[#163B5C]/10 transition-all duration-300 rounded-xl placeholder:text-[#516C83]/50 text-[#163B5C]"
+            className="h-11 pl-10 pr-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
           />
         </div>
+        {fieldErrors.email && (
+          <p role="alert" className="text-xs text-red-700 font-medium">
+            {fieldErrors.email}
+          </p>
+        )}
       </div>
-      {fieldErrors.email && <p role="alert" className="text-xs text-red-700">{fieldErrors.email}</p>}
-      <div className="space-y-2">
+
+      {/* Phone Number */}
+      <div className="space-y-1.5">
         <Label
           htmlFor="phone"
-          className="text-[#163B5C] font-semibold text-sm tracking-wide"
+          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
         >
           Phone Number
         </Label>
         <div className="relative">
-          <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]/80" />
+          <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
           <Input
             id="phone"
             aria-invalid={!!fieldErrors.phoneNumber}
             name="phone"
             type="tel"
-            placeholder="Your contact number"
+            placeholder="+1 (555) 000-0000"
             required
-            className="pl-11 h-12 border-slate-200/60 bg-white/60 backdrop-blur-md shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] focus:bg-white focus:border-[#163B5C] focus:ring-4 focus:ring-[#163B5C]/10 transition-all duration-300 rounded-xl placeholder:text-[#516C83]/50 text-[#163B5C]"
+            className="h-11 pl-10 pr-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
           />
         </div>
+        {fieldErrors.phoneNumber && (
+          <p role="alert" className="text-xs text-red-700 font-medium">
+            {fieldErrors.phoneNumber}
+          </p>
+        )}
       </div>
-      {fieldErrors.phoneNumber && <p role="alert" className="text-xs text-red-700">{fieldErrors.phoneNumber}</p>}
-      <div className="space-y-2">
+
+      {/* Password */}
+      <div className="space-y-1.5">
         <Label
           htmlFor="signup-password"
-          className="text-[#163B5C] font-semibold text-sm tracking-wide"
+          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
         >
           Password
         </Label>
         <div className="relative">
-          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]/80" />
+          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
           <Input
             id="signup-password"
             aria-invalid={!!fieldErrors.password}
@@ -107,96 +141,118 @@ const SignUpForm = ({ loading, handleSignUp, error, fieldErrors = {} }: SignUpFo
             minLength={8}
             maxLength={128}
             type={showPassword ? "text" : "password"}
-            placeholder="Create a strong password"
+            placeholder="At least 8 characters"
             required
-            className="pl-11 pr-10 h-12 border-slate-200/60 bg-white/60 backdrop-blur-md shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] focus:bg-white focus:border-[#163B5C] focus:ring-4 focus:ring-[#163B5C]/10 transition-all duration-300 rounded-xl placeholder:text-[#516C83]/50 text-[#163B5C]"
+            className="h-11 pl-10 pr-10 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
           />
           <button
             type="button"
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#516C83]/80 hover:text-[#163B5C] transition-colors cursor-pointer"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
           >
-            {showPassword ? (
-              <EyeOff className="h-5 w-5" />
-            ) : (
-              <Eye className="h-5 w-5" />
-            )}
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
+        {fieldErrors.password && (
+          <p role="alert" className="text-xs text-red-700 font-medium">
+            {fieldErrors.password}
+          </p>
+        )}
       </div>
-      {fieldErrors.password && <p role="alert" className="text-xs text-red-700">{fieldErrors.password}</p>}
-      <div className="space-y-2">
-        <Label className="text-[#163B5C] font-semibold text-sm tracking-wide">
-          I am a
+
+      {/* Role Selector (I am a Job Seeker vs Recruiter) */}
+      <div className="space-y-1.5 pt-1">
+        <Label className="text-xs font-bold uppercase tracking-wider text-neutral-700">
+          I am registering as a
         </Label>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => setUserType("seeker")}
             aria-pressed={userType === "seeker"}
-            className={`flex items-center justify-center gap-3 p-2 md:p-4 rounded-2xl border-2 transition-all duration-500 group/btn relative overflow-hidden cursor-pointer ${
+            className={`flex items-center justify-center gap-2.5 p-3 rounded-none border transition-all cursor-pointer ${
               userType === "seeker"
-                ? "border-[#163B5C] bg-[#163B5C]/5 text-[#163B5C] shadow-md shadow-[#163B5C]/5"
-                : "border-slate-200/60 bg-white/60 text-[#516C83] hover:border-[#163B5C]/30 hover:bg-white"
+                ? "border-black bg-black text-white shadow-xs"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
             }`}
           >
             <div
-              className={`p-2 rounded-lg transition-colors ${userType === "seeker" ? "bg-[#163B5C] text-white" : "bg-[#516C83]/10"}`}
+              className={`flex h-6 w-6 items-center justify-center rounded-none transition-colors ${
+                userType === "seeker"
+                  ? "bg-white text-black"
+                  : "bg-neutral-100 text-neutral-600"
+              }`}
             >
-              <Search className="h-4 w-4" />
+              <Search size={13} />
             </div>
-            <span className="font-bold text-sm">Job Seeker</span>
+            <span className="font-bold text-xs uppercase tracking-widest">Job Seeker</span>
           </button>
+
           <button
             type="button"
             onClick={() => setUserType("recruiter")}
             aria-pressed={userType === "recruiter"}
-            className={`flex items-center justify-center gap-3 p-1 md:p-4 rounded-2xl border-2 transition-all duration-500 group/btn relative overflow-hidden cursor-pointer ${
+            className={`flex items-center justify-center gap-2.5 p-3 rounded-none border transition-all cursor-pointer ${
               userType === "recruiter"
-                ? "border-[#163B5C] bg-[#163B5C]/5 text-[#163B5C] shadow-md shadow-[#163B5C]/5"
-                : "border-slate-200/60 bg-white/60 text-[#516C83] hover:border-[#163B5C]/30 hover:bg-white"
+                ? "border-black bg-black text-white shadow-xs"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
             }`}
           >
             <div
-              className={`p-2 rounded-lg transition-colors ${userType === "recruiter" ? "bg-[#163B5C] text-white" : "bg-[#516C83]/10"}`}
+              className={`flex h-6 w-6 items-center justify-center rounded-none transition-colors ${
+                userType === "recruiter"
+                  ? "bg-white text-black"
+                  : "bg-neutral-100 text-neutral-600"
+              }`}
             >
-              <Briefcase className="h-4 w-4" />
+              <Briefcase size={13} />
             </div>
-            <span className="font-bold text-sm">Recruiter</span>
+            <span className="font-bold text-xs uppercase tracking-widest">Recruiter</span>
           </button>
         </div>
         <input type="hidden" name="user-type" value={userType} />
       </div>
-      <div className="flex items-start space-x-3 p-4 bg-white/60 backdrop-blur-md rounded-2xl border border-slate-200/60">
+
+      {/* Terms Checkbox */}
+      <div className="flex items-start space-x-2.5 rounded-xl border border-neutral-100 bg-neutral-50 p-3">
         <Checkbox
           id="terms"
           name="terms"
           required
-          className="mt-0.5 border-[#163B5C]/30 data-[state=checked]:bg-[#163B5C] data-[state=checked]:border-[#163B5C]"
+          className="mt-0.5 border-neutral-300 data-[state=checked]:bg-[#0369a1] data-[state=checked]:border-[#0369a1] rounded"
         />
         <Label
           htmlFor="terms"
-          className="text-[#516C83] text-xs md:text-sm leading-relaxed cursor-pointer"
+          className="text-xs leading-relaxed text-neutral-600 cursor-pointer font-normal"
         >
           I agree to the{" "}
-          <span className="text-[#163B5C] font-semibold hover:underline cursor-pointer">
+          <Link
+            href="/terms-of-service"
+            className="font-semibold text-neutral-900 hover:text-[#0369a1] hover:underline"
+          >
             Terms of Service
-          </span>{" "}
+          </Link>{" "}
           and{" "}
-          <span className="text-[#163B5C] font-semibold hover:underline cursor-pointer">
+          <Link
+            href="/privacy-policy"
+            className="font-semibold text-neutral-900 hover:text-[#0369a1] hover:underline"
+          >
             Privacy Policy
-          </span>
+          </Link>
+          .
         </Label>
       </div>
-      <Button
+
+      {/* Submit Button */}
+      <button
         type="submit"
-        className="w-full h-12 bg-gradient-to-r from-[#163B5C] to-[#516C83] hover:from-[#163B5C]/95 hover:to-[#516C83]/95 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300 group cursor-pointer"
         disabled={loading}
+        className="w-full h-11 rounded-none bg-black hover:bg-neutral-800 active:bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-black mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
       >
         {loading ? (
           <span className="flex items-center gap-2">
-            <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+            <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
               <circle
                 className="opacity-25"
                 cx="12"
@@ -212,15 +268,15 @@ const SignUpForm = ({ loading, handleSignUp, error, fieldErrors = {} }: SignUpFo
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               />
             </svg>
-            Creating account...
+            Creating Account...
           </span>
         ) : (
           <span className="flex items-center justify-center gap-2">
             Create Account
-            <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight size={14} />
           </span>
         )}
-      </Button>
+      </button>
     </form>
   );
 };
