@@ -28,6 +28,9 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { cn } from "@/src/lib/utils";
+import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
+import { useGetJobByIdQuery } from "@/src/redux/features/jobs/jobsApi";
+import ScreeningAnswers from "./ScreeningAnswers";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useGetAppliedJobIdsQuery, useGetSavedJobIdsQuery } from "@/src/redux/features/generals/generalsApi";
 
@@ -57,6 +60,10 @@ export default function ApplyJobModal({
   const canBoost = !!boostOffer?.available && !boostPriceError;
   const formattedBoostPrice = canBoost && typeof boostOffer?.priceCents === "number" ?
     new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(boostOffer.priceCents / 100) : null;
+
+  const { data: jobResponse, isLoading: questionsLoading, isError: questionsError, refetch: reloadQuestions } = useGetJobByIdQuery(jobId, { skip: !open });
+  const questions = jobResponse?.data.screeningQuestions || [];
+  const [answers, setAnswers] = useState<Record<string, string>>({});
 
   // API Queries and Mutations
   const { data: profileResponse } = useGetSeekerProfileQuery(undefined, { skip: !isAuthenticated });
@@ -116,6 +123,7 @@ export default function ApplyJobModal({
         cover_letter: coverLetter,
         resume_url: resumeUrl,
         boost: boostSelected,
+        screening_answers: questions.flatMap((row) => row._id && answers[row._id]?.trim() ? [{ question_id: row._id, answer: answers[row._id].trim() }] : []),
       }).unwrap()) as any;
       if (res?.data?.checkoutData?.checkoutUrl) {
         window.location.assign(res.data.checkoutData.checkoutUrl);
@@ -128,11 +136,15 @@ export default function ApplyJobModal({
         setOpen(false);
         router.push("/applied-successfully");
         setCoverLetter("");
+        setAnswers({});
         setResumeUrl("");
         setBoostSelected(false);
       }
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to submit application");
+      const fields = apiFieldErrors(error);
+      toast.error(Object.values(fields)[0] || apiErrorMessage(error, "Failed to submit application"));
+      // The employer may have changed the questions while this form was open.
+      if (Object.keys(fields).some((name) => name.startsWith("screening_answers"))) void reloadQuestions();
     }
   };
 
@@ -232,6 +244,10 @@ export default function ApplyJobModal({
                   </label>
                 </div>
 
+                {questionsError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">Could not load the employer&apos;s questions.{" "}
+                  <button type="button" className="underline" onClick={() => void reloadQuestions()}>Retry</button></p>}
+                <ScreeningAnswers questions={questions} answers={answers} onChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))} />
+
                 <div className="space-y-2">
                   <Label
                     htmlFor="coverLetter"
@@ -303,7 +319,7 @@ export default function ApplyJobModal({
               </Button>
               <Button
                 type="submit"
-                disabled={isLoading || coverLetter.length < 150 || coverLetter.length > 1300 || !resumeUrl || (boostSelected && !canBoost)}
+                disabled={isLoading || questionsLoading || questionsError || coverLetter.length < 150 || coverLetter.length > 1300 || !resumeUrl || (boostSelected && !canBoost)}
                 className="rounded-2xl h-14 px-10 bg-[#163B5C] text-white hover:bg-[#0C2C48] font-black text-sm shadow-xl shadow-blue-900/10 min-w-[180px] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading ? (

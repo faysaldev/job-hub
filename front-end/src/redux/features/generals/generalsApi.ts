@@ -78,6 +78,12 @@ export interface RecruiterDashboardStats {
 
 const generalsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    // GET /generals/skills - Shared skill names for suggestions
+    getSkills: builder.query<string[], void>({
+      query: () => "/generals/skills",
+      transformResponse: (response: { data: string[] }) => response.data,
+      keepUnusedDataFor: 3600,
+    }),
     // GET /generals/header-stats - Get unread notifications and saved jobs count
     getHeaderStats: builder.query<HeaderStats, void>({
       query: () => ({
@@ -180,6 +186,7 @@ const generalsApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetSkillsQuery,
   useGetDiscoveryQuery,
   useGetHeaderStatsQuery,
   useGetCategoryStatsQuery,

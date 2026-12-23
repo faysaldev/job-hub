@@ -40,12 +40,16 @@ A Next.js front end talks to one Express API over REST and Socket.IO.
 - Upload and manage resumes
 - Apply to jobs
 - Track application status
+- Answer employers' screening questions
 - Receive job recommendations
 
 ### For Employers
 - Post job listings
 - Manage company profiles
-- Review and manage applications
+- Review and manage applications, one by one or in bulk
+- Ask screening questions and flag missed must-haves
+- Reuse message and job templates
+- Show open jobs in Google Jobs (set `NEXT_PUBLIC_SITE_URL`)
 - Search for candidates
 - Schedule interviews
 

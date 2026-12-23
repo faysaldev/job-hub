@@ -23,6 +23,14 @@ export async function publicEntity<T>(resource: "job" | "recruiter-company" | "j
     return null;
   }
 }
+/** Open jobs for the sitemap. An empty list on failure keeps the rest of the sitemap working. */
+export async function sitemapJobs(): Promise<Array<{ _id: string; updatedAt?: string }>> {
+  try {
+    const response = await fetch(`${origin()}/api/v1/job/sitemap`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(5000) });
+    const { data } = response.ok ? await response.json() as { data?: unknown } : { data: [] };
+    return Array.isArray(data) ? data : [];
+  } catch { return []; }
+}
 export function safeMetaText(value: unknown, maxLength = 158): string {
   if (typeof value !== "string") return "";
   return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength);

@@ -7,6 +7,7 @@ import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import { Sparkles, Plus, X } from "lucide-react";
+import SkillOptions, { SKILL_OPTIONS_ID } from "@/src/components/common/SkillOptions";
 import { ProfileFormValues } from "@/src/types";
 
 interface SkillsSectionProps {
@@ -24,7 +25,7 @@ const SkillsSection = memo(({ editing, profileSkills }: SkillsSectionProps) => {
   const addSkill = useCallback(() => {
     const value = skillInputRef.current?.value.trim();
     const currentSkills = getValues("skills") || [];
-    if (value && !currentSkills.includes(value)) {
+    if (value && !currentSkills.some((skill: string) => skill.toLowerCase() === value.toLowerCase())) {
       setValue("skills", [...currentSkills, value], { shouldDirty: true });
       if (skillInputRef.current) skillInputRef.current.value = "";
     }
@@ -83,10 +84,13 @@ const SkillsSection = memo(({ editing, profileSkills }: SkillsSectionProps) => {
           <div className="flex gap-3">
             <Input
               ref={skillInputRef}
+              list={SKILL_OPTIONS_ID}
+              aria-label="Add a skill"
               placeholder="Add a skill (e.g. React, UI Design)"
               className="flex-1 border-[#516C83]/30 focus:border-[#163B5C] focus:ring-[#163B5C] h-12 rounded-xl"
               onKeyDown={handleKeyDown}
             />
+            <SkillOptions />
             <Button
               type="button"
               onClick={addSkill}

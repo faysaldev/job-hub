@@ -204,6 +204,13 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                     </Badge>
                   </div>
 
+                  {app.employer_message && (
+                    <div className="rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] p-4 text-sm text-slate-700">
+                      <p className="mb-1 font-semibold text-[#163B5C]">Message from the employer</p>
+                      <p className="whitespace-pre-wrap">{app.employer_message}</p>
+                    </div>
+                  )}
+
                   {/* Application Meta */}
                   <div className="flex flex-wrap items-center gap-2 text-sm text-[#516C83]">
                     <div className="flex items-center gap-1.5 rounded-full bg-[#F4F7F8] px-3 py-1.5 font-semibold">

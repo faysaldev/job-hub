@@ -1,4 +1,5 @@
 import Job from "../Jobs/job.model";
+import { knownSkillPatterns } from "../../lib/skills";
 import SavedSearch from "./savedsearch.model";
 import { createNotification } from "../Notifications/notifications.service";
 import { escapeRegex } from "../../lib/query";
@@ -26,7 +27,8 @@ export const runJobAlerts = async () => {
     const match: Record<string, any> = { ...publicJobFilter(now),
       publishedAt: { $gt: since, $lte: now } };
     if (search.filters?.q) match.$or = ["title", "description", "skills"].map((k) => ({
-      [k]: new RegExp(escapeRegex(search.filters.q), "i") }));
+      [k]: new RegExp(escapeRegex(search.filters.q), "i") }) as Record<string, unknown>)
+      .concat({ skills: { $in: knownSkillPatterns(search.filters.q) } });
     if (search.filters?.location) match.location = new RegExp(escapeRegex(search.filters.location), "i");
     if (search.filters?.category) match.category = search.filters.category;
     if (search.filters?.type) match.type = search.filters.type;

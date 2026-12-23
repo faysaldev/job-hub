@@ -6,6 +6,7 @@ import { ProtectedRequest } from "../../types/protected-request";
 import { addActivityLogService } from "../Seeker/seeker.services";
 import { createBoostSession } from "../Stripe/stripe.controller";
 import { AppError } from "../../lib/errors";
+import { bulkAction } from "./application.bulk";
 
 const success = (res: Response, message: string, data: any, code = 200) => res.status(code).json(
   response({ message, status: "OK", statusCode: code, data }));
@@ -46,4 +47,8 @@ const updateATS = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const updated = await service.atsAction(req.params.applicationId, req.user!._id, req.user!.role, req.body);
   success(res, "Application updated", updated);
 });
-export default { createApplication, getUserApplications, getRecruiterApplications, updateApplicationStatus, updateATS, deleteApplication };
+const bulk = asyncHandler(async (req: ProtectedRequest, res: Response) => {
+  const outcome = await bulkAction(req.user!._id, req.body);
+  success(res, `${outcome.succeeded} of ${outcome.results.length} applications updated`, outcome);
+});
+export default { bulk, createApplication, getUserApplications, getRecruiterApplications, updateApplicationStatus, updateATS, deleteApplication };

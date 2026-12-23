@@ -78,12 +78,33 @@ Base URL: `/api/v1`. The exact fields of each request are defined by the Zod sch
 |---|---|---|
 | `GET` | `/job` | anyone |
 | `GET` | `/job/search` | anyone |
+| `GET` | `/job/sitemap` | anyone |
 | `GET` | `/job/mine` | recruiter |
 | `GET` | `/job/author/:authorId` | anyone (more for the owner) |
 | `GET` | `/job/:jobId` | anyone (more for the owner) |
 | `POST` | `/job` | recruiter |
 | `PUT` | `/job/:jobId` | recruiter |
 | `DELETE` | `/job/:jobId` | recruiter |
+
+A job can ask up to 10 `screeningQuestions` of type `yes_no`, `number`, `choice` or `text`. An optional `knockout`
+rule (`accept` for `yes_no` and `choice`, `min`/`max` for `number`) marks a must-have. Only the hiring team receives
+the rule. `country` is an ISO 3166 code such as `BD`; the front end needs it for Google Jobs.
+
+Skills are saved under one shared name (`react.js` becomes `React`) on jobs and seeker profiles, and searches find
+every spelling. The list is in `src/lib/skills.ts` and at `GET /generals/skills`.
+
+## Templates
+
+| Method | Path | Who |
+|---|---|---|
+| `GET` | `/templates` | recruiter (owner, admin or recruiter in the team) |
+| `POST` | `/templates` | recruiter (owner, admin or recruiter in the team) |
+| `PUT` | `/templates/:id` | recruiter (owner, admin or recruiter in the team) |
+| `DELETE` | `/templates/:id` | recruiter (owner, admin or recruiter in the team) |
+
+`kind` is `message` (with `body`) or `job` (with `job`). Templates belong to the company. Ready-made ones have
+`builtIn: true` and cannot be changed. Messages may use `{{candidate_name}}`, `{{job_title}}` and `{{company_name}}`;
+any other placeholder is refused.
 
 ## Saved jobs, alerts and follows
 
@@ -106,9 +127,18 @@ Base URL: `/api/v1`. The exact fields of each request are defined by the Zod sch
 | `POST` | `/applications` | seeker |
 | `GET` | `/applications` | seeker |
 | `GET` | `/applications/recruiter` | recruiter, admin |
+| `POST` | `/applications/bulk` | recruiter |
 | `PATCH` | `/applications/:applicationId` | signed in |
 | `PUT` | `/applications/:applicationId/status` | recruiter, admin |
 | `DELETE` | `/applications/:applicationId` | seeker |
+
+Applying takes `screening_answers: [{ question_id, answer }]`. A missing or invalid answer returns 422 with the field
+`screening_answers.<question id>`. A missed must-have only flags the application (`screeningFlagged`, visible to the
+hiring team, filter with `?screening=flagged` or `passed`); nobody is rejected automatically.
+
+`POST /applications/bulk` takes `ids` (at most 50) and a `status`, a `message`, or both. It returns a result for each
+application, and one failure does not stop the rest. With `rejected`, the message goes out by email and is shown to the
+candidate as `employer_message`; otherwise it goes to the chat and by email.
 
 ## Application boost payments
 

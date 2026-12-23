@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { knownSkillPatterns, skillPatterns } from "../../lib/skills";
 import Seeker, { ISeeker } from "./seeker.model";
 import ActivityLog from "./activity.model";
 import { assertId, escapeRegex, paging } from "../../lib/query";
@@ -57,8 +58,9 @@ export const getAllSeekersService = async (query: any = {}) => {
   const { search, skills, location, experienceLevel, jobType, availability, totalExperience } = query;
   const filters: any = { "privacy.profileVisibility": "public", "privacy.searchable": true };
   if (skills) {
-    const names = Array.isArray(skills) ? skills : String(skills).split(",").slice(0, 20).map((item) => item.trim());
-    filters.skills = { $all: names };
+    const names = Array.isArray(skills) ? skills : String(skills).split(",");
+    const wanted = names.slice(0, 20).map((item: unknown) => String(item).trim()).filter(Boolean);
+    if (wanted.length) filters.$and = wanted.map((name: string) => ({ skills: { $in: skillPatterns(name) } }));
   }
   if (location) filters.userLocation = new RegExp(escapeRegex(location), "i");
   if (experienceLevel) filters.experienceLevel = experienceLevel;
@@ -78,7 +80,7 @@ export const getAllSeekersService = async (query: any = {}) => {
   if (search) {
     const pattern = new RegExp(escapeRegex(search), "i");
     pipeline.push({ $match: { $or: [
-      { designation: pattern }, { aboutMe: pattern }, { skills: pattern }, { "candidate.name": pattern },
+      { designation: pattern }, { aboutMe: pattern }, { skills: pattern }, { skills: { $in: knownSkillPatterns(search) } }, { "candidate.name": pattern },
     ] } });
   }
   pipeline.push({ $sort: { createdAt: -1 } }, { $facet: {

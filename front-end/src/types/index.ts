@@ -1,3 +1,4 @@
+import type { ScreeningQuestion } from "@/src/lib/screening";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // ============================================================================
 // CORE ENTITY TYPES — JobHub
@@ -136,6 +137,9 @@ export interface Job {
   company: string;
   companyLogo?: string;
   bannerUrl?: string;
+  /** ISO 3166 code */
+  country?: string;
+  screeningQuestions?: ScreeningQuestion[];
   isSponsored?: boolean;
   sponsoredUntil?: string;
   location: string;
@@ -206,6 +210,8 @@ export interface Application {
   resume_url?: string;
   cover_letter?: string;
   rejection_note?: string;
+  /** What the employer wrote to the candidate with a rejection. */
+  employer_message?: string;
   updatedAt?: string;
   coverLetter?: string;
   resumeUrl?: string;

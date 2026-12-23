@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { socialLink, webLink } from "../../lib/links";
+import { normalizeSkills } from "../../lib/skills";
 
 const workExperienceSchema = z.object({
   position: z.string().optional(),
@@ -47,7 +48,7 @@ export const createSeekerValidation = z.object({
 
   designation: z.string().optional(),
   aboutMe: z.string().optional(),
-  skills: z.array(z.string()).optional(),
+  skills: z.array(z.string().max(100)).max(150).transform(normalizeSkills).optional(),
   totalExperience: z.string().optional(),
   experienceLevel: z
     .enum(["entry-level", "mid-level", "senior-level", "expert"])
@@ -75,7 +76,7 @@ export const updateSeekerValidation = z.object({
 
   designation: z.string().optional(),
   aboutMe: z.string().optional(),
-  skills: z.array(z.string()).optional(),
+  skills: z.array(z.string().max(100)).max(150).transform(normalizeSkills).optional(),
   totalExperience: z.string().optional(),
   experienceLevel: z
     .enum(["entry-level", "mid-level", "senior-level", "expert"])

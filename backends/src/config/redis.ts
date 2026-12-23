@@ -27,3 +27,8 @@ const redis = redisUrl
 redis.on("error", () => { /* cache is optional; avoid leaking connection details */ });
 redis.connect().catch(() => { /* reconnect strategy handles transient failures */ });
 export default redis;
+
+/** Forget cached pages of a chat after it changes. */
+export const invalidateMessages = async (conversationId: string) => {
+  try { await redis.incr(`messages:${conversationId}:version`); } catch { /* the cache expires on its own */ }
+};

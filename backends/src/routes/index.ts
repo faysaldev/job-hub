@@ -9,6 +9,7 @@ import jobRoutes from "../domains/Jobs/job.route";
 import savedJobRoutes from "../domains/SavedJobs/savedjob.route";
 // Application Service domains
 import applicationRoutes from "../domains/Applications/application.route";
+import templateRoutes from "../domains/Templates/template.route";
 import stripeRoutes from "../domains/Stripe/stripe.route";
 import billingRoutes from "../domains/Billing/billing.route";
 import interviewsRoute from "../domains/Interviews/interviews.route";
@@ -36,6 +37,7 @@ router.use("/job", jobRoutes);
 router.use("/saved-jobs", savedJobRoutes);
 // Application routes
 router.use("/applications", applicationRoutes);
+router.use("/templates", templateRoutes);
 router.use("/stripe", stripeRoutes);
 router.use("/billing", billingRoutes);
 router.use("/interviews", interviewsRoute);

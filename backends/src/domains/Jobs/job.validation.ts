@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "../../lib/errors";
+import { normalizeSkills } from "../../lib/skills";
 
 const jobType = z.enum(["full-time", "part-time", "contract", "internship", "freelance"]);
 const locationType = z.enum(["remote", "onsite", "hybrid"]);
@@ -17,6 +18,35 @@ const optionalNumber = (minimum: number) => z.preprocess(
   z.coerce.number().finite().min(minimum).optional());
 const optionalDate = z.preprocess(value => value === "" || value === null ? undefined : value,
   z.coerce.date().optional());
+
+const screeningQuestion = z.object({
+  /** Kept when a job is edited, so an application form that is already open still matches. */
+  _id: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+  question: text(300),
+  type: z.enum(["yes_no", "number", "choice", "text"]),
+  required: z.boolean().default(true),
+  options: z.array(text(120)).max(10).default([]),
+  knockout: z.object({ accept: z.array(z.string().trim().max(120)).max(10).optional(),
+    min: optionalNumber(0), max: optionalNumber(0) }).nullish(),
+}).superRefine((row, context) => {
+  const issue = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
+  if (row.type === "choice" && new Set(row.options).size < 2) issue("options", "Add at least two different options");
+  if (new Set(row.options).size !== row.options.length) issue("options", "Each option must be different");
+  const allowed = row.type === "yes_no" ? ["yes", "no"] : row.type === "choice" ? row.options : [];
+  if (row.type !== "number" && row.type !== "text" && row.knockout?.accept?.some((value) => !allowed.includes(value)))
+    issue("knockout", "Accepted answers must be among the options");
+  if (row.type === "number" && row.knockout?.min !== undefined && row.knockout.max !== undefined && row.knockout.min > row.knockout.max)
+    issue("knockout", "The minimum cannot be above the maximum");
+}).transform(({ knockout, ...row }) => {
+  // Keep only what fits the question type; a rule that accepts everything is no rule.
+  const accept = ["yes_no", "choice"].includes(row.type) ? [...new Set(knockout?.accept || [])] : [];
+  const rule = accept.length && accept.length < (row.type === "yes_no" ? 2 : row.options.length) ? { accept } :
+    row.type === "number" && (knockout?.min !== undefined || knockout?.max !== undefined) ? { min: knockout?.min, max: knockout?.max } : undefined;
+  // Skipping a must-have question would dodge the rule, so it is always required.
+  return { ...row, options: row.type === "choice" ? row.options : [], required: row.required || !!rule, ...(rule ? { knockout: rule } : {}) };
+});
+const screeningQuestions = z.array(screeningQuestion).max(10, "Ask at most 10 questions")
+  .refine((rows) => { const ids = rows.flatMap((row) => row._id ?? []); return new Set(ids).size === ids.length; }, "Duplicate question");
 
 /** All create and update calls use one plain object, not a Zod union with opaque errors. */
 const fields = z.object({
@@ -36,7 +66,9 @@ const fields = z.object({
   requirements: strings().optional(),
   responsibilities: strings().optional(),
   benefits: strings().optional(),
-  skills: strings(80, 100).optional(),
+  skills: strings(80, 100).transform(normalizeSkills).optional(),
+  screeningQuestions: screeningQuestions.optional(),
+  country: z.union([z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Choose a country"), z.literal("")]).optional(),
   applicationDeadline: optionalDate,
   positions: z.preprocess(value => value === "" || value === null ? undefined : value,
     z.coerce.number().int().min(1).optional()),
@@ -48,6 +80,8 @@ const fields = z.object({
 
 export const createJobValidation = fields.safeExtend({ title: text(140), status: status.default("published") });
 export const updateJobValidation = fields.partial();
+/** What a job template may hold: everything that describes the role, nothing about one particular opening. */
+export const jobTemplateFields = fields.omit({ status: true, isActive: true, publishAt: true, applicationDeadline: true, bannerUrl: true }).partial();
 
 const full = z.object({
   title: text(140), category: text(120), subcategory: text(120), type: jobType,

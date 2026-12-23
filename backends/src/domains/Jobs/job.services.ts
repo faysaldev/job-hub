@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Job, { IJob } from "./job.model";
 import redis from "../../config/redis";
 import { escapeRegex, assertId } from "../../lib/query";
+import { knownSkillPatterns } from "../../lib/skills";
 import { companyForActor, jobForActor } from "../Company/company.access";
 import { assertPublishableJob } from "./job.validation";
 import { assertCompanyBanner } from "../Asset/asset.services";
@@ -35,7 +36,7 @@ const getJobById = async (jobId: string, requesterId?: string) => {
       throw error;
     });
     if (workspace) {
-      const ownJob = await Job.findOne({ _id: jobId, isDeleted: { $ne: true } });
+      const ownJob = await Job.findOne({ _id: jobId, isDeleted: { $ne: true } }).select("+screeningQuestions.knockout");
       if (ownJob && isWorkspaceJob(ownJob, workspace.company))
         return ownJob.populate([{ path: "author", select: "name image" }, { path: "company", select: "companyName companyLogo industries website companyLocation verification.status" }]);
     }
@@ -44,6 +45,9 @@ const getJobById = async (jobId: string, requesterId?: string) => {
     .populate("author", "name image").populate("company", "companyName companyLogo industries website companyLocation verification.status");
   return job;
 };
+
+/** Addresses of open jobs for the sitemap, newest first. */
+const getSitemapJobs = () => Job.find(publicJobFilter()).select("updatedAt").sort({ publishedAt: -1, _id: -1 }).limit(5000).lean();
 
 /** Count one view per visitor and day. Best effort: never blocks or fails the page. */
 const recordView = async (jobId: string, visitor: string) => {
@@ -209,7 +213,8 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
   const conditions: Record<string, unknown>[] = [publicJobFilter(now)];
   if (options.searchTerm?.trim()) {
     const regex = { $regex: escapeRegex(options.searchTerm.trim()), $options: "i" };
-    conditions.push({ $or: ["title", "category", "subcategory", "description", "requirements", "skills"].map(field => ({ [field]: regex })) });
+    conditions.push({ $or: ["title", "category", "subcategory", "description", "requirements", "skills"].map(field => ({ [field]: regex }) as Record<string, unknown>)
+      .concat({ skills: { $in: knownSkillPatterns(options.searchTerm) } }) });
   }
   if (options.type) conditions.push({ type: { $in: options.type.split(",").map(v => v.trim()).filter(Boolean) } });
   if (options.experienceLevel) conditions.push({ experienceLevel: { $in: options.experienceLevel.split(",").map(v => v.trim()).filter(Boolean) } });
@@ -324,4 +329,4 @@ const seedJobs = async (jobs: Partial<IJob>[]) => {
 };
 
 export default { getAllJobs, getJobById, createJob, updateJob, deleteJob, searchJobs,
-  seedJobs, clearJobCache, getJobsByAuthorId, getWorkspaceJobs, publishDueJobs, setOwnerUnavailable, recordView };
+  seedJobs, clearJobCache, getJobsByAuthorId, getWorkspaceJobs, publishDueJobs, setOwnerUnavailable, recordView, getSitemapJobs };

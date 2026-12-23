@@ -7,12 +7,13 @@ export interface SearchJobsData {
   facets: { categories: Array<{ category: string; count: number }>;
     subcategories: Array<{ subcategory: string; count: number }> };
 }
-export interface WorkspaceJob { viewCount?: number;
+export interface WorkspaceJob {
+  viewCount?: number;
   _id: string; title: string; status?: string; isActive: boolean; publishAt?: string;
   applicationDeadline?: string; location?: string; sponsoredUntil?: string; bannerUrl?: string;
   createdAt: string; hasDraftChanges?: boolean; expired?: boolean;
 }
-export interface WorkspaceJobsData { viewCount?: number;
+export interface WorkspaceJobsData {
   jobs: WorkspaceJob[];
   pagination: { total: number; page: number; limit: number; totalPages: number };
   overview: { openJobs: number; scheduledJobs: number; publishedJobs: number;

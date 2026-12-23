@@ -4,6 +4,8 @@ import { authMiddleware, requireRoles } from "../../middlewares/auth.middleware"
 import validate from "../../middlewares/validation.middleware";
 import { rateLimit } from "../../middlewares/rateLimit.middleware";
 import generalValidation from "./general.validation";
+import { response } from "../../lib/response";
+import { SKILL_NAMES } from "../../lib/skills";
 
 const router = Router();
 
@@ -12,6 +14,12 @@ router.get("/header-stats", authMiddleware, generalController.getHeaderStats);
 
 // One public read for the home page (top jobs + category counts).
 router.get("/discovery", generalController.getDiscovery);
+
+// The shared skill names, for suggestions while typing.
+router.get("/skills", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=3600")
+    .json(response({ message: "Skills retrieved", status: "OK", statusCode: 200, data: SKILL_NAMES }));
+});
 
 // Get job category statistics
 router.get("/category-stats", generalController.getCategoryStats);

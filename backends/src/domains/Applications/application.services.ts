@@ -5,6 +5,7 @@ import { publicJobFilter } from "../Jobs/job.lifecycle";
 import conversationService from "../Conversations/conversations.services";
 import Conversation, { IConversation } from "../Conversations/conversations.model";
 import { createNotification } from "../Notifications/notifications.service";
+import { evaluateScreening, ScreeningAnswerInput } from "./application.screening";
 import { AppError } from "../../lib/errors";
 import { assertId, paging } from "../../lib/query";
 import { assertOwnedResume } from "../Asset/asset.services";
@@ -58,15 +59,20 @@ const syncConversation = async (application: { applicant: Types.ObjectId; job_id
     { $set: { status } }, { timestamps: false }); }
   catch (error) { console.error("Conversation status update failed", error); }
 };
-const createApplication = async (data: { cover_letter?: string; resume_url: string; applicant: string; job_id: string }) => {
+const createApplication = async ({ screening_answers, ...data }: { cover_letter?: string; resume_url: string; applicant: string; job_id: string;
+  screening_answers?: ScreeningAnswerInput[] }) => {
   assertId(data.job_id, "job ID");
   await assertOwnedResume(data.resume_url, data.applicant);
-  const job = await Job.findOne({ _id: data.job_id, ...publicJobFilter() }).select("title author companyId createdBy");
+  const job = await Job.findOne({ _id: data.job_id, ...publicJobFilter() })
+    .select("+screeningQuestions.knockout");
   if (!job) throw new AppError("Job is not accepting applications", 404);
   if (job.author.toString() === data.applicant) throw new AppError("Cannot apply to your own job", 403);
+  const screening = evaluateScreening(job.screeningQuestions, screening_answers);
   try {
-    const application = await Application.create({ ...data, paid_amount: 0,
+    const { _id } = await Application.create({ ...data, ...screening, paid_amount: 0,
       stageHistory: [{ to: "applied", actorId: data.applicant, at: new Date() }] });
+    // Read back without the employer-only fields: this goes to the candidate.
+    const application = await Application.findById(_id).orFail();
     return { application, job };
   } catch (error: any) {
     if (error?.code !== 11000) throw error;
@@ -75,8 +81,9 @@ const createApplication = async (data: { cover_letter?: string; resume_url: stri
     const application = await Application.findOneAndUpdate({ job_id: data.job_id, applicant: data.applicant,
       isWithdrawn: true, status: { $ne: "rejected" } },
       { $set: { status: "applied", resume_url: data.resume_url, isWithdrawn: false, createdAt: now, updatedAt: now,
+        ...screening,
         ...(data.cover_letter ? { cover_letter: data.cover_letter } : {}) },
-        $unset: { withdrawnAt: "", offer: "", rejection_note: "", ...(data.cover_letter ? {} : { cover_letter: "" }) },
+        $unset: { withdrawnAt: "", offer: "", rejection_note: "", employer_message: "", ...(data.cover_letter ? {} : { cover_letter: "" }) },
         $push: { stageHistory: { from: "withdrawn", to: "applied", actorId: data.applicant, at: now } } },
       { returnDocument: "after", runValidators: true, timestamps: false, overwriteImmutable: true })
       .select("-internalNotes -stageHistory.note");
@@ -94,7 +101,9 @@ const getRecruiterApplications = async (actorId: string, filters: any = {}, isAd
   const bounds = paging(filters, 100);
   const statuses = ["applied", "under_review", "shortlisted", "interview", "offer", "rejected", "hired"];
   if (filters.status && !statuses.includes(filters.status)) throw new AppError("Invalid stage", 400);
+  if (filters.screening && !["passed", "flagged"].includes(filters.screening)) throw new AppError("Invalid screening filter", 400);
   const query: Record<string, unknown> = { isWithdrawn: { $ne: true } };
+  if (filters.screening) query.screeningFlagged = filters.screening === "flagged" ? true : { $ne: true };
   if (!isAdmin) {
     const { company } = await companyForActor(actorId, "applications");
     const jobs = await Job.distinct("_id", { $or: [{ companyId: company._id }, { author: company.userId }] });
@@ -104,7 +113,7 @@ const getRecruiterApplications = async (actorId: string, filters: any = {}, isAd
   if (filters.jobId) query.job_id = { $eq: assertId(filters.jobId, "job ID"),
     ...(isAdmin ? {} : { $in: (query.job_id as { $in: unknown[] }).$in }) };
   const [applications, total] = await Promise.all([
-    Application.find(query).populate("applicant", "name email image")
+    Application.find(query).select("+screeningFlagged +screeningAnswers.passed").populate("applicant", "name email image")
       .populate("job_id", "title location type author companyId").sort({ boostPriority: -1, createdAt: -1 })
       .skip((bounds.page - 1) * bounds.limit).limit(bounds.limit).lean(),
     Application.countDocuments(query),
@@ -118,7 +127,8 @@ const getRecruiterApplications = async (actorId: string, filters: any = {}, isAd
   return { applications: rows, pagination: { ...bounds, total, totalPages: Math.ceil(total / bounds.limit) } };
 };
 
-const transition = async (id: string, actorId: string, status: Stage, note?: string, isAdmin = false) => {
+/** `note` stays with the hiring team; `message` is read by the candidate. */
+const transition = async (id: string, actorId: string, status: Stage, note?: string, isAdmin = false, message?: string) => {
   const application = await Application.findOne({ _id: assertId(id, "application ID"), isWithdrawn: { $ne: true } });
   if (!application) throw new AppError("Application not found", 404);
   const job = isAdmin ? await Job.findById(application.job_id) : (await jobForActor(String(application.job_id), actorId, "applications")).job;
@@ -130,7 +140,7 @@ const transition = async (id: string, actorId: string, status: Stage, note?: str
     throw new AppError(status === "hired" && previous === "offer" ? "Candidate must accept the offer before hiring" :
       `Cannot move from ${previous} to ${status}`, 409);
   const updated = await Application.findOneAndUpdate({ _id: application._id, status: previous, isWithdrawn: { $ne: true } },
-    { $set: { status, ...(status === "rejected" ? { rejection_note: note || "" } : {}),
+    { $set: { status, ...(status === "rejected" ? { rejection_note: note || "", ...(message ? { employer_message: message } : {}) } : {}),
       ...(offerStatus === "expired" ? { "offer.status": "expired" } : {}) },
       $push: { stageHistory: { from: previous, to: status, actorId, at: new Date(), ...(note ? { note } : {}) } } },
     { returnDocument: "after", runValidators: true });
@@ -151,13 +161,13 @@ const transition = async (id: string, actorId: string, status: Stage, note?: str
   await syncConversation(application, status);
   if (["hired", "rejected"].includes(status)) await closeOpenInterviews(application._id, actorId, `application ${status}`);
   await notify(String(application.applicant), actorId, `Application for ${job.title}: ${stageLabel(status)}`,
-    { email: status === "hired" ? `Congratulations! You have been hired for "${job.title}".` :
+    { email: message || (status === "hired" ? `Congratulations! You have been hired for "${job.title}".` :
       status === "rejected" ? `The employer has decided not to move forward with your application for "${job.title}".` :
-        `Your application for "${job.title}" is now at this stage: ${stageLabel(status)}.` });
+        `Your application for "${job.title}" is now at this stage: ${stageLabel(status)}.`) });
   return updated;
 };
-const updateApplicationStatus = (id: string, actorId: string, status: Stage, note?: string, isAdmin = false) =>
-  transition(id, actorId, status, note, isAdmin);
+const updateApplicationStatus = (id: string, actorId: string, status: Stage, note?: string, isAdmin = false, message?: string) =>
+  transition(id, actorId, status, note, isAdmin, message);
 
 const atsAction = async (id: string, actorId: string, role: string, body: any) => {
   assertId(id, "application ID");

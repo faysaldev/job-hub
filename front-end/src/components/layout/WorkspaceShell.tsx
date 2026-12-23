@@ -15,6 +15,7 @@ const recruiterLinks = [
   { href: "/recruiter/analytics", label: "Analytics", icon: LayoutDashboard },
   { href: "/recruiter/create-job", label: "Create job", icon: Plus },
   { href: "/recruiter/applicants", label: "ATS pipeline", icon: Users },
+  { href: "/recruiter/templates", label: "Templates", icon: FileText },
   { href: "/recruiter/team", label: "Team access", icon: Users },
   { href: "/recruiter/careers", label: "Careers page", icon: Building2 },
   { href: "/recruiter/messages", label: "Messages", icon: MessageSquare },

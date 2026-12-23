@@ -1,6 +1,6 @@
 import { Server as SocketIOServer, Socket } from "socket.io";
 import { Server } from "node:http";
-import redis from "./redis";
+import redis, { invalidateMessages } from "./redis";
 import { isAllowedOrigin, allowedOrigins } from "./cors";
 import { verifyAccess } from "../domains/Auth/auth.token.services";
 import messageServices from "../domains/Messages/message.services";
@@ -32,9 +32,6 @@ const overBudget = (userId: string, event: string) => {
 const cacheVersion = async (id: string) => {
   try { return (await redis.get(`messages:${id}:version`)) || "1"; }
   catch { return `${Date.now()}`; }
-};
-const invalidateMessages = async (id: string) => {
-  try { await redis.incr(`messages:${id}:version`); } catch { /* TTL backup */ }
 };
 let io: SocketIOServer;
 export { getIO };

@@ -1,5 +1,14 @@
 import mongoose, { Schema, Document, Types } from "mongoose";
 
+export interface ScreeningQuestion {
+  _id: Types.ObjectId;
+  question: string;
+  type: "yes_no" | "number" | "choice" | "text";
+  required: boolean;
+  options: string[];
+  /** Must-have rule. Never sent to candidates: it is left out of every query unless asked for. */
+  knockout?: { accept?: string[]; min?: number; max?: number };
+}
 // Define the interface for the Job document
 export interface IJob extends Document {
   _id: Types.ObjectId;
@@ -39,6 +48,9 @@ export interface IJob extends Document {
   salaryCurrency: string;
   /** Opens of the public listing; shown only to the hiring team. */
   viewCount?: number;
+  /** ISO 3166 country of the workplace; for remote jobs, where candidates must live. */
+  country?: string;
+  screeningQuestions: ScreeningQuestion[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -102,6 +114,14 @@ const jobSchema = new Schema<IJob>(
     },
     salaryCurrency: { type: String, uppercase: true, trim: true, minlength: 3, maxlength: 3, default: "USD" },
     viewCount: { type: Number, default: 0, min: 0 },
+    country: { type: String, uppercase: true, trim: true, maxlength: 2 },
+    screeningQuestions: [{
+      question: { type: String, trim: true, required: true, maxlength: 300 },
+      type: { type: String, enum: ["yes_no", "number", "choice", "text"], required: true },
+      required: { type: Boolean, default: true },
+      options: [String],
+      knockout: { type: new Schema({ accept: [String], min: Number, max: Number }, { _id: false }), select: false },
+    }],
     experienceLevel: {
       type: String,
       enum: ["entry", "junior", "mid", "senior", "lead"],

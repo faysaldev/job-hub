@@ -46,6 +46,14 @@ const applicationSchema = new Schema(
       status: { type: String, enum: ["sent", "accepted", "declined", "expired"] },
       sentBy: { type: Types.ObjectId, ref: "User" }, sentAt: Date, respondedAt: Date,
     },
+    /** Copied from the job at the time of applying. `passed` and `screeningFlagged` are the employer's view:
+     * left out of every query unless asked for, so candidates never see them. */
+    screeningAnswers: { type: [{ _id: false, questionId: { type: Types.ObjectId, required: true }, question: { type: String, required: true },
+      type: { type: String, required: true }, answer: { type: Schema.Types.Mixed, required: true },
+      passed: { type: Boolean, select: false } }], default: undefined },
+    screeningFlagged: { type: Boolean, select: false },
+    /** Sent with a rejection; the candidate can read it. */
+    employer_message: { type: String, trim: true, maxlength: 4000 },
     rejection_note: {
       type: String,
       trim: true,
@@ -59,6 +67,7 @@ applicationSchema.index({ applicant: 1, createdAt: -1 });
 applicationSchema.index({ resume_url: 1, isWithdrawn: 1, job_id: 1 });
 applicationSchema.index({ job_id: 1, boostPriority: -1, createdAt: -1 });
 applicationSchema.index({ job_id: 1, status: 1, createdAt: -1 });
+applicationSchema.index({ job_id: 1, screeningFlagged: 1, createdAt: -1 });
 applicationSchema.index({ applicant: 1, status: 1, createdAt: -1 });
 applicationSchema.index({ stripeCheckoutSessionId: 1 }, { sparse: true });
 const Application = mongoose.model("Application", applicationSchema);

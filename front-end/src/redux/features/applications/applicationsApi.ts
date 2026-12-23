@@ -17,6 +17,7 @@ const applicationsApi = baseApi.injectEndpoints({
         cover_letter: string;
         resume_url: string;
         boost?: boolean;
+        screening_answers?: Array<{ question_id: string; answer: string }>;
       }
     >({
       query: (body) => ({

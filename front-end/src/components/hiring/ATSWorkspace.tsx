@@ -2,9 +2,12 @@
 import { useMemo, useState } from "react";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
 import { SecureAssetLink } from "@/src/components/assets/SecureAssetLink";
-import { useGetRecruiterApplicationsQuery, useUpdateATSMutation, type ATSAction } from "@/src/redux/features/applications/applicationsApi";
+import { useUpdateATSMutation, type ATSAction } from "@/src/redux/features/applications/applicationsApi";
 import { useScheduleInterviewMutation } from "@/src/redux/features/interviews/interviewsApi";
-import { useGetTeamQuery, type ATSApplication, type ApplicationStage } from "@/src/redux/features/hiring/hiringApi";
+import { answerText } from "@/src/lib/screening";
+import BulkActions from "./BulkActions";
+import { useGetWorkspaceJobsQuery } from "@/src/redux/features/jobs/jobsApi";
+import { useGetATSApplicationsQuery, useGetTeamQuery, type ATSFilters, type ApplicationStage } from "@/src/redux/features/hiring/hiringApi";
 import { toast } from "sonner";
 import { FileText, Users, ClipboardList, CalendarDays } from "lucide-react";
 const stages: Array<{value: ApplicationStage | "all"; label: string}> = [
@@ -19,16 +22,28 @@ const statusText = (status: string) => status.replace(/_/g, " ");
 export default function ATSWorkspace() {
   const [stage, setStage] = useState<ApplicationStage | "all">("all");
   const [selected, setSelected] = useState<string | null>(null);
+  const [jobId, setJobId] = useState("");
+  const [screening, setScreening] = useState<ATSFilters["screening"]>();
+  const [page, setPage] = useState(1);
+  const [checked, setChecked] = useState<string[]>([]);
+  /** A new list: what was open or ticked may not be on it. */
+  const resetList = (nextPage = 1) => { setPage(nextPage); setSelected(null); setChecked([]); };
+  const { data: jobList } = useGetWorkspaceJobsQuery();
   const [note, setNote] = useState("");
   const [offer, setOffer] = useState({ salary: "", currency: "USD", message: "", expiresAt: "" });
   const [interview, setInterview] = useState({ date: "", start_time: "09:00", end_time: "10:00",
     timeZone: "UTC", type: "video" as "video" | "audio" | "in-person", meet_link: "", interviewer: "" });
   const { data: teamResponse } = useGetTeamQuery();
   const companyTeam = teamResponse?.data.workspace;
-  const { data, isLoading, isError, refetch } = useGetRecruiterApplicationsQuery({ status: stage === "all" ? undefined : stage });
+  const { data, isLoading, isFetching, isError, refetch } = useGetATSApplicationsQuery({ page, limit: 25, ...(stage === "all" ? {} : { status: stage }),
+    ...(jobId ? { jobId } : {}), ...(screening ? { screening } : {}) });
   const [act, { isLoading: saving }] = useUpdateATSMutation();
   const [schedule, { isLoading: scheduling }] = useScheduleInterviewMutation();
-  const applications = (data || []) as unknown as ATSApplication[];
+  const applications = useMemo(() => data?.data || [], [data]);
+  const pagination = data?.pagination;
+  // Moving the last applications off a page leaves it empty; step back to one that exists.
+  if (pagination && !isFetching && page > Math.max(1, pagination.totalPages)) setPage(Math.max(1, pagination.totalPages));
+  const selectedRows = applications.filter((app) => checked.includes(app._id));
   const current = useMemo(() => applications.find(a => a._id === selected), [applications, selected]);
   const action = async (appId: string, body: ATSAction) => {
     try { await act({applicationId:appId,body}).unwrap(); toast.success("Application updated"); setNote(""); }
@@ -54,21 +69,39 @@ export default function ATSWorkspace() {
       <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#163B5C]">Applicant tracking</h1>
       <p className="mt-2 text-sm text-slate-600">Screen, shortlist, interview, send offers and hire — with a visible decision history.</p></header>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Application stage filters">
-      {stages.map(item => <button key={item.value} onClick={() => { setStage(item.value); setSelected(null); }} aria-pressed={stage===item.value}
+      {stages.map(item => <button key={item.value} onClick={() => { setStage(item.value); resetList(); }} aria-pressed={stage===item.value}
         className={`rounded-full border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${stage===item.value ? "border-[#163B5C] bg-[#163B5C] text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>{item.label}</button>)}
     </div>
+    <div className="flex flex-wrap gap-3">
+      <select aria-label="Filter by job" className={`${input} sm:w-64`} value={jobId} onChange={(event) => { setJobId(event.target.value); resetList(); }}>
+        <option value="">All jobs</option>{(jobList?.data.jobs || []).filter((job) => job.status !== "draft").map((job) => <option key={job._id} value={job._id}>{job.title}</option>)}</select>
+      <select aria-label="Filter by screening result" className={`${input} sm:w-64`} value={screening || ""}
+        onChange={(event) => { setScreening((event.target.value || undefined) as ATSFilters["screening"]); resetList(); }}>
+        <option value="">Any screening result</option><option value="passed">No missed must-haves</option><option value="flagged">Missed a must-have</option></select>
+    </div>
+    <BulkActions selected={selectedRows.map((app) => ({ id: app._id, name: app.applicant?.name || "Candidate" }))} onDone={setChecked} />
     {isLoading && <div className="grid gap-3" aria-label="Loading applicants">{[1,2,3].map(x=><div key={x} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}</div>}
     {isError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm">Could not load applicants. <button className="underline" onClick={() => refetch()}>Retry</button></div>}
     {!isLoading && !isError && <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.85fr)]">
       <section className="overflow-hidden rounded-xl border border-[#d9e3ea] bg-white" aria-label="Applicant list">
-        <div className="flex items-center justify-between border-b border-slate-100 p-5"><h2 className="flex items-center gap-2 font-semibold text-[#163B5C]"><Users size={18} /> Applications</h2><span className="text-sm text-slate-500">{applications.length} records</span></div>
-        {!applications.length && <div className="p-9 text-center text-sm text-slate-500"><ClipboardList className="mx-auto mb-3" />No applications in this stage yet.</div>}
-        <div className="divide-y divide-slate-100">{applications.map(app => <button key={app._id} onClick={() => setSelected(app._id)} aria-pressed={selected===app._id}
-          className={`w-full p-5 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700 ${selected===app._id ? "bg-blue-50" : ""}`}>
+        <div className="flex items-center justify-between border-b border-slate-100 p-5"><h2 className="flex items-center gap-2 font-semibold text-[#163B5C]"><Users size={18} /> Applications</h2><span className="text-sm text-slate-500">{pagination?.total ?? 0} {pagination?.total === 1 ? "application" : "applications"}</span></div>
+        {applications.length > 0 && <label className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-sm text-slate-600">
+          <input type="checkbox" className="h-4 w-4 accent-[#163B5C]" checked={selectedRows.length === applications.length}
+            onChange={(event) => setChecked(event.target.checked ? applications.map((app) => app._id) : [])} />Select all on this page</label>}
+        {!applications.length && <div className="p-9 text-center text-sm text-slate-500"><ClipboardList className="mx-auto mb-3" />No applications match these filters.</div>}
+        <div className="divide-y divide-slate-100">{applications.map(app => <div key={app._id} className={`flex items-start ${selected===app._id ? "bg-blue-50" : ""}`}>
+          <input type="checkbox" className="ml-5 mt-6 h-4 w-4 shrink-0 accent-[#163B5C]" aria-label={`Select ${app.applicant?.name || "candidate"} for ${app.job_id?.title || "job"}`} checked={checked.includes(app._id)}
+            onChange={(event) => setChecked((ids) => event.target.checked ? [...ids, app._id] : ids.filter((id) => id !== app._id))} />
+          <button onClick={() => setSelected(app._id)} aria-pressed={selected===app._id}
+          className="w-full min-w-0 p-5 pl-4 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700">
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-semibold text-[#163B5C]">{app.applicant?.name || "Candidate"}</p>
             <p className="mt-1 truncate text-sm text-slate-600">{app.job_id?.title || "Job"}</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs capitalize text-slate-700">{statusText(app.status)}</span></div>
-          <p className="mt-2 text-xs text-slate-500">Applied {new Date(app.createdAt).toLocaleDateString()}{app.boostPriority === 1 && <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 font-semibold text-blue-700">Highlighted</span>}</p>
-        </button>)}</div>
+          <p className="mt-2 text-xs text-slate-500">Applied {new Date(app.createdAt).toLocaleDateString()}{app.boostPriority === 1 && <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 font-semibold text-blue-700">Highlighted</span>}{app.screeningFlagged && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Missed a must-have</span>}</p>
+        </button></div>)}</div>
+        {pagination && pagination.totalPages > 1 && <nav aria-label="Application pages" className="flex items-center justify-between border-t border-slate-100 p-4 text-sm text-slate-600">
+          <button className={`${secondary} disabled:opacity-50`} disabled={page <= 1 || isFetching} onClick={() => resetList(page - 1)}>Previous</button>
+          Page {pagination.page} of {pagination.totalPages}
+          <button className={`${secondary} disabled:opacity-50`} disabled={page >= pagination.totalPages || isFetching} onClick={() => resetList(page + 1)}>Next</button></nav>}
       </section>
       <aside className="self-start rounded-xl border border-[#d9e3ea] bg-white p-5" aria-label="Application details">
         {!current ? <div className="py-14 text-center text-sm text-slate-500"><FileText className="mx-auto mb-3" />Choose an applicant to review their information.</div> : <div className="space-y-5">
@@ -76,6 +109,10 @@ export default function ATSWorkspace() {
             <p className="text-sm text-slate-600">{current.applicant?.email}</p><p className="mt-1 text-xs text-slate-500">{current.job_id?.title}</p>
             <SecureAssetLink reference={current.resume_url} className={`${secondary} mt-3 inline-flex items-center gap-2`}><FileText size={16}/> View secure resume</SecureAssetLink>
           </header>
+          {!!current.screeningAnswers?.length && <div><h3 className="mb-2 text-sm font-semibold text-[#163B5C]">Screening answers</h3>
+            <dl className="space-y-2">{current.screeningAnswers.map((row) => <div key={row.questionId} className={`rounded-md p-3 text-sm ${row.passed === false ? "bg-amber-50" : "bg-slate-50"}`}>
+              <dt className="text-slate-500">{row.question}</dt><dd className="mt-0.5 whitespace-pre-wrap font-medium text-slate-800">{answerText(row)}
+                {row.passed !== undefined && <span className={`ml-2 text-xs font-semibold ${row.passed ? "text-emerald-700" : "text-amber-800"}`}>{row.passed ? "Meets must-have" : "Misses must-have"}</span>}</dd></div>)}</dl></div>}
           {current.cover_letter && <div><h3 className="mb-2 text-sm font-semibold">Cover letter</h3><p className="max-h-32 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-slate-600">{current.cover_letter}</p></div>}
           {!(["hired","rejected"].includes(current.status)) && <div><h3 className="mb-2 text-sm font-semibold text-[#163B5C]">Advance application</h3>
             <div className="flex flex-wrap gap-2">{(current.allowedTransitions || []).map(next=><button key={next} className={secondary} disabled={saving}

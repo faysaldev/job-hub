@@ -25,6 +25,7 @@ import SavedSearch from "../SavedJobs/savedsearch.model";
 import ActivityLog from "../Seeker/activity.model";
 import CompanyCandidate from "../Seeker/company-candidate.model";
 import Seeker from "../Seeker/seeker.model";
+import Template from "../Templates/template.model";
 import User from "./user.model";
 
 /** Days between closing an account and permanently removing its data. */
@@ -59,7 +60,7 @@ const eraseAccount = async (userId: Types.ObjectId, email: string) => {
   await Application.updateMany({ applicant: userId, status: { $nin: ["hired", "rejected"] }, isWithdrawn: { $ne: true } },
     { $set: { isWithdrawn: true, withdrawnAt: now } });
   await Application.updateMany({ applicant: userId }, { $set: { resume_url: "erased", internalNotes: [] },
-    $unset: { cover_letter: "", offer: "", rejection_note: "" } });
+    $unset: { cover_letter: "", offer: "", rejection_note: "", employer_message: "", screeningAnswers: "", screeningFlagged: "" } });
   await Application.updateMany({ applicant: userId, "stageHistory.0": { $exists: true } }, { $unset: { "stageHistory.$[].note": "" } });
   const involved = { $or: [{ interviewee: userId }, { interviewer: userId }] };
   await Interview.updateMany({ ...involved, status: "scheduled" }, { $set: { status: "cancelled" } });
@@ -75,7 +76,7 @@ const eraseAccount = async (userId: Types.ObjectId, email: string) => {
     await Interview.updateMany({ job_id: { $in: jobIds }, status: "scheduled" }, { $set: { status: "cancelled" } });
     await Job.updateMany({ _id: { $in: jobIds } }, { $set: { isDeleted: true, isActive: false, status: "closed" },
       $unset: { pendingDraft: "", bannerUrl: "" } });
-    await Promise.all([CompanyMember.deleteMany({ companyId: company._id }), Follow.deleteMany({ companyId: company._id }),
+    await Promise.all([CompanyMember.deleteMany({ companyId: company._id }), Template.deleteMany({ companyId: company._id }), Follow.deleteMany({ companyId: company._id }),
       CompanyCandidate.deleteMany({ companyId: company._id })]);
     await Company.updateOne({ _id: company._id }, { $set: { companyName: "Closed company", careersEnabled: false },
       $unset: { companyLogo: "", website: "", description: "", companyLocation: "", careersSlug: "", careersHeadline: "",
@@ -114,7 +115,7 @@ export const exportAccount = async (userId: string) => {
   if (!user) throw new AppError("User not found", 404);
   const company = await Company.findOne({ userId }).lean();
   const [profile, applications, interviews, messages, savedJobs, savedSearches, followedCompanies, notifications,
-    activity, files, memberships, reports, support, jobs, invoices] = await Promise.all([
+    activity, files, memberships, reports, support, jobs, invoices, templates] = await Promise.all([
     Seeker.findOne({ userId }).lean(),
     Application.find({ applicant: userId }).select("-internalNotes -stageHistory.note").populate("job_id", "title").lean(),
     Interview.find({ $or: [{ interviewee: userId }, { interviewer: userId }] }).select("-scorecard").populate("job_id", "title").lean(),
@@ -127,10 +128,11 @@ export const exportAccount = async (userId: string) => {
     CompanyMember.find({ userId }).select("companyId role status joinedAt").lean(),
     Report.find({ reporterId: userId }).select("targetKind category description status createdAt").lean(),
     Contact.find({ email: user.email }).select("fullName email department subject message createdAt").lean(),
-    company ? Job.find({ $or: [{ companyId: company._id }, { author: userId }] }).lean() : [],
+    company ? Job.find({ $or: [{ companyId: company._id }, { author: userId }] }).select("+screeningQuestions.knockout").lean() : [],
     company ? BillingInvoice.find({ companyId: company._id }).select("amountPaidCents currency paidAt periodEnd planKey").lean() : [],
+    company ? Template.find({ companyId: company._id }).lean() : [],
   ]);
   return { exportedAt: new Date().toISOString(), account: user, profile, applications, interviews, messages, savedJobs,
     savedSearches, followedCompanies, notifications, activity, files, teamMemberships: memberships, reports,
-    supportRequests: support, ...(company ? { company, jobs, invoices } : {}) };
+    supportRequests: support, ...(company ? { company, jobs, invoices, templates } : {}) };
 };

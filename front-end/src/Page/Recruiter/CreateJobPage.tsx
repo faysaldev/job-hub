@@ -1,5 +1,10 @@
 "use client";
 import { formatJobSalary } from "@/src/lib/jobPresentation";
+import { COUNTRIES, countryName } from "@/src/lib/countries";
+import { cleanQuestions, questionProblem, type ScreeningQuestion } from "@/src/lib/screening";
+import SkillOptions, { SKILL_OPTIONS_ID } from "@/src/components/common/SkillOptions";
+import ScreeningQuestionsEditor from "@/src/components/hiring/ScreeningQuestionsEditor";
+import { useGetTemplatesQuery, useSaveTemplateMutation, type TemplateJob } from "@/src/redux/features/hiring/hiringApi";
 
 import { memo, useRef, useCallback, useState, useEffect } from "react";
 import {
@@ -71,6 +76,8 @@ export type CreateJobFormValues = {
   skills: string[];
   applicationDeadline: string;
   positions: string;
+  country: string;
+  screeningQuestions: ScreeningQuestion[];
 };
 
 // ─── Shared Badge (stable, defined before use) ───────────────────────────────
@@ -157,6 +164,8 @@ const ListManager = memo(
         <div className="flex gap-2">
           <Input
             ref={inputRef}
+            aria-label={label}
+            list={name === "skills" ? SKILL_OPTIONS_ID : undefined}
             placeholder={placeholder}
             onKeyDown={handleKeyDown}
             className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] font-medium focus:border-[#163B5C]"
@@ -419,6 +428,12 @@ const StepBasicInfo = memo(() => {
           />
         </div>
       </div>
+      <div className="space-y-2">
+        <label htmlFor="job-country" className="text-sm font-black text-[#163B5C]">Country</label>
+        <select id="job-country" {...register("country")} className="h-14 w-full rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] px-5 font-medium">
+          <option value="">Not specified</option>{COUNTRIES.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}</select>
+        <p className="text-xs text-[#516C83]">Google Jobs needs a country to show this job. For remote work, choose where candidates must live.</p>
+      </div>
     </div>
   );
 });
@@ -579,8 +594,10 @@ StepDetails.displayName = "StepDetails";
 // ─── Step 3: Requirements ─────────────────────────────────────────────────────
 
 const StepRequirements = memo(() => {
-  const { formState: { errors } } = useFormContext<CreateJobFormValues>();
+  const { formState: { errors }, setValue, clearErrors } = useFormContext<CreateJobFormValues>();
+  const questions = useWatch<CreateJobFormValues, "screeningQuestions">({ name: "screeningQuestions" });
   return <div className="animate-in fade-in space-y-10 duration-500">
+    <SkillOptions />
     {errors.requirements && <p role="alert" className="text-xs text-red-600">Requirements: {errors.requirements.message}</p>}
     {errors.skills && <p role="alert" className="text-xs text-red-600">Skills: {errors.skills.message}</p>}
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -611,6 +628,8 @@ const StepRequirements = memo(() => {
         icon={Sparkles}
       />
     </div>
+    <ScreeningQuestionsEditor value={questions || []} error={errors.screeningQuestions?.message}
+      onChange={(next) => { setValue("screeningQuestions", next, { shouldDirty: true }); clearErrors("screeningQuestions"); }} />
   </div>;
 });
 StepRequirements.displayName = "StepRequirements";
@@ -660,6 +679,8 @@ const StepReview = memo(() => {
   const benefits = useWatch<CreateJobFormValues, "benefits">({ name: "benefits" });
   const category = useWatch<CreateJobFormValues, "category">({ name: "category" });
   const subcategory = useWatch<CreateJobFormValues, "subcategory">({ name: "subcategory" });
+  const country = useWatch<CreateJobFormValues, "country">({ name: "country" });
+  const questions = cleanQuestions(useWatch<CreateJobFormValues, "screeningQuestions">({ name: "screeningQuestions" }));
 
   return (
     <div className="animate-in fade-in space-y-10 duration-500">
@@ -697,7 +718,7 @@ const StepReview = memo(() => {
             <div className="flex items-center gap-3">
               <MapPin className="h-5 w-5 opacity-70" />
               <span className="font-bold">
-                {location} ({locationType})
+                {location}{country ? `, ${countryName(country)}` : ""} ({locationType})
               </span>
             </div>
             <div className="flex items-center gap-3">
@@ -744,6 +765,10 @@ const StepReview = memo(() => {
           <div className="space-y-4">
             <h4 className="text-lg font-black text-[#163B5C]">Benefits & Perks</h4>
             {benefits?.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-[#516C83]">{benefits.map((item, i) => <li key={i}>{item}</li>)}</ul> : <p className="text-sm text-slate-500">Not specified</p>}
+          </div>
+          <div className="space-y-4">
+            <h4 className="text-lg font-black text-[#163B5C]">Screening questions</h4>
+            {questions.length ? <ol className="list-decimal space-y-1 pl-5 text-sm text-[#516C83]">{questions.map((row, i) => <li key={i}>{row.question}{row.knockout && <span className="font-semibold text-amber-800"> (must-have)</span>}</li>)}</ol> : <p className="text-sm text-slate-500">None</p>}
           </div>
           <div className="space-y-4">
             <h4 className="text-lg font-black text-[#163B5C]">Core Skills</h4>
@@ -825,9 +850,20 @@ const FIELD_STEPS: Record<string, number> = {
   title: 1, category: 1, subcategory: 1, type: 1, location: 1, locationType: 1,
   salaryMin: 2, salaryMax: 2, salaryPeriod: 2, salaryCurrency: 2, experienceLevel: 2,
   description: 2, positions: 2, applicationDeadline: 2,
-  requirements: 3, responsibilities: 3, skills: 3, benefits: 3,
+  requirements: 3, responsibilities: 3, skills: 3, benefits: 3, screeningQuestions: 3, country: 1,
   publishAt: 4, status: 4,
 };
+
+/** Saved job or template fields as form text. */
+const formValues = (saved: Record<string, any>): Omit<CreateJobFormValues, "applicationDeadline" | "bannerUrl"> => ({
+  title: saved.title || "", category: saved.category || "", subcategory: saved.subcategory || "",
+  type: saved.type || "full-time", location: saved.location || "", locationType: saved.locationType || "onsite", country: saved.country || "",
+  salaryMin: saved.salaryMin != null ? String(saved.salaryMin) : "", salaryMax: saved.salaryMax != null ? String(saved.salaryMax) : "",
+  salaryPeriod: saved.salaryPeriod || "yearly", salaryCurrency: saved.salaryCurrency || "USD", experienceLevel: saved.experienceLevel || "entry",
+  description: saved.description || "", requirements: saved.requirements || [], responsibilities: saved.responsibilities || [],
+  benefits: saved.benefits || [], skills: saved.skills || [], positions: saved.positions != null ? String(saved.positions) : "1",
+  screeningQuestions: saved.screeningQuestions || [],
+});
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
@@ -865,6 +901,8 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       skills: [],
       applicationDeadline: "",
       positions: "1",
+      country: "",
+      screeningQuestions: [],
     },
   });
 
@@ -875,15 +913,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     const original = { ...saved, ...(saved.pendingDraft || {}) };
     setHasStagedDraft(!!saved.pendingDraft);
     methods.reset({
-      title: original.title || "", bannerUrl: original.bannerUrl || "", category: original.category || "", subcategory: original.subcategory || "",
-      type: original.type || "full-time", location: original.location || "", locationType: original.locationType || "onsite",
-      salaryMin: original.salaryMin != null ? String(original.salaryMin) : "",
-      salaryMax: original.salaryMax != null ? String(original.salaryMax) : "",
-      salaryPeriod: original.salaryPeriod || "yearly", salaryCurrency: original.salaryCurrency || "USD", experienceLevel: original.experienceLevel || "entry",
-      description: original.description || "", requirements: original.requirements || [],
-      responsibilities: original.responsibilities || [], benefits: original.benefits || [], skills: original.skills || [],
-      applicationDeadline: localDateValue(original.applicationDeadline),
-      positions: original.positions != null ? String(original.positions) : "1",
+      ...formValues(original), bannerUrl: original.bannerUrl || "", applicationDeadline: localDateValue(original.applicationDeadline),
     });
     if (saved.status === "scheduled") setPublication("scheduled");
     if (saved.publishAt) {
@@ -892,15 +922,51 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     }
   }, [editResponse, jobId, methods]);
 
+  const { isDirty } = methods.formState;
+  const { data: jobTemplates = [] } = useGetTemplatesQuery("job", { skip: !user });
+  const [saveTemplate, { isLoading: savingTemplate }] = useSaveTemplateMutation();
+  const applyTemplate = useCallback((id: string) => {
+    const chosen = jobTemplates.find((row) => row._id === id);
+    if (!chosen?.job) return;
+    // The banner, place, pay and deadline belong to this opening unless the template sets them.
+    const { applicationDeadline, bannerUrl, location, country, salaryMin, salaryMax } = methods.getValues();
+    const next = formValues(chosen.job);
+    methods.reset({ ...next, applicationDeadline, bannerUrl, location: next.location || location, country: next.country || country,
+      salaryMin: next.salaryMin || salaryMin, salaryMax: next.salaryMax || salaryMax });
+    toast.success(`"${chosen.name}" applied. Check the details before publishing.`);
+  }, [jobTemplates, methods]);
+  const linkedTemplate = useRef(false);
+  useEffect(() => {
+    // Arriving from "Use" on the templates page.
+    const id = new URLSearchParams(window.location.search).get("template");
+    if (jobId || !id || linkedTemplate.current || !jobTemplates.length) return;
+    linkedTemplate.current = true;
+    applyTemplate(id);
+  }, [applyTemplate, jobId, jobTemplates]);
+  const storeTemplate = async () => {
+    const current = methods.getValues();
+    const name = window.prompt("Name this template", current.title)?.trim();
+    if (!name) return;
+    const problem = questionProblem(cleanQuestions(current.screeningQuestions));
+    if (problem) { toast.error(problem); return; }
+    // Blank fields are left out, so using the template keeps what is already on the form.
+    const job = Object.fromEntries(Object.entries({ ...current, applicationDeadline: "", bannerUrl: "",
+      screeningQuestions: cleanQuestions(current.screeningQuestions).map((row) => ({ ...row, _id: undefined })) })
+      .filter(([, value]) => Array.isArray(value) ? value.length : value !== "")) as TemplateJob;
+    try { await saveTemplate({ kind: "job", name, job }).unwrap(); toast.success("Template saved for your team"); }
+    catch (error: unknown) { toast.error(Object.values(apiFieldErrors(error))[0] || apiErrorMessage(error, "Unable to save the template")); }
+  };
+
   const showApiErrors = (error: unknown) => {
     const fields = apiFieldErrors(error);
     const entries = Object.entries(fields);
     if (entries.length) {
-      for (const [field, message] of entries) {
+      for (const [path, message] of entries) {
+        const field = path.split(".")[0]; // e.g. screeningQuestions.0.options
         if (field in FIELD_STEPS) methods.setError(field as keyof CreateJobFormValues,
           { type: "server", message: String(message) });
       }
-      setCurrentStep(FIELD_STEPS[entries[0][0]] || 4);
+      setCurrentStep(FIELD_STEPS[entries[0][0].split(".")[0]] || 4);
       setPublishError(entries.map(([field, message]) => `${field}: ${message}`).join(". "));
     } else setPublishError(apiErrorMessage(error, "Unable to save job"));
     toast.error(apiErrorMessage(error, "Please correct the highlighted fields"));
@@ -911,7 +977,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     const current = methods.getValues();
     if (!current.title.trim()) { toast.error("Enter a title before saving a draft"); return; }
     try {
-      const body = { ...current, title: current.title.trim(), status: "draft",
+      const body = { ...current, title: current.title.trim(), status: "draft", screeningQuestions: cleanQuestions(current.screeningQuestions),
         salaryMin: current.salaryMin.trim() ? Number(current.salaryMin) : undefined,
         salaryMax: current.salaryMax.trim() ? Number(current.salaryMax) : undefined,
         positions: current.positions.trim() ? Number(current.positions) : undefined,
@@ -940,6 +1006,8 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       if (!methods.getValues("skills")?.length) methods.setError("skills", { message: "Add a skill" });
       valid = false;
     }
+    const problem = currentStep === 3 ? questionProblem(methods.getValues("screeningQuestions")) : "";
+    if (problem) { methods.setError("screeningQuestions", { message: problem }); toast.error(problem); return; }
     if (valid) setCurrentStep(step => Math.min(step + 1, 4));
     else toast.error("Complete the required fields before continuing");
   };
@@ -968,7 +1036,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
         setCurrentStep(!data.category || !data.subcategory ? 1 : 3); return;
       }
       if (!data.applicationDeadline) { methods.setError("applicationDeadline", { message: "Choose a deadline" }); setCurrentStep(2); return; }
-      const body = { ...data, applicationDeadline: localDeadlineToISO(data.applicationDeadline),
+      const body = { ...data, screeningQuestions: cleanQuestions(data.screeningQuestions), applicationDeadline: localDeadlineToISO(data.applicationDeadline),
         salaryMin: Number(data.salaryMin), salaryMax: Number(data.salaryMax),
         positions: Number(data.positions), status: publication,
         ...(publication === "scheduled" ? { publishAt: new Date(publishAt).toISOString() } : {}) } as unknown as Partial<Job>;
@@ -1063,6 +1131,13 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
         {publishError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{publishError}</div>}
         {jobLoadError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to load this job for editing. Check your company permissions.</p>}
         {isLoadingJob && <div className="h-20 animate-pulse rounded-lg bg-slate-100" aria-label="Loading job"/>}
+        <div className="flex flex-wrap items-center gap-3">
+          {!jobId && <select aria-label="Start from a job template" value="" className="h-11 w-full rounded-xl sm:w-72 border border-[#163B5C]/20 bg-white px-4 text-sm font-medium text-[#163B5C]"
+            onChange={(event) => { if (!isDirty || confirm("Replace the details you have entered with this template?")) applyTemplate(event.target.value); }}>
+            <option value="">Start from a template…</option>
+            {jobTemplates.map((row) => <option key={row._id} value={row._id}>{row.name}{row.builtIn ? "" : " (your team)"}</option>)}</select>}
+          <Button type="button" variant="outline" disabled={savingTemplate} onClick={() => void storeTemplate()} className="h-11 rounded-xl border-[#163B5C]/20 font-semibold text-[#163B5C]">Save as template</Button>
+        </div>
         <ProgressBar currentStep={currentStep} />
 
         <FormProvider {...methods}>
