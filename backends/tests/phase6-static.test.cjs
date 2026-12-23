@@ -40,7 +40,7 @@ test('moderation cannot be bypassed by editing or scheduler', () => {
   assert.ok((policy.match(/"moderation\.status": \{ \$ne: "blocked" \}/g) || []).length >= 2);
   has('domains/Jobs/job.services.ts', /publicJobFilter\(now\)/);
   has('domains/Jobs/job.services.ts', /applicationDeadline: \{ \$gt: now \}/);
-  has('domains/Applications/application.services.ts', /"moderation\.status": \{ \$ne: "blocked" \}/);
+  has('domains/Applications/application.services.ts', /Job\.findOne\(\{ _id: data\.job_id, \.\.\.publicJobFilter\(\) \}\)/);
   has('domains/Company/company.workspace.ts', /publicJobFilter\(\)/);
 });
 test('private R2 objects do not have admin bypass and company files use membership', () => {

@@ -88,11 +88,12 @@ export default function ATSWorkspace() {
               <label htmlFor="note" className="sr-only">Internal note</label><textarea id="note" className={`${input} min-h-20`} maxLength={3000} value={note} required onChange={e=>setNote(e.target.value)} placeholder="Visible only to authorized hiring team members" />
               <button className={btn} disabled={saving}>Save internal note</button></form>
           </div>
-          {current.status === "offer" && current.offer ? <div className="rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm">
-            <p className="font-semibold text-[#163B5C]">Offer {current.offer.status}</p><p>{current.offer.currency} {current.offer.salary?.toLocaleString()}</p>
+          {current.status === "offer" && current.offer && <div className="rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm">
+            <p className="font-semibold text-[#163B5C]">Offer {current.canSendOffer ? "expired" : current.offer.status}</p><p>{current.offer.currency} {current.offer.salary?.toLocaleString()}</p>
             <p className="text-xs text-slate-600">Expires {new Date(current.offer.expiresAt).toLocaleDateString()}</p>
-          </div> : ["under_review","shortlisted","interview"].includes(current.status) && <form onSubmit={sendOffer} className="space-y-3 border-t border-slate-100 pt-4">
-            <h3 className="font-semibold text-[#163B5C]">Send an offer</h3>
+          </div>}
+          {(current.canSendOffer ?? ["under_review","shortlisted","interview"].includes(current.status)) && <form onSubmit={sendOffer} className="space-y-3 border-t border-slate-100 pt-4">
+            <h3 className="font-semibold text-[#163B5C]">{current.status === "offer" ? "Send a new offer" : "Send an offer"}</h3>
             <div className="grid grid-cols-[1fr_110px] gap-2"><label className="text-xs">Salary<input className={`${input} mt-1`} type="number" min="0" required value={offer.salary} onChange={e=>setOffer({...offer,salary:e.target.value})}/></label>
             <label className="text-xs">Currency<input className={`${input} mt-1 uppercase`} pattern="[A-Z]{3}" maxLength={3} value={offer.currency} required onChange={e=>setOffer({...offer,currency:e.target.value.toUpperCase()})}/></label></div>
             <label className="block text-xs">Response deadline<input className={`${input} mt-1`} type="date" required min={new Date().toISOString().slice(0,10)} value={offer.expiresAt} onChange={e=>setOffer({...offer,expiresAt:e.target.value})}/></label>

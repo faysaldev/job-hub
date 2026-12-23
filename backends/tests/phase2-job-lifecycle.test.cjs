@@ -87,3 +87,9 @@ test('reconciliation defaults to safe dry-run and never removes production jobs'
   assert.doesNotMatch(script, /deleteMany|dropDatabase|dropCollection|insertMany/);
   assert.match(script,/fs\.writeFileSync/);
 });
+test('jobs of suspended or deleted owners are hidden everywhere public and never auto-publish', () => {
+  assert.equal(evalCondition(candidate({ ownerUnavailable: true }), publicJobFilter(now)), false);
+  const read = file => fs.readFileSync(path.join(__dirname, '../src/domains', file), 'utf8');
+  assert.match(read('Jobs/job.services.ts'), /const publishDueJobs[\s\S]{0,300}ownerUnavailable: \{ \$ne: true \}/);
+  assert.match(read('Applications/application.services.ts'), /\.\.\.publicJobFilter\(\)/);
+});

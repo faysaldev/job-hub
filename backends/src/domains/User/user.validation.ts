@@ -3,7 +3,8 @@ import { passwordSchema } from "../Auth/auth.validation";
 export const updateProfileValidation = z.object({
   name: z.string().trim().min(3).max(100).optional(),
   phoneNumber: z.string().trim().min(10).max(24).optional(),
-  image: z.url().max(2048).optional(),
+  image: z.url({ protocol: /^https$/ }).max(2048).optional(),
+  emailPreferences: z.object({ activity: z.boolean(), jobAlerts: z.boolean() }).partial().strict().optional(),
 }).strict();
 export const changePasswordValidation = z.object({
   oldPassword: z.string().min(1).optional(),

@@ -19,6 +19,8 @@ export interface ATSApplication {
   job_id: { _id: string; title: string; author: string };
   resume_url: string; cover_letter?: string; createdAt: string;
   allowedTransitions?: Array<"under_review" | "shortlisted" | "interview" | "hired" | "rejected">;
+  /** The previous offer lapsed, so a new one may be sent. */
+  canSendOffer?: boolean;
   boostPriority?: number;
   stageHistory?: Array<{ from?: string; to: string; note?: string; at: string }>;
   internalNotes?: Array<{ text: string; authorId: string; createdAt: string }>;

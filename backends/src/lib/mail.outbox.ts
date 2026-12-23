@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { Types, ClientSession } from "mongoose";
 import MailOutbox, { EmailPurpose } from "./mail.outbox.model";
 import { sendEmail } from "./mail.service";
+import User from "../domains/User/user.model";
 
 // Outbox messages include short-lived verification links. Encrypt the body at rest;
 // do not log codes, links, or SMTP payloads. Use a stable, dedicated secret in production.
@@ -37,6 +38,27 @@ export const enqueueAuthEmail = async (data: {
     retainUntil: new Date(Date.now() + 24 * 60 * 60 * 1000) });
   // Scheduler is also running; this nudges delivery on new registrations.
   void deliverQueuedEmails().catch(() => console.error("[JobHub mail] queue delivery cycle failed"));
+};
+
+const frontendUrl = () => (process.env.FRONTEND_URL || "http://localhost:3000").split(",")[0].trim().replace(/\/$/, "");
+// Subjects can contain a job title or a person's name; keep them on one bounded line.
+const oneLine = (value: string) => value.replace(/[\r\n]+/g, " ").trim().slice(0, 180);
+
+/** Hiring updates and job alerts. Skipped for closed, suspended or unverified accounts and
+ * for anyone who switched this kind of email off. Returns whether a message was queued. */
+export const enqueueNoticeEmail = async (data: {
+  userId: string | Types.ObjectId; purpose: "activity" | "job-alert"; subject: string; body: string; link: string;
+}): Promise<boolean> => {
+  const user = await User.findOne({ _id: data.userId, isDeleted: { $ne: true }, isEmailVerified: true,
+    suspendedAt: { $exists: false } }).select("name email emailPreferences").lean();
+  const wanted = data.purpose === "job-alert" ? user?.emailPreferences?.jobAlerts : user?.emailPreferences?.activity;
+  if (!user || wanted === false) return false;
+  await MailOutbox.create({ userId: user._id, purpose: data.purpose, to: user.email, subject: oneLine(data.subject),
+    encryptedBody: encrypt(`Hi ${user.name},\n\n${data.body}\n\nOpen JobHub: ${frontendUrl()}${data.link}\n\n` +
+      "You can turn these emails off in your JobHub account settings."),
+    status: "pending", attempts: 0, availableAt: new Date(),
+    expiresAt: new Date(Date.now() + 2 * 86400_000), retainUntil: new Date(Date.now() + 3 * 86400_000) });
+  return true;
 };
 
 /** Save a team invite in the SAME Mongo transaction as the reserved seat.
@@ -77,7 +99,7 @@ export const deliverQueuedEmails = async (): Promise<number> => {
         availableAt: { $lte: now }, expiresAt: { $gt: now },
         $or: [{ status: "pending" }, { status: "sending", leaseUntil: { $lte: now } }],
       }, { $set: { status: "sending", leaseUntil: new Date(Date.now() + 90_000) }, $inc: { attempts: 1 } },
-      { new: true, sort: { availableAt: 1 } }).select("+encryptedBody");
+      { returnDocument: "after", sort: { availableAt: 1 } }).select("+encryptedBody");
       if (!mail) break;
       try {
         await sendEmail(mail.to, mail.subject, decrypt(mail.encryptedBody));

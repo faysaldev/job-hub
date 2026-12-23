@@ -4,6 +4,7 @@ import validate from "../../middlewares/validation.middleware";
 import validation from "./auth.validation";
 import { authMiddleware, requireRoles } from "../../middlewares/auth.middleware";
 import { rateLimit } from "../../middlewares/rateLimit.middleware";
+import { refreshSessionId } from "./auth.controller";
 import { requireTrustedOrigin } from "../../middlewares/requireTrustedOrigin";
 
 const router = Router();
@@ -16,7 +17,7 @@ router.post("/login", requireTrustedOrigin, authRate("login", 15), validate(vali
 router.post("/forgot-password", requireTrustedOrigin, authRate("recover", 5), validate(validation.forgotPasswordValidation), controller.forgotPassword);
 router.post("/reset-password", requireTrustedOrigin, authRate("reset", 10), validate(validation.resetPasswordValidation), controller.resetPassword);
 router.post("/resend-verification", requireTrustedOrigin, authRate("resend", 5), validate(validation.resendVerificationValidation), controller.resendVerification);
-router.post("/refresh", requireTrustedOrigin, rateLimit(60, 15 * 60, "refresh"), controller.refresh);
+router.post("/refresh", requireTrustedOrigin, rateLimit(60, 15 * 60, "refresh", refreshSessionId), controller.refresh);
 router.post("/logout", requireTrustedOrigin, controller.logout);
 router.delete("/delete/:userId", authMiddleware, requireRoles("admin"), controller.deleteUser);
 export default router;

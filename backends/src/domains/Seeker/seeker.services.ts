@@ -3,12 +3,22 @@ import Seeker, { ISeeker } from "./seeker.model";
 import ActivityLog from "./activity.model";
 import { assertId, escapeRegex, paging } from "../../lib/query";
 import { assertOwnedResume } from "../Asset/asset.services";
+import { AppError } from "../../lib/errors";
+import { isWebLink } from "../../lib/links";
+import { profileStrength } from "./profile-strength";
+
+const assertSalaryRange = (preferences?: ISeeker["preferences"]) => {
+  const { expectedSalaryMin: min, expectedSalaryMax: max } = preferences || {};
+  if (min != null && max != null && min > max) throw new AppError("Validation failed", 400, true,
+    [{ field: "preferences.expectedSalaryMin", message: "Minimum expected salary cannot exceed the maximum" }]);
+};
 
 export const createSeekerService = async (
   seekerData: Partial<ISeeker>,
 ): Promise<ISeeker> => {
   const existing = await Seeker.exists({ userId: seekerData.userId });
-  if (existing) throw new Error("Seeker profile already exists");
+  if (existing) throw new AppError("Seeker profile already exists", 409);
+  assertSalaryRange(seekerData.preferences);
   if (seekerData.resume?.resumeLink) await assertOwnedResume(seekerData.resume.resumeLink, String(seekerData.userId));
   const seeker = new Seeker(seekerData);
   return await seeker.save();
@@ -21,16 +31,25 @@ export const getSeekerService = async (id: string): Promise<ISeeker | null> => {
     .select("-resume -profileStrength -preferences")
     .populate({ path: "userId", select: "name image role",
       match: { isDeleted: { $ne: true }, suspendedAt: { $exists: false }, isEmailVerified: true, role: "seeker" } });
-  return seeker?.userId ? seeker : null;
+  if (!seeker?.userId) return null;
+  // Profiles saved before links were validated may still hold unsafe ones.
+  const profile = seeker.toObject();
+  if (!isWebLink(profile.portfolio)) delete profile.portfolio;
+  for (const project of profile.recentProjects || []) if (!isWebLink(project.live_url)) delete project.live_url;
+  for (const site of ["linkedin", "github", "twitter"] as const)
+    if (profile.socialProfiles && !isWebLink(profile.socialProfiles[site])) delete profile.socialProfiles[site];
+  return profile as ISeeker;
 };
 
 export const getSeekerByUserIdService = async (
   userId: string,
 ): Promise<ISeeker | null> => {
-  return await Seeker.findOne({ userId: new Types.ObjectId(userId) }).populate(
+  const seeker = await Seeker.findOne({ userId: new Types.ObjectId(userId) }).populate(
     "userId",
     "name email image role phoneNumber",
   );
+  if (seeker) seeker.profileStrength = profileStrength(seeker, (seeker.userId as unknown as { image?: string })?.image);
+  return seeker;
 };
 
 /** Stable count + page over only active, verified candidate accounts. */
@@ -65,7 +84,8 @@ export const getAllSeekersService = async (query: any = {}) => {
   pipeline.push({ $sort: { createdAt: -1 } }, { $facet: {
     rows: [ { $skip: skip }, { $limit: bounds.limit },
       { $project: { userId: "$candidate", userLocation: 1, designation: 1, aboutMe: 1, skills: 1,
-        portfolio: 1, experienceLevel: 1, availability: 1, jobType: 1, totalExperience: 1 } } ],
+        portfolio: { $cond: [{ $regexMatch: { input: { $ifNull: ["$portfolio", ""] }, regex: "^https?://", options: "i" } }, "$portfolio", "$$REMOVE"] },
+        experienceLevel: 1, availability: 1, jobType: 1, totalExperience: 1 } } ],
     meta: [{ $count: "total" }],
   } });
   const result = await Seeker.aggregate(pipeline);
@@ -82,7 +102,7 @@ export const updateSeekerService = async (
   return await Seeker.findByIdAndUpdate(
     id,
     { ...seekerData },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).populate("userId", "name email image role phoneNumber");
 };
 
@@ -91,12 +111,19 @@ export const updateSeekerByUserIdService = async (
   seekerData: Partial<ISeeker>,
 ): Promise<ISeeker | null> => {
   if (seekerData.resume?.resumeLink) await assertOwnedResume(seekerData.resume.resumeLink, userId);
-  if (seekerData.preferences?.expectedSalaryMin !== undefined && seekerData.preferences?.expectedSalaryMax !== undefined &&
-      seekerData.preferences.expectedSalaryMin > seekerData.preferences.expectedSalaryMax) throw new Error("Minimum expected salary exceeds maximum");
+  const { privacy, preferences, ...fields } = seekerData;
+  if (preferences) {
+    const saved = await Seeker.findOne({ userId: new Types.ObjectId(userId) }).select("preferences").lean();
+    assertSalaryRange({ ...saved?.preferences, ...preferences });
+  }
+  // Set nested settings one by one: a client that sends a single switch must not reset the others.
+  const changes: Record<string, unknown> = { ...fields };
+  for (const [group, values] of Object.entries({ privacy, preferences }))
+    for (const [key, value] of Object.entries(values || {})) changes[`${group}.${key}`] = value;
   return await Seeker.findOneAndUpdate(
     { userId: new Types.ObjectId(userId) },
-    { $set: seekerData },
-    { new: true, runValidators: true },
+    { $set: changes },
+    { returnDocument: "after", runValidators: true },
   );
 };
 

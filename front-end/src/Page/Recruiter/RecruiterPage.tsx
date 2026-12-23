@@ -1,5 +1,6 @@
 "use client";
 
+import { formatJobSalary } from "@/src/lib/jobPresentation";
 import { useEffect, useRef } from "react";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
 import { useAuth } from "@/src/hooks/useAuth";
@@ -123,7 +124,7 @@ const RecruiterDashboard = () => {
   const interviews = val(apiData?.interviews);
   const avgSalary =
     apiData?.avgSalary != null
-      ? `$${Number(apiData.avgSalary).toLocaleString()}`
+      ? formatJobSalary(apiData.avgSalary, apiData.avgSalary, "yearly", true, apiData.avgSalaryCurrency).split(" – ")[1] || "—"
       : "—";
 
   const stats: StatDef[] = [

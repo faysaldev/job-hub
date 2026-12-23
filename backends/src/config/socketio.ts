@@ -9,8 +9,26 @@ import * as notifications from "../domains/Notifications/notifications.service";
 import { AppError } from "../lib/errors";
 import { createAdapter } from "@socket.io/redis-adapter";
 import Redis from "ioredis";
+import { getIO, setIO } from "./realtime";
 
-interface AuthSocket extends Socket { userId?: string; userName?: string; token?: string; }
+interface AuthSocket extends Socket { userId?: string; userName?: string; userRole?: string; sessionId?: string; token?: string; }
+
+/** Per-account event budget on this server, shared by all of the account's tabs. */
+const WINDOW_MS = 10_000;
+const MAX_EVENTS = 150;
+const MAX_MESSAGES = 20;
+const budgets = new Map<string, { started: number; events: number; messages: number }>();
+const overBudget = (userId: string, event: string) => {
+  const now = Date.now();
+  let budget = budgets.get(userId);
+  if (!budget || now - budget.started > WINDOW_MS) {
+    if (budgets.size > 10_000) for (const [id, row] of budgets) if (now - row.started > WINDOW_MS) budgets.delete(id);
+    budgets.set(userId, budget = { started: now, events: 0, messages: 0 });
+  }
+  budget.events++;
+  if (event === "message:send") budget.messages++;
+  return budget.events > MAX_EVENTS || budget.messages > MAX_MESSAGES;
+};
 const cacheVersion = async (id: string) => {
   try { return (await redis.get(`messages:${id}:version`)) || "1"; }
   catch { return `${Date.now()}`; }
@@ -19,7 +37,7 @@ const invalidateMessages = async (id: string) => {
   try { await redis.incr(`messages:${id}:version`); } catch { /* TTL backup */ }
 };
 let io: SocketIOServer;
-export const getIO = (): SocketIOServer => io;
+export { getIO };
 // Socket.IO's adapter is the authoritative presence source. Redis single-socket
 // hashes are incorrect for users with multiple tabs/servers (the last disconnect
 // could erase another tab's presence). fetchSockets works across Redis adapter nodes.
@@ -54,6 +72,7 @@ const setUpSocketIO = (server: Server) => {
     } : {}),
     maxHttpBufferSize: 64 * 1024,
   });
+  setIO(io);
   // Opt in to horizontal fanout only after a real shared Redis deployment is configured.
   // The adapter broadcasts rooms across instances; disconnect errors do not stop HTTP.
   if (process.env.SOCKET_REDIS_ADAPTER === "true") {
@@ -79,15 +98,21 @@ const setUpSocketIO = (server: Server) => {
       const user = await verifyAccess(token);
       socket.userId = user._id;
       socket.userName = user.name;
+      socket.userRole = user.role;
+      socket.sessionId = user.sessionId;
       socket.token = token;
       next();
     } catch { next(new Error("Authentication failed")); }
   });
   io.on("connection", async (socket: AuthSocket) => {
     const userId = socket.userId!;
-    socket.join(personal(userId));
+    socket.join([personal(userId), `session:${socket.sessionId}`]);
     // Revocation and role changes take effect on the next socket event as well.
     socket.use(async (_packet, next) => {
+      if (overBudget(userId, String(_packet[0]))) {
+        socket.emit("socket:error", { message: "You are doing that too quickly. Please wait a few seconds." });
+        return;
+      }
       try { await verifyAccess(socket.token!); next(); }
       catch { socket.emit("socket:error", { message: "Session expired. Please sign in again." }); socket.disconnect(true); }
     });
@@ -96,7 +121,7 @@ const setUpSocketIO = (server: Server) => {
 
     socket.on("conversations:get", async (data?: { search?: string }) => {
       try {
-        let list = await conversationService.getUserConversationsService(userId);
+        let list = await conversationService.getUserConversationsService(userId, typeof data?.search === "string" && data.search.trim() ? 500 : 100);
         if (typeof data?.search === "string" && data.search.trim()) {
           const query = data.search.trim().toLowerCase().slice(0, 100);
           list = list.filter((c: any) => c.participants.some((p: any) => p?.name?.toLowerCase().includes(query)));
@@ -150,9 +175,11 @@ const setUpSocketIO = (server: Server) => {
         io.to(personal(data.receiverId)).emit("conversations:loaded", { conversations: receiverConversations });
         if (!(await isUserOnline(data.receiverId))) {
           try {
-            const notification = await notifications.createNotification({ title: `New message from ${socket.userName || "Someone"}`,
-              link: "/job-seeker/messages", sender: userId, receiver: data.receiverId });
-            io.to(personal(data.receiverId)).emit("notification:new", { notification });
+            // Recruiters and candidates read messages on different pages. One notice per chat every ten minutes.
+            const page = socket.userRole === "seeker" ? "/recruiter/messages" : "/job-seeker/messages";
+            await notifications.createNotification({ title: `New message from ${socket.userName || "Someone"}`,
+              link: `${page}?conversation=${data.conversationId}`, sender: userId, receiver: data.receiverId,
+              dedupeKey: `message:${data.conversationId}:${data.receiverId}:${Math.floor(Date.now() / 600_000)}` });
           } catch { /* message has already been saved */ }
         }
       } catch (error) { onError(socket, error); }

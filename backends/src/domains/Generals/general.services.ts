@@ -1,13 +1,15 @@
 import mongoose from "mongoose";
 import { companyForActor } from "../Company/company.access";
 import { getUsage, currentEntitlement } from "../Billing/billing.entitlements";
-import { jobOwnerFilter, publicJobFilter } from "../Jobs/job.lifecycle";
+import { jobOwnerFilter, postedAtField, publicJobFilter, YEARLY_PAY_FACTORS } from "../Jobs/job.lifecycle";
 import Interview from "../Interviews/interviews.model";
 import Job from "../Jobs/job.model";
 import Notification from "../Notifications/notifications.model";
 import SavedJob from "../SavedJobs/savedjob.model";
 import Application from "../Applications/application.model";
-import Seeker from "../Seeker/seeker.model";
+import Seeker, { ISeeker } from "../Seeker/seeker.model";
+import User from "../User/user.model";
+import { profileStrength } from "../Seeker/profile-strength";
 import Contact, { IContact } from "./contact.model";
 
 const getHeaderStats = async (userId: string) => {
@@ -48,10 +50,10 @@ const getDiscoveryJobs = async () => {
   const now = new Date();
   return Job.aggregate([
     { $match: publicJobFilter(now) },
-    { $addFields: { isSponsored: { $gt: ["$sponsoredUntil", now] } } },
-    { $sort: { isSponsored: -1, createdAt: -1, _id: -1 } }, { $limit: 6 },
+    { $addFields: { isSponsored: { $gt: ["$sponsoredUntil", now] }, ...postedAtField } },
+    { $sort: { isSponsored: -1, postedAt: -1, _id: -1 } }, { $limit: 6 },
     { $project: { author: 1, title: 1, type: 1, location: 1, locationType: 1,
-      salaryMin: 1, salaryMax: 1, salaryPeriod: 1, applicationDeadline: 1, createdAt: 1, isSponsored: 1, bannerUrl: 1 } },
+      salaryMin: 1, salaryMax: 1, salaryPeriod: 1, salaryCurrency: 1, applicationDeadline: 1, createdAt: 1, postedAt: 1, isSponsored: 1, bannerUrl: 1 } },
     { $lookup: { from: "companies", localField: "author", foreignField: "userId", as: "company",
       pipeline: [{ $project: { companyName: 1, companyLogo: 1 } }] } },
     { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
@@ -68,12 +70,12 @@ const getTopJobs = async () => {
   const eligible = publicJobFilter();
   const jobs = ids.length ? await Job.find({ _id: { $in: ids }, ...eligible })
     .populate("company", "companyLogo companyName")
-    .select("title type author createdAt salaryMin salaryMax salaryPeriod location locationType applicationDeadline bannerUrl")
+    .select("title type author createdAt publishedAt salaryMin salaryMax salaryPeriod salaryCurrency location locationType applicationDeadline bannerUrl")
     .lean() : [];
   if (jobs.length >= 6) return jobs;
-  return Job.find(eligible).sort({ createdAt: -1, _id: -1 }).limit(10)
+  return Job.find(eligible).sort({ publishedAt: -1, _id: -1 }).limit(10)
     .populate("company", "companyLogo companyName")
-    .select("title type author createdAt salaryMin salaryMax salaryPeriod location locationType applicationDeadline bannerUrl")
+    .select("title type author createdAt publishedAt salaryMin salaryMax salaryPeriod salaryCurrency location locationType applicationDeadline bannerUrl")
     .lean();
 };
 
@@ -81,9 +83,10 @@ const getSeekerDashboardStats = async (userId: string) => {
   const startOfWeek = new Date();
   startOfWeek.setDate(startOfWeek.getDate() - 7);
 
-  const [seeker, totalApplications, weeklyApplications, hiredApplications] =
+  const [seeker, account, totalApplications, weeklyApplications, hiredApplications] =
     await Promise.all([
-      Seeker.findOne({ userId }).select("profileStrength resume").lean(),
+      Seeker.findOne({ userId }).lean(),
+      User.findById(userId).select("image").lean(),
       Application.countDocuments({ applicant: userId, isWithdrawn: { $ne: true } }),
       Application.countDocuments({
         applicant: userId, isWithdrawn: { $ne: true },
@@ -98,7 +101,7 @@ const getSeekerDashboardStats = async (userId: string) => {
     .countDocuments({ interviewee: userId });
 
   return {
-    profileStrength: seeker?.profileStrength || 0,
+    profileStrength: profileStrength(seeker as Partial<ISeeker> | null, account?.image),
     resumeLink: seeker?.resume?.resumeLink || "",
     applications: {
       total: totalApplications,
@@ -147,7 +150,12 @@ const getRecruiterDashboardStats = async (recruiterId: string) => {
     Interview.countDocuments({ job_id: { $in: jobIds }, status: "scheduled", date: { $gte: now } }),
     Job.aggregate([
       { $match: { ...owner, ...publicJobFilter(now), salaryMin: { $gte: 0 }, salaryMax: { $gte: 0 } } },
-      { $group: { _id: null, avgMin: { $avg: "$salaryMin" }, avgMax: { $avg: "$salaryMax" } } },
+      // Yearly equivalent, in the currency this company advertises in most.
+      { $addFields: { factor: { $switch: { default: 1, branches: Object.entries(YEARLY_PAY_FACTORS).map(([period, factor]) =>
+        ({ case: { $eq: ["$salaryPeriod", period] }, then: factor })) } } } },
+      { $group: { _id: { $ifNull: ["$salaryCurrency", "USD"] }, jobs: { $sum: 1 },
+        avgMin: { $avg: { $multiply: ["$salaryMin", "$factor"] } }, avgMax: { $avg: { $multiply: ["$salaryMax", "$factor"] } } } },
+      { $sort: { jobs: -1, _id: 1 } },
     ]),
   ]);
   const percentage = (current: number, previous: number) => previous === 0 ?
@@ -161,7 +169,7 @@ const getRecruiterDashboardStats = async (recruiterId: string) => {
     quota: { used: usage.activeJobs, limit: entitlement.limits.activeJobs, overLimit: Math.max(0, usage.activeJobs - entitlement.limits.activeJobs) },
     jobsCreated: { recent: recentJobs, previous: previousJobs },
     applicants: { total: totalApplicants, percentage: percentage(recentApplicants, previousApplicants) },
-    interviews: { total: interviews }, avgSalary,
+    interviews: { total: interviews }, avgSalary, avgSalaryCurrency: salaryStats[0]?._id || "USD",
   };
 };
 

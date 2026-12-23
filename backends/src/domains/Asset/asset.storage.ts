@@ -37,9 +37,11 @@ export const publicAssetUrl = (key: string) => {
   }
   return `${base.replace(/\/+$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}`;
 };
-export const signedPut = (bucket: string, key: string, type: string) =>
+/** Size and type are part of the signature, so storage itself refuses any other upload. */
+export const signedPut = (bucket: string, key: string, type: string, size: number) =>
   getSignedUrl(r2Client(), new PutObjectCommand({ Bucket: bucket, Key: key,
-    ContentType: type, IfNoneMatch: "*" }), { expiresIn: 90 });
+    ContentType: type, ContentLength: size, IfNoneMatch: "*" }), { expiresIn: 90,
+    signableHeaders: new Set(["host", "content-type", "content-length", "if-none-match"]) });
 export const signedRead = (bucket: string, key: string, name: string) => {
   const safeName = name.replace(/[\r\n"\\]/g, "_").slice(0, 140) || "document";
   return getSignedUrl(r2Client(), new GetObjectCommand({ Bucket: bucket, Key: key,

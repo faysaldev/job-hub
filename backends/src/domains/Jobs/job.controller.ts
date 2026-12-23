@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import type { AppRequest as Request } from "../../types/protected-request";
 import { asyncHandler } from "../../lib/errorsHandle";
 import { AppError } from "../../lib/errors";
 import httpStatus from "http-status";
@@ -18,6 +19,7 @@ const getAllJobs = asyncHandler(async (req: Request, res: Response) => {
     experienceLevel,
     minSalary,
     maxSalary,
+    currency,
     salaryRanges,
     companySizes,
     applicantCounts,
@@ -36,6 +38,7 @@ const getAllJobs = asyncHandler(async (req: Request, res: Response) => {
     locationType: locationType as string,
     minSalary: minSalary ? parseInt(minSalary as string) : undefined,
     maxSalary: maxSalary ? parseInt(maxSalary as string) : undefined,
+    currency: currency ? String(currency).toUpperCase() : undefined,
     salaryRanges: salaryRanges as string,
     companySizes: companySizes as string,
     applicantCounts: applicantCounts as string,
@@ -62,6 +65,10 @@ const getJobById = asyncHandler(async (req: Request, res: Response) => {
   if (!job) {
     throw new AppError("Job not found", httpStatus.NOT_FOUND);
   }
+  // Hiring teams get the full record of their own jobs; only outside visitors count as views.
+  const viewer = (req as ProtectedRequest).user;
+  if (viewer?.role !== "admin" && job.viewCount === undefined)
+    void jobService.recordView(jobId, viewer?._id || `${req.ip}:${req.get("user-agent") || ""}`).catch(() => undefined);
 
   res.status(httpStatus.OK).json(
     response({

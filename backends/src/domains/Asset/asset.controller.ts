@@ -32,7 +32,7 @@ const complete = asyncHandler(async (req: ProtectedRequest, res: Response) => {
 });
 const access = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   res.setHeader("Cache-Control", "private, no-store");
-  send(res, await getAssetAccess(req.params.id, req.user!._id, req.user!.role), "File URL created");
+  send(res, await getAssetAccess(req.params.id, req.user!._id), "File URL created");
 });
 const legacyUpload = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   if (!req.file) throw new AppError("Image is required", 400);

@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import AuthSession from "./auth.session.model";
 import User, { IAMUser } from "../User/user.model";
 import { AppError } from "../../lib/errors";
+import { disconnectSessions, disconnectUser } from "../../config/realtime";
 
 const ACCESS_TTL_SECONDS = 15 * 60;
 const REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -11,6 +12,9 @@ const MAX_SESSIONS = 3;
 // Only used to return the same rotated cookie to nearly simultaneous refreshes,
 // not to extend the lifetime of a used refresh token.
 const ROTATION_GRACE_MS = 4_000;
+// A slow tab may still present the previous token shortly after rotation. Later than this, a
+// replaced token means a copy is in someone else's hands, and the session is closed.
+const REUSE_TOLERANCE_MS = 60_000;
 
 const accessSecret = () => {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 24) {
@@ -89,6 +93,7 @@ export const issueSession = async (user: IAMUser) => {
   if (sessions.length) {
     await AuthSession.updateMany({ _id: { $in: sessions.map((session) => session._id) } },
       { $set: { revokedAt: new Date() } });
+    disconnectSessions(sessions.map((session) => String(session._id)));
   }
   return { accessToken: sign(user, sid, "access"), refreshToken };
 };
@@ -115,24 +120,37 @@ export const rotateSession = async (oldRefresh: string) => {
   const concurrent = await AuthSession.findOne({ _id: claims.sid, userId: user._id,
     previousRefreshHash: oldHash, previousRefreshValidUntil: { $gt: new Date() },
     expiresAt: { $gt: new Date() }, revokedAt: { $exists: false } }).select("+refreshCiphertext");
-  if (!concurrent?.refreshCiphertext) throw new AppError("Refresh session expired or already used", 401);
+  if (!concurrent?.refreshCiphertext) {
+    const revoked = await AuthSession.updateOne({ _id: claims.sid, userId: user._id, revokedAt: { $exists: false },
+      refreshHash: { $ne: oldHash }, $nor: [{ previousRefreshHash: oldHash,
+        previousRefreshValidUntil: { $gt: new Date(Date.now() - REUSE_TOLERANCE_MS) } }] },
+      { $set: { revokedAt: new Date() }, $unset: { refreshCiphertext: "" } });
+    if (revoked.modifiedCount) {
+      console.warn(`[JobHub auth] replaced refresh token reused; session ${claims.sid} closed`);
+      disconnectSessions([claims.sid]);
+    }
+    throw new AppError("Refresh session expired or already used", 401);
+  }
   return { user, accessToken: sign(user, claims.sid, "access"), refreshToken: unseal(concurrent.refreshCiphertext) };
 };
 
 export const revokeByRefreshToken = async (token: string) => {
   try {
     const claims = verifyClaims(token, "refresh");
-    await AuthSession.updateOne({ _id: claims.sid, userId: claims.userId,
+    const revoked = await AuthSession.updateOne({ _id: claims.sid, userId: claims.userId,
       $or: [{ refreshHash: hash(token) },
         { previousRefreshHash: hash(token), previousRefreshValidUntil: { $gt: new Date() } }] },
     { $set: { revokedAt: new Date() }, $unset: { refreshCiphertext: "" } });
+    if (revoked.modifiedCount) disconnectSessions([claims.sid]);
   } catch { /* Always clear the browser cookie even if the session has expired. */ }
 };
 export const revokeSession = async (sid: string, userId: string) => {
   await AuthSession.updateOne({ _id: sid, userId },
     { $set: { revokedAt: new Date() }, $unset: { refreshCiphertext: "" } });
+  disconnectSessions([sid]);
 };
 export const revokeAllSessions = async (userId: string) => {
   await AuthSession.updateMany({ userId, revokedAt: { $exists: false } },
     { $set: { revokedAt: new Date() }, $unset: { refreshCiphertext: "" } });
+  disconnectUser(userId);
 };

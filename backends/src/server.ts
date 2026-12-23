@@ -11,12 +11,15 @@ import redis from "./config/redis";
 
 const app = express();
 app.disable("x-powered-by");
-app.set("trust proxy", process.env.TRUST_PROXY === "true" ? 1 : false);
+// "true" means one proxy in front (Caddy, a load balancer); a number means that many.
+const proxyHops = process.env.TRUST_PROXY === "true" ? 1 : Number(process.env.TRUST_PROXY);
+app.set("trust proxy", Number.isInteger(proxyHops) && proxyHops > 0 ? proxyHops : false);
 app.use(cors(corsOptions));
 app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-Frame-Options", "DENY");
+  if (process.env.NODE_ENV === "production") res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
 // Stripe requires the original request bytes for signature verification.

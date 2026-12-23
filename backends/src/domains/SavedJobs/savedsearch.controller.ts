@@ -16,7 +16,7 @@ const create = asyncHandler(async (req: ProtectedRequest, res: Response) => {
 });
 const update = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const saved = await SavedSearch.findOneAndUpdate({ _id: assertId(req.params.id), userId: req.user!._id },
-    { $set: req.body }, { new: true, runValidators: true });
+    { $set: req.body }, { returnDocument: "after", runValidators: true });
   if (!saved) throw new AppError("Saved search not found", 404);
   ok(res, "Saved search updated", saved);
 });

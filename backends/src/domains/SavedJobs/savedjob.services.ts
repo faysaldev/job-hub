@@ -13,7 +13,7 @@ const saveJob = async (userId: string, jobId: string) => {
   let result;
   try {
     result = await SavedJob.findOneAndUpdate({ userId, jobId },
-      { $setOnInsert: { userId, jobId } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+      { $setOnInsert: { userId, jobId } }, { upsert: true, returnDocument: "after", setDefaultsOnInsert: true });
   } catch (error: any) {
     if (error?.code !== 11000) throw error;
     // The unique (userId, jobId) index may win in another request.
@@ -44,14 +44,18 @@ const getUserSavedJobs = async (userId: string) => {
     // Continue with database query if cache fails
   }
 
-  const savedJobs = await SavedJob.find({ userId })
+  const rows = await SavedJob.find({ userId })
     .populate({
       path: "jobId",
       model: "Job",
-      select: "-responsibilities -benefits -requirements",
+      // Removed, blocked and suspended employers' jobs disappear; closed ones stay listed.
+      match: { isDeleted: { $ne: true }, "moderation.status": { $ne: "blocked" }, ownerUnavailable: { $ne: true } },
+      // Never expose the employer's unpublished edits or moderation notes to seekers.
+      select: "-responsibilities -benefits -requirements -pendingDraft -moderation",
       populate: [{ path: "company", select: "companyName companyLogo" }],
     }) // Populate the actual job data and nested company, excluding unwanted fields
     .sort({ createdAt: -1 }); // Sort by most recently saved
+  const savedJobs = rows.filter(row => row.jobId);
 
   try {
     // Store the result in Redis with an expiration time (300 seconds = 5 minutes)

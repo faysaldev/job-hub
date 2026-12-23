@@ -1,22 +1,67 @@
+import type { Types } from "mongoose";
 import Application from "./application.model";
 import Job from "../Jobs/job.model";
+import { publicJobFilter } from "../Jobs/job.lifecycle";
 import conversationService from "../Conversations/conversations.services";
+import Conversation, { IConversation } from "../Conversations/conversations.model";
 import { createNotification } from "../Notifications/notifications.service";
 import { AppError } from "../../lib/errors";
 import { assertId, paging } from "../../lib/query";
 import { assertOwnedResume } from "../Asset/asset.services";
 import { companyForActor, jobForActor } from "../Company/company.access";
-import { APPLICATION_TRANSITIONS, allowedATSStages } from "./application.pipeline";
+import { allowedATSStages, canSendOffer, effectiveOfferStatus } from "./application.pipeline";
+import Interview from "../Interviews/interviews.model";
+import CompanyMember from "../Company/company.member.model";
+import Company from "../Company/company.model";
 
-const notify = async (to: string, from: string, title: string) => {
-  try { await createNotification({ title, link: "/job-seeker/applications", sender: from, receiver: to }); }
+type Stage = NonNullable<IConversation["status"]>;
+const RECRUITER_LINK = "/recruiter/applicants";
+const notify = async (to: string, from: string, title: string, options: { link?: string; email?: string } = {}) => {
+  try { await createNotification({ title, link: options.link || "/job-seeker/applications", sender: from, receiver: to,
+    ...(options.email ? { email: { body: options.email } } : {}) }); }
   catch (error) { console.error("ATS notification failed", error); }
+};
+const stageLabel = (status: string) => status.replace(/_/g, " ");
+
+/** Everyone on the hiring team who may read applications: the owner, admins and recruiters. */
+const hiringTeam = async (job: { author: Types.ObjectId; companyId?: Types.ObjectId }) => {
+  const company = await Company.findOne(job.companyId ? { _id: job.companyId } : { userId: job.author }).select("_id").lean();
+  const members = company ? await CompanyMember.find({ companyId: company._id, status: "active",
+    role: { $in: ["admin", "recruiter"] } }).select("userId").lean() : [];
+  return [...new Set([String(job.author), ...members.flatMap((member) => member.userId ? [String(member.userId)] : [])])];
+};
+/** Whoever posted the job gets the email; the rest of the team is told in the app only. */
+const notifyNewApplication = async (job: { title?: string; author: Types.ObjectId; companyId?: Types.ObjectId; createdBy?: Types.ObjectId }, applicantId: string) => {
+  const team = await hiringTeam(job);
+  const poster = team.includes(String(job.createdBy)) ? String(job.createdBy) : String(job.author);
+  await Promise.all(team.map((userId) => notify(userId, applicantId, `New application for "${job.title}"`, { link: RECRUITER_LINK,
+    ...(userId === poster ? { email: `A candidate has applied for "${job.title}".` } : {}) })));
+};
+
+/** When an application ends, meetings still ahead are cancelled and past ones are closed off. */
+const closeOpenInterviews = async (applicationId: Types.ObjectId, actorId: string, reason: string) => {
+  const now = new Date();
+  const open = await Interview.find({ application_id: applicationId, status: "scheduled" })
+    .select("interviewer startAt date").lean();
+  const upcoming = open.filter((row) => new Date(row.startAt || row.date).getTime() > now.getTime());
+  const upcomingIds = upcoming.map((row) => row._id);
+  await Interview.updateMany({ _id: { $in: upcomingIds }, status: "scheduled" }, { $set: { status: "cancelled" } });
+  await Interview.updateMany({ _id: { $in: open.map((row) => row._id), $nin: upcomingIds }, status: "scheduled" },
+    { $set: { status: "completed" } });
+  const interviewers = [...new Set(upcoming.map((row) => String(row.interviewer)))].filter((id) => id !== actorId);
+  await Promise.all(interviewers.map((id) => notify(id, actorId, `Interview cancelled: ${reason}`,
+    { link: "/recruiter/interviews", email: `An interview assigned to you was cancelled: ${reason}.` })));
+};
+/** Keep the stage shown on the chat thread in step with the application. */
+const syncConversation = async (application: { applicant: Types.ObjectId; job_id: Types.ObjectId }, status: Stage) => {
+  try { await Conversation.updateMany({ participants: application.applicant, job_id: application.job_id },
+    { $set: { status } }, { timestamps: false }); }
+  catch (error) { console.error("Conversation status update failed", error); }
 };
 const createApplication = async (data: { cover_letter?: string; resume_url: string; applicant: string; job_id: string }) => {
   assertId(data.job_id, "job ID");
   await assertOwnedResume(data.resume_url, data.applicant);
-  const job = await Job.findOne({ _id: data.job_id, status: { $in: ["published", null] }, isActive: true, "moderation.status": { $ne: "blocked" },
-    isDeleted: { $ne: true }, applicationDeadline: { $gte: new Date() } }).select("title author companyId");
+  const job = await Job.findOne({ _id: data.job_id, ...publicJobFilter() }).select("title author companyId createdBy");
   if (!job) throw new AppError("Job is not accepting applications", 404);
   if (job.author.toString() === data.applicant) throw new AppError("Cannot apply to your own job", 403);
   try {
@@ -24,8 +69,21 @@ const createApplication = async (data: { cover_letter?: string; resume_url: stri
       stageHistory: [{ to: "applied", actorId: data.applicant, at: new Date() }] });
     return { application, job };
   } catch (error: any) {
-    if (error?.code === 11000) throw new AppError("You have already applied to this job", 409);
-    throw error;
+    if (error?.code !== 11000) throw error;
+    // One row per job and candidate, so applying again after withdrawing reopens it.
+    const now = new Date();
+    const application = await Application.findOneAndUpdate({ job_id: data.job_id, applicant: data.applicant,
+      isWithdrawn: true, status: { $ne: "rejected" } },
+      { $set: { status: "applied", resume_url: data.resume_url, isWithdrawn: false, createdAt: now, updatedAt: now,
+        ...(data.cover_letter ? { cover_letter: data.cover_letter } : {}) },
+        $unset: { withdrawnAt: "", offer: "", rejection_note: "", ...(data.cover_letter ? {} : { cover_letter: "" }) },
+        $push: { stageHistory: { from: "withdrawn", to: "applied", actorId: data.applicant, at: now } } },
+      { returnDocument: "after", runValidators: true, timestamps: false, overwriteImmutable: true })
+      .select("-internalNotes -stageHistory.note");
+    if (application) return { application, job };
+    if (await Application.exists({ job_id: data.job_id, applicant: data.applicant, isWithdrawn: true }))
+      throw new AppError("This application was already closed by the employer", 409);
+    throw new AppError("You have already applied to this job", 409);
   }
 };
 const getApplicationsByApplicant = async (applicantId: string) => Application.find({ applicant: applicantId })
@@ -45,38 +103,60 @@ const getRecruiterApplications = async (actorId: string, filters: any = {}, isAd
   if (filters.status) query.status = filters.status;
   if (filters.jobId) query.job_id = { $eq: assertId(filters.jobId, "job ID"),
     ...(isAdmin ? {} : { $in: (query.job_id as { $in: unknown[] }).$in }) };
-  const applications = await Application.find(query).populate("applicant", "name email image")
-    .populate("job_id", "title location type author companyId").sort({ boostPriority: -1, createdAt: -1 })
-    .skip((bounds.page - 1) * bounds.limit).limit(bounds.limit).lean();
-  return applications.map((application) => ({ ...application,
-    allowedTransitions: allowedATSStages(String(application.status), application.offer?.status ?? undefined),
-  }));
+  const [applications, total] = await Promise.all([
+    Application.find(query).populate("applicant", "name email image")
+      .populate("job_id", "title location type author companyId").sort({ boostPriority: -1, createdAt: -1 })
+      .skip((bounds.page - 1) * bounds.limit).limit(bounds.limit).lean(),
+    Application.countDocuments(query),
+  ]);
+  const rows = applications.map((application) => {
+    const offerStatus = effectiveOfferStatus(application.offer);
+    return { ...application, ...(application.offer?.status ? { offer: { ...application.offer, status: offerStatus } } : {}),
+      allowedTransitions: allowedATSStages(String(application.status), offerStatus),
+      canSendOffer: canSendOffer(String(application.status), offerStatus) };
+  });
+  return { applications: rows, pagination: { ...bounds, total, totalPages: Math.ceil(total / bounds.limit) } };
 };
 
-const transition = async (id: string, actorId: string, status: string, note?: string, isAdmin = false) => {
+const transition = async (id: string, actorId: string, status: Stage, note?: string, isAdmin = false) => {
   const application = await Application.findOne({ _id: assertId(id, "application ID"), isWithdrawn: { $ne: true } });
   if (!application) throw new AppError("Application not found", 404);
   const job = isAdmin ? await Job.findById(application.job_id) : (await jobForActor(String(application.job_id), actorId, "applications")).job;
   if (!job) throw new AppError("Application not found", 404);
-  const previous = String(application.status);
+  const previous = (application.status || "applied") as Stage;
   if (status === previous) return application;
-  if (!APPLICATION_TRANSITIONS[previous]?.includes(status)) throw new AppError(`Cannot move from ${previous} to ${status}`, 409);
-  if (status === "hired" && application.offer?.status && application.offer.status !== "accepted")
-    throw new AppError("Candidate must accept the offer before hiring", 409);
+  const offerStatus = effectiveOfferStatus(application.offer);
+  if (!allowedATSStages(previous, offerStatus).includes(status))
+    throw new AppError(status === "hired" && previous === "offer" ? "Candidate must accept the offer before hiring" :
+      `Cannot move from ${previous} to ${status}`, 409);
   const updated = await Application.findOneAndUpdate({ _id: application._id, status: previous, isWithdrawn: { $ne: true } },
-    { $set: { status, ...(status === "rejected" ? { rejection_note: note || "" } : {}) },
+    { $set: { status, ...(status === "rejected" ? { rejection_note: note || "" } : {}),
+      ...(offerStatus === "expired" ? { "offer.status": "expired" } : {}) },
       $push: { stageHistory: { from: previous, to: status, actorId, at: new Date(), ...(note ? { note } : {}) } } },
-    { new: true, runValidators: true });
+    { returnDocument: "after", runValidators: true });
   if (!updated) throw new AppError("Application was modified; refresh and retry", 409);
-  if (status === "under_review") {
-    try { await conversationService.createConversationService([String(application.applicant), String(job.author)],
-      String(job.author), { status, role: job.title, job_id: String(job._id) }); }
-    catch (error) { console.error("Application conversation unavailable", error); }
+  if (["under_review", "shortlisted", "interview"].includes(status)) {
+    // The recruiter handling the application gets a chat with the candidate, and so does the owner.
+    // The owner's thread stays out of the candidate's inbox until someone writes in it.
+    const candidate = String(application.applicant);
+    const owner = String(job.author);
+    const handler = isAdmin ? owner : actorId;
+    const details = { status, role: job.title, job_id: String(job._id) };
+    try {
+      await conversationService.createConversationService([candidate, handler], handler, details);
+      if (handler !== owner) await conversationService.createConversationService([candidate, owner], owner,
+        { ...details, hiddenFor: candidate });
+    } catch (error) { console.error("Application conversation unavailable", error); }
   }
-  await notify(String(application.applicant), actorId, `Application for ${job.title}: ${status.replace(/_/g, " ")}`);
+  await syncConversation(application, status);
+  if (["hired", "rejected"].includes(status)) await closeOpenInterviews(application._id, actorId, `application ${status}`);
+  await notify(String(application.applicant), actorId, `Application for ${job.title}: ${stageLabel(status)}`,
+    { email: status === "hired" ? `Congratulations! You have been hired for "${job.title}".` :
+      status === "rejected" ? `The employer has decided not to move forward with your application for "${job.title}".` :
+        `Your application for "${job.title}" is now at this stage: ${stageLabel(status)}.` });
   return updated;
 };
-const updateApplicationStatus = (id: string, actorId: string, status: string, note?: string, isAdmin = false) =>
+const updateApplicationStatus = (id: string, actorId: string, status: Stage, note?: string, isAdmin = false) =>
   transition(id, actorId, status, note, isAdmin);
 
 const atsAction = async (id: string, actorId: string, role: string, body: any) => {
@@ -91,10 +171,14 @@ const atsAction = async (id: string, actorId: string, role: string, body: any) =
     const updated = await Application.findOneAndUpdate({ _id: id, applicant: actorId, "offer.status": "sent", "offer.expiresAt": { $gt: new Date() }, status: "offer" },
       { $set: { "offer.status": decision, "offer.respondedAt": new Date(), status: next },
         ...(next === "rejected" ? { $push: { stageHistory: { from: "offer", to: "rejected", actorId, note: "Offer declined", at: new Date() } } } : {}) },
-      { new: true, runValidators: true }).select("-internalNotes -stageHistory.note");
+      { returnDocument: "after", runValidators: true }).select("-internalNotes -stageHistory.note");
     if (!updated) throw new AppError("Offer already answered", 409);
-    await notify(String((await Job.findById(application.job_id).select("author"))?.author || actorId), actorId,
-      `Candidate ${decision} the offer`);
+    await syncConversation(application, next);
+    if (next === "rejected") await closeOpenInterviews(application._id, actorId, "the candidate declined the offer");
+    const job = await Job.findById(application.job_id).select("author title");
+    const recipients = [...new Set([job?.author, application.offer?.sentBy].filter(Boolean).map(String))];
+    await Promise.all(recipients.map((id) => notify(id, actorId, `Candidate ${decision} the offer for ${job?.title || "a job"}`,
+      { link: RECRUITER_LINK, email: `The candidate has ${decision} your offer for "${job?.title || "a job"}".` })));
     return updated;
   }
   if (role !== "recruiter" && role !== "admin") throw new AppError("Recruiter access required", 403);
@@ -107,19 +191,24 @@ const atsAction = async (id: string, actorId: string, role: string, body: any) =
   if (body.action === "note") {
     const updated = await Application.findOneAndUpdate({ _id: id, isWithdrawn: { $ne: true } },
       { $push: { internalNotes: { text: body.text, authorId: actorId, createdAt: new Date() } } },
-      { new: true, runValidators: true });
+      { returnDocument: "after", runValidators: true });
     return updated;
   }
   if (body.action === "offer") {
-    if (!["under_review", "shortlisted", "interview"].includes(String(application.status))) throw new AppError("Screen the application before offering", 409);
+    if (!canSendOffer(String(application.status), effectiveOfferStatus(application.offer))) throw new AppError("Screen the application before offering", 409);
     if (body.expiresAt.getTime() <= Date.now()) throw new AppError("Offer expiration must be in the future", 400);
-    const updated = await Application.findOneAndUpdate({ _id: id, status: application.status, isWithdrawn: { $ne: true } },
+    // Replacing a lapsed offer: match its send time so two recruiters cannot both replace it.
+    const updated = await Application.findOneAndUpdate({ _id: id, status: application.status, isWithdrawn: { $ne: true },
+      ...(application.status === "offer" ? { "offer.sentAt": application.offer?.sentAt } : {}) },
       { $set: { status: "offer", offer: { salary: body.salary, currency: body.currency, message: body.message || "",
         expiresAt: body.expiresAt, status: "sent", sentAt: new Date(), sentBy: actorId } },
         $push: { stageHistory: { from: application.status, to: "offer", actorId, at: new Date() } } },
-      { new: true, runValidators: true });
+      { returnDocument: "after", runValidators: true });
     if (!updated) throw new AppError("Application was modified; refresh and retry", 409);
-    await notify(String(application.applicant), actorId, `New offer for ${job.title}`);
+    await syncConversation(application, "offer");
+    await notify(String(application.applicant), actorId, `New offer for ${job.title}`,
+      { email: `You have received an offer for "${job.title}": ${body.currency} ${body.salary.toLocaleString("en-US")}.\n\n` +
+        `Please accept or decline it before ${body.expiresAt.toUTCString()}.` });
     return updated;
   }
   throw new AppError("Unsupported ATS action", 400);
@@ -130,9 +219,30 @@ const deleteApplication = async (id: string, applicantId: string) => {
   if (!application) throw new AppError("Application not found or cannot be withdrawn", 404);
   const updated = await Application.findOneAndUpdate({ _id: id, applicant: applicantId, isWithdrawn: { $ne: true }, status: application.status },
     { $set: { isWithdrawn: true, withdrawnAt: new Date() },
-      $push: { stageHistory: { from: application.status, to: "withdrawn", actorId: applicantId, at: new Date() } } }, { new: true });
+      $push: { stageHistory: { from: application.status, to: "withdrawn", actorId: applicantId, at: new Date() } } }, { returnDocument: "after" });
   if (!updated) throw new AppError("Application already updated", 409);
+  await closeOpenInterviews(updated._id, applicantId, "the candidate withdrew");
   return { _id: updated._id, withdrawn: true };
 };
-export default { createApplication, getApplicationsByApplicant, getRecruiterApplications,
+
+/** Scheduled: mark lapsed offers and tell both sides, so nobody waits on a dead offer. */
+const expireOffers = async (now = new Date()) => {
+  let expired = 0;
+  const due = Application.find({ status: "offer", "offer.status": "sent", "offer.expiresAt": { $lte: now },
+    isWithdrawn: { $ne: true } }).select("_id").limit(500).cursor();
+  for await (const { _id } of due) {
+    const application = await Application.findOneAndUpdate({ _id, status: "offer", "offer.status": "sent",
+      "offer.expiresAt": { $lte: now } }, { $set: { "offer.status": "expired" } }, { returnDocument: "after" });
+    if (!application) continue;
+    expired++;
+    const job = await Job.findById(application.job_id).select("title author");
+    if (!job) continue;
+    await notify(String(application.applicant), String(job.author), `Your offer for ${job.title} has expired`);
+    const recipients = [...new Set([job.author, application.offer?.sentBy].filter(Boolean).map(String))];
+    await Promise.all(recipients.map((id) => notify(id, String(application.applicant), `Offer for ${job.title} expired without an answer`,
+      { link: RECRUITER_LINK, email: `Your offer for "${job.title}" expired without an answer. You can send a new one from the applicants page.` })));
+  }
+  return expired;
+};
+export default { expireOffers, notifyNewApplication, createApplication, getApplicationsByApplicant, getRecruiterApplications,
   updateApplicationStatus, atsAction, deleteApplication };

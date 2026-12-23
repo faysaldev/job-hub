@@ -3,18 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bell, KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Bell, Download, KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import WorkspaceShell from "@/src/components/layout/WorkspaceShell";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useAppDispatch } from "@/src/redux/hooks";
 import { setUser } from "@/src/redux/features/auth/authSlice";
-import { useGetMeQuery, useUpdateProfileMutation, useChangePasswordMutation, useDeleteProfileMutation } from "@/src/redux/features/user/userApi";
+import { useGetMeQuery, useUpdateProfileMutation, useChangePasswordMutation, useDeleteProfileMutation, useExportDataMutation, useGetBlockedQuery, useSetBlockedMutation } from "@/src/redux/features/user/userApi";
 import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
 import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
 
 type WorkspaceRole = "seeker" | "recruiter";
-type Profile = { name?: string; phoneNumber?: string; email?: string };
+type EmailPreferences = { activity?: boolean; jobAlerts?: boolean };
+type Profile = { name?: string; phoneNumber?: string; email?: string; emailPreferences?: EmailPreferences };
 
 export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
   const { user, token, isAuthenticated, logout } = useAuth();
@@ -33,6 +34,33 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
   const [update, { isLoading: savingProfile }] = useUpdateProfileMutation();
   const [changePassword, { isLoading: savingPassword }] = useChangePasswordMutation();
   const [deleteProfile, { isLoading: deleting }] = useDeleteProfileMutation();
+
+  const [exportData, { isLoading: exporting }] = useExportDataMutation();
+  const { data: blocked = [] } = useGetBlockedQuery(undefined, { skip: !isAuthenticated });
+  const [setBlocked, { isLoading: unblocking }] = useSetBlockedMutation();
+
+  const saveEmailPreference = async (key: keyof EmailPreferences, enabled: boolean) => {
+    setError("");
+    try {
+      await update({ emailPreferences: { [key]: enabled } }).unwrap();
+      toast.success("Email preferences saved");
+    } catch (failure: unknown) { setError(apiErrorMessage(failure, "Unable to save email preferences.")); }
+  };
+  const downloadData = async () => {
+    setError("");
+    try {
+      const url = URL.createObjectURL(new Blob([await exportData().unwrap()], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = `jobhub-data-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (failure: unknown) { setError(apiErrorMessage(failure, "Unable to download your data.")); }
+  };
+  const unblock = async (userId: string) => {
+    setError("");
+    try { await setBlocked({ userId, blocked: false }).unwrap(); toast.success("Unblocked"); }
+    catch (failure: unknown) { setError(apiErrorMessage(failure, "Unable to unblock this person.")); }
+  };
 
   useEffect(() => {
     setName(profile?.name ?? user?.name ?? "");
@@ -78,7 +106,7 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
     if (deleteConfirmation !== "DELETE") { setError("Enter DELETE to confirm account deletion."); return; }
     try {
       await deleteProfile({ password: deletePassword }).unwrap();
-      toast.success("Your account has been disabled and all sessions revoked.");
+      toast.success("Your account is closed. Your personal data will be erased in 30 days.");
       logout();
     } catch (failure: unknown) {
       setError(apiErrorMessage(failure, "Unable to delete your account."));
@@ -114,13 +142,28 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
       </section>
 
       <section className="rounded-xl border border-[#d9e3ea] bg-white p-6 shadow-sm sm:p-7" aria-labelledby="preferences">
-        <div className="mb-4 flex items-center gap-3"><Bell className="text-[#163b5c]" size={22}/><h2 id="preferences" className="text-lg font-semibold text-[#163b5c]">Other preferences</h2></div>
+        <div className="mb-4 flex items-center gap-3"><Bell className="text-[#163b5c]" size={22}/><h2 id="preferences" className="text-lg font-semibold text-[#163b5c]">Emails and preferences</h2></div>
+        <fieldset disabled={savingProfile || isFetching} className="mb-5 space-y-3 text-sm text-slate-700"><legend className="sr-only">Email preferences</legend>
+          {([["activity", "Email me about applications, interviews and offers"], ...(role === "seeker" ? [["jobAlerts", "Email me new jobs from my saved searches and followed employers"]] : [])] as [keyof EmailPreferences, string][]).map(([key, label]) =>
+            <label key={key} className="flex items-center gap-3"><input type="checkbox" className="h-4 w-4 accent-[#163b5c]" checked={profile?.emailPreferences?.[key] !== false} onChange={event => void saveEmailPreference(key, event.target.checked)}/>{label}</label>)}
+        </fieldset>
         <div className="space-y-3 text-sm"><Link href="/notifications" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">View account notifications</Link>
           {role === "seeker" ? <><Link href="/job-seeker/privacy" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Manage profile visibility and recruiter contacts</Link><Link href="/job-seeker/search-alerts" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Manage job alert preferences</Link></> : <><Link href="/recruiter/company" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Edit your company profile</Link><Link href="/recruiter/team" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Manage team access</Link></>}</div>
       </section>
 
+      {blocked.length > 0 && <section className="rounded-xl border border-[#d9e3ea] bg-white p-6 shadow-sm sm:p-7" aria-labelledby="blocked-people">
+        <h2 id="blocked-people" className="mb-3 text-lg font-semibold text-[#163b5c]">Blocked people</h2>
+        <ul className="divide-y divide-slate-100">{blocked.map(person => <li key={person._id} className="flex items-center justify-between py-2 text-sm text-slate-700">{person.name}
+          <Button type="button" variant="outline" disabled={unblocking} onClick={() => void unblock(person._id)}>Unblock</Button></li>)}</ul>
+      </section>}
+
+      <section className="rounded-xl border border-[#d9e3ea] bg-white p-6 shadow-sm sm:p-7" aria-labelledby="your-data">
+        <div className="mb-4 flex items-center gap-3"><Download className="text-[#163b5c]" size={22}/><div><h2 id="your-data" className="text-lg font-semibold text-[#163b5c]">Your data</h2><p className="text-sm text-slate-500">A file with your account, profile, applications, messages and settings.</p></div></div>
+        <Button type="button" variant="outline" disabled={exporting} onClick={() => void downloadData()}>{exporting ? "Preparing…" : "Download my data"}</Button>
+      </section>
+
       <section className="rounded-xl border border-red-200 bg-white p-6 shadow-sm sm:p-7" aria-labelledby="remove-account">
-        <div className="mb-4 flex items-center gap-3"><Trash2 className="text-red-700" size={22}/><div><h2 id="remove-account" className="text-lg font-semibold text-red-800">Delete account</h2><p className="text-sm text-slate-600">Disables your JobHub account, revokes sessions, and removes your ability to sign in. Certain records may be retained for legal obligations.</p></div></div>
+        <div className="mb-4 flex items-center gap-3"><Trash2 className="text-red-700" size={22}/><div><h2 id="remove-account" className="text-lg font-semibold text-red-800">Delete account</h2><p className="text-sm text-slate-600">Closes your account and signs you out everywhere immediately. After 30 days your personal data, files and messages are permanently erased. Employers keep the outcome of past applications, and payment records are kept where the law requires it.</p></div></div>
         <form onSubmit={removeAccount} className="space-y-4">
           <div><label htmlFor="settings-delete-password" className="mb-1.5 block text-sm font-medium text-slate-700">Confirm your password</label><Input id="settings-delete-password" type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} required className="h-11"/></div>
           <div><label htmlFor="settings-delete-confirm" className="mb-1.5 block text-sm font-medium text-slate-700">Type DELETE to confirm</label><Input id="settings-delete-confirm" value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} required className="h-11"/></div>

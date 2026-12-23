@@ -1,6 +1,20 @@
 import { Types } from "mongoose";
 import Notification from "./notifications.model";
 import { INotification } from "./notifications.model";
+import { enqueueNoticeEmail } from "../../lib/mail.outbox";
+import { emitToUser, getIO } from "../../config/realtime";
+
+/** Push to the receiver's open tabs. The stored row is the source of truth, so a
+ * missing socket server (scheduler, scripts) or a dropped packet is harmless. */
+const pushLive = async (notification: INotification) => {
+  try {
+    if (!getIO()) return;
+    const receiver = String(notification.receiver);
+    // Populate a copy: the caller may still read the plain sender ID.
+    const live = await Notification.findById(notification._id).populate("sender", "name image").lean();
+    if (live) emitToUser(receiver, "notification:new", { notification: live });
+  } catch (error) { console.error("Live notification failed", error); }
+};
 
 /**
  * Create a new notification
@@ -8,8 +22,21 @@ import { INotification } from "./notifications.model";
 export const createNotification = async (input: {
   title: string; link: string; sender: string | Types.ObjectId;
   receiver: string | Types.ObjectId; dedupeKey?: string;
+  /** Also email the receiver, subject to their email preferences. */
+  email?: { subject?: string; body: string; purpose?: "activity" | "job-alert" };
 }): Promise<INotification> => {
-  try { return await Notification.create(input); }
+  const { email, ...fields } = input;
+  try {
+    const notification = await Notification.create(fields);
+    void pushLive(notification);
+    if (email) {
+      try {
+        await enqueueNoticeEmail({ userId: input.receiver, purpose: email.purpose || "activity",
+          subject: email.subject || input.title, body: email.body, link: input.link });
+      } catch (error) { console.error("Notification email could not be queued", error); }
+    }
+    return notification;
+  }
   catch (error: any) {
     if (error?.code === 11000 && input.dedupeKey) {
       const previous = await Notification.findOne({ dedupeKey: input.dedupeKey }).select("+dedupeKey");
@@ -43,7 +70,7 @@ export const getUserNotifications = async (
     }
 
     const notifications = await Notification.find(query)
-      .populate("sender", "name email image")
+      .populate("sender", "name image")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
@@ -74,7 +101,7 @@ export const getUserUnreadNotifications = async (
       isRead: false,
       isDeleted: { $ne: true },
     })
-      .populate("sender", "name email image")
+      .populate("sender", "name image")
       .sort({ createdAt: -1 });
   } catch (error) {
     throw error;
@@ -92,7 +119,7 @@ export const markAsRead = async (
     return await Notification.findOneAndUpdate(
       { _id: notificationId, receiver: userId },
       { isRead: true, readAt: new Date() },
-      { new: true }
+      { returnDocument: "after" }
     );
   } catch (error) {
     throw error;
@@ -128,7 +155,7 @@ export const deleteNotification = async (
     return await Notification.findOneAndUpdate(
       { _id: notificationId, receiver: userId },
       { isDeleted: true, deletedAt: new Date() },
-      { new: true }
+      { returnDocument: "after" }
     );
   } catch (error) {
     throw error;

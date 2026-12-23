@@ -28,9 +28,10 @@ export const getCandidateEngagement = async (candidateId: string, actorId: strin
   const application = jobs.length ? await Application.findOne({ applicant: seeker.userId,
     job_id: { $in: jobs }, isWithdrawn: { $ne: true } }).sort({ createdAt: -1 })
     .select("_id status job_id").lean() : null;
-  // A public profile alone never grants access to private messages. An existing application AND
-  // explicit contact preference are required for recruiter-initiated contact from this page.
-  const canMessage = Boolean(seeker.privacy?.allowContact && application);
+  // A public profile alone never grants access to private messages. There must be an application, and
+  // either the candidate allows contact or the team is already handling that application.
+  const canMessage = Boolean(application && (seeker.privacy?.allowContact ||
+    ["under_review", "shortlisted", "interview", "offer", "hired"].includes(String(application.status))));
   return { status: bookmark?.status || "none", application: application ? {
     id: String(application._id), status: application.status, jobId: String(application.job_id),
   } : null, canMessage, ...(canMessage ? { userId: String(seeker.userId) } : {}) };
@@ -48,7 +49,7 @@ export const updateCandidateEngagement = async (candidateId: string, actorId: st
   // Upsert is idempotent thanks to the unique company+candidate index.
   try {
     await CompanyCandidate.findOneAndUpdate(key, { $set: { status, updatedBy: actorId },
-      $setOnInsert: { ...key, createdBy: actorId } }, { upsert: true, new: true, runValidators: true });
+      $setOnInsert: { ...key, createdBy: actorId } }, { upsert: true, returnDocument: "after", runValidators: true });
   } catch (error: any) {
     if (error?.code !== 11000) throw error;
     await CompanyCandidate.updateOne(key, { $set: { status, updatedBy: actorId } });

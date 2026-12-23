@@ -1,4 +1,5 @@
-import Conversation from "./conversations.model";
+import Conversation, { IConversation } from "./conversations.model";
+import { Types } from "mongoose";
 import Job from "../Jobs/job.model";
 import Application from "../Applications/application.model";
 import User from "../User/user.model";
@@ -6,6 +7,34 @@ import { AppError } from "../../lib/errors";
 import { assertId } from "../../lib/query";
 import { companyForActor } from "../Company/company.access";
 import Seeker from "../Seeker/seeker.model";
+import Message from "../Messages/message.model";
+
+/** Has this company moved an application from the candidate past "applied"? */
+const SCREENED = ["under_review", "shortlisted", "interview", "offer", "hired"] as const;
+const companyJobIds = (company: { _id: Types.ObjectId; userId: Types.ObjectId }) =>
+  Job.distinct("_id", { $or: [{ companyId: company._id }, { author: company.userId }] });
+
+/** Checked on every send, because access can end after a thread was opened. */
+const assertCanMessage = async (senderId: string, receiverId: string) => {
+  const users = await User.find({ _id: { $in: [senderId, receiverId] } })
+    .select("role isDeleted suspendedAt isEmailVerified +blockedUsers").lean();
+  const sender = users.find((user) => String(user._id) === senderId);
+  const receiver = users.find((user) => String(user._id) === receiverId);
+  if (!sender || !receiver || receiver.isDeleted || receiver.suspendedAt || !receiver.isEmailVerified)
+    throw new AppError("This person can no longer receive messages", 403);
+  if (sender.blockedUsers?.some((id) => String(id) === receiverId)) throw new AppError("Unblock this person to send a message", 403);
+  if (receiver.blockedUsers?.some((id) => String(id) === senderId)) throw new AppError("This person is not accepting messages from you", 403);
+  const recruiter = users.find((user) => user.role === "recruiter");
+  const seeker = users.find((user) => user.role === "seeker");
+  if (!recruiter || !seeker) throw new AppError("Conversation is not permitted", 403);
+  const workspace = await companyForActor(String(recruiter._id), "applications").catch((error) => {
+    if (error instanceof AppError && error.statusCode < 500) return null;
+    throw error;
+  });
+  if (!workspace || !(await Application.exists({ applicant: seeker._id, isWithdrawn: { $ne: true },
+    job_id: { $in: await companyJobIds(workspace.company) } })))
+    throw new AppError("This conversation is closed because there is no active application", 403);
+};
 
 const ensureParticipant = async (conversationId: string, userId: string) => {
   assertId(conversationId, "conversation ID");
@@ -18,22 +47,28 @@ const findConversationByParticipantsService = async (ids: string[], currentUserI
   if (ids.length !== 2 || !ids.includes(currentUserId)) throw new AppError("Invalid participants", 400);
   ids.forEach((id) => assertId(id, "participant"));
   return Conversation.findOne({ participants: { $all: ids, $size: 2 } })
-    .populate("participants", "name email image");
+    .populate("participants", "name image");
 };
 const createConversationService = async (ids: string[], currentUserId: string,
-  metadata: { status?: string; role?: string; job_id?: string } = {}) => {
+  metadata: { status?: IConversation["status"]; role?: string; job_id?: string; hiddenFor?: string } = {}) => {
   if (ids.length !== 2 || ids[0] === ids[1] || !ids.includes(currentUserId)) {
     throw new AppError("Private conversation requires two distinct participants", 400);
   }
   ids.forEach((id) => assertId(id, "participant"));
   if (metadata.job_id) {
-    const job = await Job.findById(assertId(metadata.job_id, "job ID")).select("author");
-    if (!job || !ids.includes(job.author.toString()) ||
-        !(await Application.exists({ job_id: job._id, applicant: { $in: ids }, isWithdrawn: { $ne: true } }))) {
-      throw new AppError("Conversation must correspond to an application", 403);
+    const job = await Job.findById(assertId(metadata.job_id, "job ID")).select("author companyId");
+    const application = job && await Application.findOne({ job_id: job._id, applicant: { $in: ids },
+      isWithdrawn: { $ne: true } }).select("applicant").lean();
+    if (!job || !application) throw new AppError("Conversation must correspond to an application", 403);
+    // The other side is the job's owner or a teammate who may handle its applications.
+    const recruiterId = ids.find((id) => id !== String(application.applicant))!;
+    if (recruiterId !== String(job.author)) {
+      const { company } = await companyForActor(recruiterId, "applications");
+      if (job.companyId ? String(job.companyId) !== String(company._id) : String(job.author) !== String(company.userId))
+        throw new AppError("Conversation must correspond to an application", 403);
     }
   } else {
-    const users = await User.find({ _id: { $in: ids }, isDeleted: { $ne: true }, isEmailVerified: true })
+    const users = await User.find({ _id: { $in: ids }, isDeleted: { $ne: true }, suspendedAt: { $exists: false }, isEmailVerified: true })
       .select("role").lean();
     if (users.length !== 2 || !users.some((user) => user.role === "recruiter") ||
         !users.some((user) => user.role === "seeker")) throw new AppError("Conversation is not permitted", 403);
@@ -42,24 +77,26 @@ const createConversationService = async (ids: string[], currentUserId: string,
     // Team recruiters can contact candidates for applications belonging to their active workspace.
     // Revoked team members must not open new threads by knowing a candidate's user ID.
     const { company } = await companyForActor(String(recruiterId), "applications");
-    const jobs = await Job.distinct("_id", { $or: [
-      { companyId: company._id }, { author: company.userId }] });
+    const jobs = await companyJobIds(company);
     if (!(await Application.exists({ applicant: seekerId, job_id: { $in: jobs }, isWithdrawn: { $ne: true } }))) {
       throw new AppError("Conversation requires an active application with your company", 403);
     }
-    // Direct recruiter-initiated conversations respect a seeker's contact preference.
-    // Application-specific ATS transitions can still notify through their separate authorized flow.
+    // A candidate whose application is being handled can be messaged by the whole hiring team, exactly
+    // like the job's owner. Before that, the candidate's contact preference decides.
     if (String(recruiterId) === currentUserId &&
+        !(await Application.exists({ applicant: seekerId, job_id: { $in: jobs }, isWithdrawn: { $ne: true }, status: { $in: SCREENED } })) &&
         !(await Seeker.exists({ userId: seekerId, "privacy.allowContact": true })))
       throw new AppError("Candidate does not allow direct contact", 403);
   }
   let conversation = await Conversation.findOne({ participants: { $all: ids, $size: 2 } });
   if (conversation) {
     // Never allow untrusted conversation creation to overwrite unrelated metadata.
-    await Conversation.updateOne({ _id: conversation._id }, { $pull: { hiddenFor: currentUserId } });
+    // With a job, the caller is the application workflow: show the application now being handled.
+    await Conversation.updateOne({ _id: conversation._id }, { $pull: { hiddenFor: currentUserId },
+      ...(metadata.job_id ? { $set: { status: metadata.status, role: metadata.role, job_id: metadata.job_id } } : {}) });
     return Conversation.findById(conversation._id);
   }
-  conversation = await Conversation.create({ participants: ids,
+  conversation = await Conversation.create({ participants: ids, ...(metadata.hiddenFor ? { hiddenFor: [metadata.hiddenFor] } : {}),
     ...(metadata.job_id ? { status: metadata.status, role: metadata.role, job_id: metadata.job_id } : {}) });
   return conversation;
 };
@@ -69,14 +106,26 @@ const deleteConversationService = async (id: string, userId: string) => {
   await Conversation.updateOne({ _id: id, participants: userId }, { $addToSet: { hiddenFor: userId } });
   return { hidden: true };
 };
-const getUserConversationsService = async (userId: string) => {
+/** Candidates share their email by applying; a recruiter's address is never shown to candidates. */
+const publicParticipant = ({ role, email, ...person }: any) => role === "seeker" ? { ...person, email } : person;
+const getUserConversationsService = async (userId: string, limit = 100) => {
   assertId(userId, "user ID");
   const conversations = await Conversation.find({ participants: userId, hiddenFor: { $ne: userId } })
-    .populate("participants", "name email image").sort({ updatedAt: -1 }).limit(100).lean();
-  return conversations.map((conv) => ({ ...conv, participants: conv.participants.filter((p: any) =>
-    p?._id?.toString() !== userId) }));
+    .populate("participants", "name email image role")
+    .populate("lastMessage", "content senderId createdAt attachments").sort({ updatedAt: -1 }).limit(limit).lean();
+  const unread = await Message.aggregate([
+    { $match: { receiverId: new Types.ObjectId(userId), isRead: false, conversationId: { $in: conversations.map((conv) => conv._id) } } },
+    { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+  ]);
+  const counts = new Map(unread.map((row) => [String(row._id), row.count as number]));
+  return conversations.map((conv) => {
+    const last = conv.lastMessage as any;
+    return { ...conv, participants: conv.participants.filter((p: any) => p?._id && String(p._id) !== userId).map(publicParticipant),
+      lastMessage: last ? (last.content || "Sent an attachment").slice(0, 120) : undefined,
+      lastMessageAt: last?.createdAt, lastMessageSenderId: last?.senderId, unreadCount: counts.get(String(conv._id)) || 0 };
+  });
 };
 const findConversationByTwoUsers = (id1: string, id2: string) =>
-  Conversation.findOne({ participants: { $all: [id1, id2], $size: 2 } }).populate("participants", "name email image");
-export default { ensureParticipant, findConversationByParticipantsService, createConversationService,
+  Conversation.findOne({ participants: { $all: [id1, id2], $size: 2 } }).populate("participants", "name image");
+export default { ensureParticipant, assertCanMessage, findConversationByParticipantsService, createConversationService,
   deleteConversationService, getUserConversationsService, findConversationByTwoUsers };

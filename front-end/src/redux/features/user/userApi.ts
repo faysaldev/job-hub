@@ -10,7 +10,7 @@ const userApi = baseApi.injectEndpoints({
 
     // PATCH /users/update — update profile (supports image upload)
     updateProfile: builder.mutation({
-      query: (formData: FormData | Record<string, string>) => ({
+      query: (formData: FormData | Record<string, unknown>) => ({
         url: "/users/update",
         method: "PATCH",
         body: formData,
@@ -25,6 +25,22 @@ const userApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
+    }),
+
+    // GET /users/export — everything held about the account, as a JSON file
+    exportData: builder.mutation<string, void>({
+      query: () => ({ url: "/users/export", responseHandler: "text" }),
+    }),
+    // GET /users/blocked
+    getBlocked: builder.query<{ _id: string; name: string; image?: string }[], void>({
+      query: () => "/users/blocked",
+      transformResponse: (result: { data: { _id: string; name: string; image?: string }[] }) => result.data,
+      providesTags: ["user"],
+    }),
+    // PUT /users/blocked/:userId
+    setBlocked: builder.mutation<unknown, { userId: string; blocked: boolean }>({
+      query: ({ userId, blocked }) => ({ url: `/users/blocked/${userId}`, method: "PUT", body: { blocked } }),
+      invalidatesTags: ["user"],
     }),
 
     // DELETE /users/delete-profile
@@ -44,4 +60,7 @@ export const {
   useUpdateProfileMutation,
   useChangePasswordMutation,
   useDeleteProfileMutation,
+  useExportDataMutation,
+  useGetBlockedQuery,
+  useSetBlockedMutation,
 } = userApi;

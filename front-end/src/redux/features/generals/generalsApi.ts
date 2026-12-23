@@ -11,6 +11,7 @@ export interface DiscoveryJob {
   salaryMin?: number;
   salaryMax?: number;
   salaryPeriod?: string;
+  salaryCurrency?: string;
   createdAt?: string;
   company?: { companyName?: string; companyLogo?: string };
   bannerUrl?: string;
@@ -67,6 +68,7 @@ export interface RecruiterDashboardStats {
     percentage: number;
   };
   avgSalary: number;
+  avgSalaryCurrency?: string;
   openJobs: number;
   scheduledJobs: number;
   publishedJobs: number;

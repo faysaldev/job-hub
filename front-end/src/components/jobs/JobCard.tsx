@@ -1,5 +1,6 @@
 "use client";
 
+import { formatJobSalary, hasValidSalary } from "@/src/lib/jobPresentation";
 import React, { useState } from "react";
 import Link from "next/link";
 import { MapPin, MoreHorizontal, Heart, X, Sparkles } from "lucide-react";
@@ -207,12 +208,8 @@ function formatPostedDate(dateStr?: string): string {
 
 function formatSalaryDisplay(job: Job): string {
   if (job.salary) return job.salary;
-  if (job.salaryMin != null && job.salaryMax != null) {
-    const min = `$${job.salaryMin}`;
-    const period = job.salaryPeriod === "yearly" ? " PA" : job.salaryPeriod === "monthly" ? " PM" : "";
-    return `${min}${period}`;
-  }
-  return "Competitive";
+  return hasValidSalary(job.salaryMin, job.salaryMax)
+    ? formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency) : "Competitive";
 }
 
 const JobCard = ({ job, onSave, onDismiss, isSaved: initialSaved = false }: JobCardProps) => {

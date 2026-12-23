@@ -25,7 +25,7 @@ export const managePlan = async (id: string, body: { action: "edit"|"publish"|"h
   }
   if (body.action === "hide") {
     if (!plan.isCurrent || !plan.published || plan.key === "free") throw new AppError("Only a visible paid plan can be hidden", 409);
-    return BillingPlan.findByIdAndUpdate(plan._id, { $set: { published: false } }, { new: true });
+    return BillingPlan.findByIdAndUpdate(plan._id, { $set: { published: false } }, { returnDocument: "after" });
   }
   if (body.action === "edit") {
     if (!body.changes) throw new AppError("Plan edits are required", 400);
@@ -38,7 +38,7 @@ export const managePlan = async (id: string, body: { action: "edit"|"publish"|"h
       enterprise: body.changes.enterprise ?? plan.enterprise };
     assertPlanWrite(proposed);
     if (!plan.published && !plan.isCurrent) {
-      return BillingPlan.findByIdAndUpdate(plan._id, { $set: { ...proposed } }, { new: true, runValidators: true });
+      return BillingPlan.findByIdAndUpdate(plan._id, { $set: { ...proposed } }, { returnDocument: "after", runValidators: true });
     }
     // Published versions are immutable; existing subscription snapshots remain unchanged.
     return BillingPlan.create({ ...proposed, version: plan.version + 1, isCurrent: false,
@@ -56,7 +56,7 @@ export const managePlan = async (id: string, body: { action: "edit"|"publish"|"h
         await BillingPlan.updateMany({ key: plan.key, isCurrent: true, _id: { $ne: plan._id } },
           { $set: { isCurrent: false, published: false } }, { session });
         published = await BillingPlan.findByIdAndUpdate(plan._id,
-          { $set: { published: true, isCurrent: true } }, { new: true, session });
+          { $set: { published: true, isCurrent: true } }, { returnDocument: "after", session });
       }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
       return published;
     } finally { await session.endSession(); }

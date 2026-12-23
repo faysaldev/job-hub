@@ -11,10 +11,15 @@ import { PlanLimits } from "./billing.plan.model";
 
 export const FREE_LIMITS: PlanLimits = Object.freeze({ activeJobs: 1, teamSeats: 1, monthlyCredits: 0 });
 export const freeEntitlement = () => ({ key: "free", version: 1, name: "Free", limits: FREE_LIMITS, priceCents: 0, currency: "usd" as const });
+/** Stripe finalizes and collects a renewal about an hour after the old period ends, and its webhook
+ * can be late. Keep the plan meanwhile, but only for a subscription Stripe still reports as active,
+ * that is set to renew, and whose last payment was not taken back. */
+const RENEWAL_GRACE_MS = 24 * 60 * 60_000;
 export const currentEntitlement = async (companyId: string) => {
   const account = await BillingAccount.findOne({ companyId }).lean();
-  const valid = !!account?.snapshot && !!account?.paidThrough && account.paidThrough.getTime() > Date.now() &&
-    ["active", "past_due"].includes(account.stripeStatus || "");
+  const valid = !!account?.snapshot && !!account?.paidThrough && ["active", "past_due"].includes(account.stripeStatus || "") &&
+    account.paidThrough.getTime() + (account.stripeStatus === "active" && !account.cancelAtPeriodEnd && !account.paymentReversed ?
+      RENEWAL_GRACE_MS : 0) > Date.now();
   const publishedFree = valid ? null : await BillingPlan.findOne({ key: "free", isCurrent: true, published: true }).lean();
   const free = publishedFree ? { key: "free", version: publishedFree.version, name: publishedFree.name,
     priceCents: 0, currency: "usd" as const, limits: publishedFree.limits } : freeEntitlement();
@@ -43,7 +48,7 @@ export const withCompanyQuotaLock = async <T>(companyId: string, callback: (sess
   try {
     let output!: T;
     await session.withTransaction(async () => {
-      const locked = await Company.findByIdAndUpdate(companyId, { $inc: { billingQuotaRevision: 1 } }, { session, new: true });
+      const locked = await Company.findByIdAndUpdate(companyId, { $inc: { billingQuotaRevision: 1 } }, { session, returnDocument: "after" });
       if (!locked) throw new AppError("Company not found", 404);
       output = await callback(session);
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });

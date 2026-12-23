@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { socialLink, webLink } from "../../lib/links";
 
 const workExperienceSchema = z.object({
   position: z.string().optional(),
@@ -27,13 +28,13 @@ const resumeSchema = z.object({
 const projectSchema = z.object({
   project_name: z.string().min(1, "Project name is required"),
   description: z.string().min(1, "Description is required"),
-  live_url: z.string().url().optional().or(z.literal("")),
+  live_url: webLink.optional(),
 });
 
 const socialProfilesSchema = z.object({
-  linkedin: z.string().optional(),
-  github: z.string().optional(),
-  twitter: z.string().optional(),
+  linkedin: socialLink("https://www.linkedin.com/in/").optional(),
+  github: socialLink("https://github.com/").optional(),
+  twitter: socialLink("https://x.com/").optional(),
 });
 
 export const createSeekerValidation = z.object({
@@ -59,7 +60,7 @@ export const createSeekerValidation = z.object({
   workExperiences: z.array(workExperienceSchema).optional(),
   educations: z.array(educationSchema).optional(),
   resume: resumeSchema.optional(),
-  portfolio: z.string().optional(),
+  portfolio: webLink.optional(),
   socialProfiles: socialProfilesSchema.optional(),
   // Profile strength is calculated by the server, not controlled by a client.
 });
@@ -87,7 +88,7 @@ export const updateSeekerValidation = z.object({
   workExperiences: z.array(workExperienceSchema).optional(),
   educations: z.array(educationSchema).optional(),
   resume: resumeSchema.optional(),
-  portfolio: z.string().optional(),
+  portfolio: webLink.optional(),
   socialProfiles: socialProfilesSchema.optional(),
   // Profile strength is calculated by the server, not controlled by a client.
 });

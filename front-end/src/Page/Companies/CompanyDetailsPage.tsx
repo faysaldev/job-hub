@@ -360,7 +360,7 @@ const CompanyDetailsPage = () => {
                               </span>
                               <span className="flex items-center gap-1.5 rounded-2xl bg-white px-3 py-2">
                                 <DollarSign className="h-3.5 w-3.5 text-emerald-500" />
-                                {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true)}
+                                {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}
                               </span>
                             </div>
                           </div>

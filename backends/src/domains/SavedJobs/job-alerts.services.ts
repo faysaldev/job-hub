@@ -3,8 +3,13 @@ import SavedSearch from "./savedsearch.model";
 import { createNotification } from "../Notifications/notifications.service";
 import { escapeRegex } from "../../lib/query";
 import User from "../User/user.model";
+import { publicJobFilter } from "../Jobs/job.lifecycle";
 
-/** Scheduled, resumable in-app alerts; never triggered from a public HTTP request. */
+/** One line per job, for alert emails. */
+export const jobLines = (jobs: { title?: string; location?: string }[]) =>
+  jobs.map((job) => `- ${job.title}${job.location ? ` (${job.location})` : ""}`).join("\n");
+
+/** Scheduled, resumable in-app and email alerts; never triggered from a public HTTP request. */
 export const runJobAlerts = async () => {
   let processed = 0, notifications = 0;
   const now = new Date();
@@ -14,12 +19,12 @@ export const runJobAlerts = async () => {
     if (search.lastCheckedAt && now.getTime() - search.lastCheckedAt.getTime() < interval) continue;
     const claimed = await SavedSearch.findOneAndUpdate({ _id: search._id,
       $or: [{ lastCheckedAt: { $exists: false } }, { lastCheckedAt: { $lt: new Date(now.getTime() - interval) } }] },
-      { $set: { lastCheckedAt: now } }, { new: true });
+      { $set: { lastCheckedAt: now } }, { returnDocument: "after" });
     if (!claimed) continue;
     processed++;
     const since = search.lastCheckedAt || new Date(now.getTime() - interval);
-    const match: Record<string, any> = { status: "published", isActive: true, isDeleted: { $ne: true },
-      publishedAt: { $gt: since, $lte: now }, applicationDeadline: { $gt: now } };
+    const match: Record<string, any> = { ...publicJobFilter(now),
+      publishedAt: { $gt: since, $lte: now } };
     if (search.filters?.q) match.$or = ["title", "description", "skills"].map((k) => ({
       [k]: new RegExp(escapeRegex(search.filters.q), "i") }));
     if (search.filters?.location) match.location = new RegExp(escapeRegex(search.filters.location), "i");
@@ -27,12 +32,13 @@ export const runJobAlerts = async () => {
     if (search.filters?.type) match.type = search.filters.type;
     if (search.filters?.locationType) match.locationType = search.filters.locationType;
     try {
-      const [jobs, user] = await Promise.all([Job.find(match).select("_id title author").limit(10).lean(),
+      const [jobs, user] = await Promise.all([Job.find(match).select("_id title author location").sort({ publishedAt: -1 }).limit(10).lean(),
         User.findOne({ _id: search.userId, role: "seeker", isDeleted: { $ne: true }, isEmailVerified: true }).select("_id").lean()]);
       if (jobs.length && user) {
         await createNotification({ sender: jobs[0].author, receiver: search.userId,
-          title: `${jobs.length}${jobs.length === 10 ? "+" : ""} new jobs match your saved search: ${search.name}`,
-          link: "/job-seeker/search-alerts" });
+          title: `${jobs.length}${jobs.length === 10 ? "+" : ""} new job${jobs.length === 1 ? "" : "s"} match${jobs.length === 1 ? "es" : ""} your saved search: ${search.name}`,
+          link: "/job-seeker/search-alerts",
+          email: { purpose: "job-alert", body: `New jobs for your saved search "${search.name}":\n\n${jobLines(jobs)}` } });
         notifications++;
       }
     } catch (error) {

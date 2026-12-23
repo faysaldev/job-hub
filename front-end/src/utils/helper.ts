@@ -49,6 +49,6 @@ export function formatRelativeTime(dateStr?: string) {
   return `${Math.floor(days / 7)}w ago`;
 }
 
-export function formatSalary(min?: number, max?: number, period?: string) {
-  return formatJobSalary(min, max, period, true);
+export function formatSalary(min?: number, max?: number, period?: string, currency?: string) {
+  return formatJobSalary(min, max, period, true, currency);
 }

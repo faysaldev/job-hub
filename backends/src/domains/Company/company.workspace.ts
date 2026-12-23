@@ -7,11 +7,10 @@ import { assertId } from "../../lib/query";
 import { enqueueTeamInvitation, deliverQueuedEmails, cancelPendingTeamInvitation } from "../../lib/mail.outbox";
 import Company from "./company.model";
 import CompanyMember from "./company.member.model";
-import { companyForActor } from "./company.access";
+import { activeOwnerFilter, companyForActor } from "./company.access";
 import User from "../User/user.model";
 import Job from "../Jobs/job.model";
 import { publicJobFilter } from "../Jobs/job.lifecycle";
-import jobService from "../Jobs/job.services";
 import { requireTeamSeat, withCompanyQuotaLock, currentEntitlement } from "../Billing/billing.entitlements";
 
 const ok = (res: Response, data: unknown, message = "OK") => res.status(200).json(response({ message, status: "OK", statusCode: 200, data: data as object }));
@@ -32,7 +31,7 @@ const members = asyncHandler(async (req: ProtectedRequest, res: Response) => {
     workspace = { company, teamRole, members: team,
       capacity: { teamSeats: reserved + 1, limit: entitlement.limits.teamSeats } };
   } catch (error) {
-    if (!(error instanceof AppError) || error.statusCode !== 403) throw error;
+    if (!(error instanceof AppError) || ![403, 404].includes(error.statusCode)) throw error;
   }
   ok(res, { workspace, invitations: invited });
 });
@@ -59,7 +58,7 @@ const invite = asyncHandler(async (req: ProtectedRequest, res: Response) => {
       { $set: { role: req.body.role, status: "invited", invitedBy: req.user!._id,
         invitedAt: now, expiresAt: new Date(now.getTime() + 7 * 86400_000) },
         $unset: { userId: "", joinedAt: "" } },
-      { upsert: true, new: true, runValidators: true, session });
+      { upsert: true, returnDocument: "after", runValidators: true, session });
     if (!invitation) throw new AppError("Invitation could not be saved", 409);
     await enqueueTeamInvitation({ senderId: req.user!._id as any, companyId: company._id, recipient: address,
       companyName: company.companyName || "JobHub", portalUrl: portal, session });
@@ -82,7 +81,7 @@ const manageMember = asyncHandler(async (req: ProtectedRequest, res: Response) =
       throw new AppError("You already belong to a company", 409);
     const accepted = await CompanyMember.findOneAndUpdate({ _id: member._id, status: "invited", email: email(actor.email),
       $or: [{ expiresAt: { $gt: new Date() } }, { expiresAt: { $exists: false }, invitedAt: { $gt: new Date(Date.now() - 7 * 86400_000) } }] },
-      { $set: { status: "active", userId: actor._id, joinedAt: new Date() } }, { new: true });
+      { $set: { status: "active", userId: actor._id, joinedAt: new Date() } }, { returnDocument: "after" });
     if (!accepted) throw new AppError("Invitation is no longer available", 409);
     await cancelPendingTeamInvitation(member.companyId, member.email);
     return ok(res, { membership: accepted }, "Invitation accepted");
@@ -92,7 +91,7 @@ const manageMember = asyncHandler(async (req: ProtectedRequest, res: Response) =
   if (teamRole !== "owner" && (member.role === "admin" || req.body.role === "admin")) throw new AppError("Only the owner can change admin access", 403);
   const modified = await CompanyMember.findByIdAndUpdate(member._id,
     req.body.action === "remove" ? { $set: { status: "removed" }, $unset: { userId: "", joinedAt: "" } } :
-      { $set: { role: req.body.role } }, { new: true, runValidators: true });
+      { $set: { role: req.body.role } }, { returnDocument: "after", runValidators: true });
   if (req.body.action === "remove") await cancelPendingTeamInvitation(member.companyId, member.email);
   ok(res, { member: modified }, "Membership updated");
 });
@@ -102,7 +101,7 @@ const requestVerification = asyncHandler(async (req: ProtectedRequest, res: Resp
   if (company.verification?.status === "verified") throw new AppError("Company is already verified", 409);
   const updated = await Company.findByIdAndUpdate(company._id,
     { $set: { "verification.status": "pending", "verification.requestedAt": new Date() },
-      $unset: { "verification.reason": "", "verification.reviewedAt": "", "verification.reviewedBy": "" } }, { new: true });
+      $unset: { "verification.reason": "", "verification.reviewedAt": "", "verification.reviewedBy": "" } }, { returnDocument: "after" });
   ok(res, { verification: updated?.verification }, "Verification requested");
 });
 const reviewVerification = asyncHandler(async (req: ProtectedRequest, res: Response) => {
@@ -114,7 +113,7 @@ const reviewVerification = asyncHandler(async (req: ProtectedRequest, res: Respo
 const careersPage = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const company = await Company.findOne({ careersSlug: req.params.slug.toLowerCase(), careersEnabled: { $ne: false } })
     .select("companyName companyLogo careersSlug careersHeadline careersDescription companyLocation website verification.status userId").lean();
-  if (!company) throw new AppError("Careers page not found", 404);
+  if (!company || !(await User.exists({ _id: company.userId, ...activeOwnerFilter }))) throw new AppError("Careers page not found", 404);
   const jobs = await Job.find({ $or: [{ companyId: company._id }, { author: company.userId }],
     ...publicJobFilter() })
     .select("title type location locationType salaryMin salaryMax salaryPeriod applicationDeadline experienceLevel createdAt")

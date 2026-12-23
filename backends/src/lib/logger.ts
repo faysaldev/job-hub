@@ -1,9 +1,11 @@
-import winston, { Logform } from "winston";
+import winston from "winston";
 import "winston-daily-rotate-file";
 
-const logFormat = winston.format.printf(({ level, message }) => {
-  return `${level}: ${message}`;
-});
+const production = process.env.NODE_ENV === "production";
+// One JSON object per line in production, so log tools can filter by field; plain text in development.
+const json = winston.format.combine(winston.format.timestamp(), winston.format.json());
+const logFormat = production ? json : winston.format.printf(({ level, message, stack }) =>
+  `${level}: ${message}${stack ? `\n${stack}` : ""}`);
 
 const fileTransport = new winston.transports.DailyRotateFile({
   filename: "logs/server-%DATE%.log",
@@ -19,7 +21,7 @@ const logger = winston.createLogger({
   format: logFormat,
   transports: [
     new winston.transports.Console({
-      format: winston.format.combine(
+      format: production ? json : winston.format.combine(
         winston.format.colorize(),
         winston.format.simple()
       ),

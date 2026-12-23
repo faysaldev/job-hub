@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import type { AppRequest as Request } from "../../types/protected-request";
 import userService from "./user.services";
 import { asyncHandler } from "../../lib/errorsHandle";
 import httpStatus from "http-status";
@@ -6,7 +7,7 @@ import { response } from "../../lib/response";
 import { ProtectedRequest } from "../../types/protected-request";
 import { clearRefreshCookie } from "../Auth/auth.controller";
 
-const getAllUsers = asyncHandler(async (req: Request, res: Response) => {
+const getAllUsers = asyncHandler(async (_req: Request, res: Response) => {
   const users = await userService.getAllUsers();
   res.status(httpStatus.OK).json(
     response({

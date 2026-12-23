@@ -6,6 +6,7 @@ const locationType = z.enum(["remote", "onsite", "hybrid"]);
 const salaryPeriod = z.enum(["hourly", "daily", "weekly", "monthly", "yearly"]);
 const experienceLevel = z.enum(["entry", "junior", "mid", "senior", "lead"]);
 const status = z.enum(["draft", "scheduled", "published", "closed"]);
+const currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code such as USD");
 const text = (max = 300) => z.string().trim().min(1, "Cannot be empty").max(max);
 const strings = (max = 80, size = 300) => z.array(text(size)).max(max);
 const numeric = (minimum: number) => z.preprocess(
@@ -28,6 +29,7 @@ const fields = z.object({
   salaryMin: optionalNumber(0),
   salaryMax: optionalNumber(0),
   salaryPeriod: salaryPeriod.optional(),
+  salaryCurrency: currency.optional(),
   experienceLevel: experienceLevel.optional(),
   description: text(10000).optional(),
   bannerUrl: z.union([z.string().url().startsWith("https://").max(2048), z.literal("")]).optional(),
@@ -89,6 +91,7 @@ export const searchJobsValidation = z.object({
   type: z.string().max(150).optional(), location: z.string().max(120).optional(),
   locationType: locationType.optional(), experienceLevel: z.string().max(150).optional(),
   minSalary: numeric(0).optional(), maxSalary: numeric(0).optional(),
+  currency: currency.optional(),
   salaryRanges: z.string().max(300).optional(), companySizes: z.string().max(200).optional(), applicantCounts: z.string().max(150).optional(),
   postedDate: z.enum(["today", "3days", "week", "2weeks", "month", "anytime"]).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),

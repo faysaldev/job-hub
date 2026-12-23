@@ -3,7 +3,6 @@ import service from "./application.services";
 import { asyncHandler } from "../../lib/errorsHandle";
 import { response } from "../../lib/response";
 import { ProtectedRequest } from "../../types/protected-request";
-import { createNotification } from "../Notifications/notifications.service";
 import { addActivityLogService } from "../Seeker/seeker.services";
 import { createBoostSession } from "../Stripe/stripe.controller";
 import { AppError } from "../../lib/errors";
@@ -14,8 +13,7 @@ const createApplication = asyncHandler(async (req: ProtectedRequest, res: Respon
   const { application, job } = await service.createApplication({ ...req.body, applicant: req.user!._id });
   // Side effects must not turn an already-saved application into a client-visible failure.
   await Promise.allSettled([
-    createNotification({ title: `New application for "${job.title}"`, link: "/recruiter/applicants",
-      sender: req.user!._id, receiver: job.author.toString() }),
+    service.notifyNewApplication(job, req.user!._id),
     addActivityLogService(req.user!._id, `Applied for ${job.title}`),
   ]);
   let checkoutData = null;
@@ -29,8 +27,12 @@ const createApplication = asyncHandler(async (req: ProtectedRequest, res: Respon
 });
 const getUserApplications = asyncHandler(async (req: ProtectedRequest, res: Response) =>
   success(res, "Applications retrieved", await service.getApplicationsByApplicant(req.user!._id)));
-const getRecruiterApplications = asyncHandler(async (req: ProtectedRequest, res: Response) =>
-  success(res, "Recruiter applications retrieved", await service.getRecruiterApplications(req.user!._id, req.query, req.user!.role === "admin")));
+const getRecruiterApplications = asyncHandler(async (req: ProtectedRequest, res: Response) => {
+  const { applications, pagination } = await service.getRecruiterApplications(req.user!._id, req.query, req.user!.role === "admin");
+  // `data` stays a plain list for existing clients; paging details sit beside it.
+  res.status(200).json({ ...response({ message: "Recruiter applications retrieved", status: "OK", statusCode: 200,
+    data: applications }), pagination });
+});
 const updateApplicationStatus = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const updated = await service.updateApplicationStatus(req.params.applicationId, req.user!._id,
     req.body.status, req.body.rejection_note, req.user!.role === "admin");

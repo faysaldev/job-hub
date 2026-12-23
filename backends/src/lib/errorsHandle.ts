@@ -2,7 +2,9 @@ import { Request, Response, NextFunction } from "express";
 import { ZodError } from "zod";
 import mongoose from "mongoose";
 import httpStatus from "http-status";
+import { MulterError } from "multer";
 import { AppError, ErrorResponse } from "./errors";
+import logger from "./logger";
 
 const isDevelopment = process.env.NODE_ENV === "development";
 
@@ -13,6 +15,18 @@ const normalizeError = (error: unknown): AppError => {
   // Already an AppError
   if (error instanceof AppError) {
     return error;
+  }
+
+  // Request rejected before reaching a route: unreadable JSON, too large, bad URL encoding.
+  if (error instanceof MulterError) {
+    return error.code === "LIMIT_FILE_SIZE" ? new AppError("The file is too large", httpStatus.REQUEST_ENTITY_TOO_LARGE)
+      : new AppError(error.message, httpStatus.BAD_REQUEST);
+  }
+  const { status, type, expose } = (error || {}) as { status?: unknown; type?: unknown; expose?: unknown };
+  if (error instanceof Error && typeof status === "number" && status >= 400 && status < 500 && (expose || error instanceof URIError)) {
+    const known: Record<string, string> = { "entity.parse.failed": "The request body is not valid JSON",
+      "entity.too.large": "The request is too large" };
+    return new AppError(known[String(type)] || "The request could not be read", status);
   }
 
   // Zod validation error
@@ -116,7 +130,8 @@ export const globalErrorHandler = (
     });
   } else if (!error.isOperational) {
     // Log non-operational errors in production (programming errors)
-    console.error("CRITICAL ERROR:", error);
+    logger.error(`${req.method} ${req.path.slice(0, 160)} failed: ${error.message}`,
+      { requestId: res.locals.requestId, stack: err instanceof Error ? err.stack : undefined });
   }
 
   const response = formatErrorResponse(error);
@@ -126,7 +141,7 @@ export const globalErrorHandler = (
 /**
  * Handle 404 - Route not found
  */
-export const notFoundHandler = (req: Request, res: Response, next: NextFunction): void => {
+export const notFoundHandler = (req: Request, _res: Response, next: NextFunction): void => {
   const error = new AppError(`Route ${req.originalUrl} not found`, httpStatus.NOT_FOUND);
   next(error);
 };
@@ -147,7 +162,7 @@ export const handleError = (error: unknown): { message: string; stack?: string }
  * Async handler wrapper to catch async errors automatically
  * Eliminates the need for try-catch blocks in controllers
  */
-export const asyncHandler = <T extends Request = Request>(
+export const asyncHandler = <T extends Request<any> = Request<Record<string, string>>>(
   fn: (req: T, res: Response, next: NextFunction) => Promise<any>
 ) => {
   return (req: T, res: Response, next: NextFunction): void => {

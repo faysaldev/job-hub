@@ -62,6 +62,7 @@ export type CreateJobFormValues = {
   salaryMin: string;
   salaryMax: string;
   salaryPeriod: string;
+  salaryCurrency: string;
   experienceLevel: string;
   description: string;
   requirements: string[];
@@ -480,9 +481,9 @@ const StepDetails = memo(() => {
 
       <div className="space-y-2">
         <label className="text-sm font-black text-[#163B5C]">
-          Compensation Package (USD)
+          Compensation Package
         </label>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div className="relative">
             <DollarSign className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
             <Input
@@ -512,6 +513,12 @@ const StepDetails = memo(() => {
               <SelectItem value="hourly" className="rounded-xl">
                 per hour
               </SelectItem>
+              <SelectItem value="daily" className="rounded-xl">
+                per day
+              </SelectItem>
+              <SelectItem value="weekly" className="rounded-xl">
+                per week
+              </SelectItem>
               <SelectItem value="monthly" className="rounded-xl">
                 per month
               </SelectItem>
@@ -520,7 +527,19 @@ const StepDetails = memo(() => {
               </SelectItem>
             </SelectContent>
           </Select>
+          <Input
+            aria-label="Salary currency (3-letter code)"
+            list="salary-currencies"
+            maxLength={3}
+            {...register("salaryCurrency", { setValueAs: (value: string) => (value || "USD").trim().toUpperCase(),
+              pattern: { value: /^[A-Za-z]{3}$/, message: "Use a 3-letter code such as USD" } })}
+            className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium uppercase"
+          />
+          <datalist id="salary-currencies">
+            {["USD", "EUR", "GBP", "BDT", "INR", "AED", "CAD", "AUD"].map((code) => <option key={code} value={code} />)}
+          </datalist>
         </div>
+        {errors.salaryCurrency && <p role="alert" className="text-xs text-red-600">Currency: {errors.salaryCurrency.message}</p>}
         {errors.salaryMin && <p role="alert" className="text-xs text-red-600">Minimum salary: {errors.salaryMin.message}</p>}
         {errors.salaryMax && <p role="alert" className="text-xs text-red-600">Maximum salary: {errors.salaryMax.message}</p>}
       </div>
@@ -613,6 +632,7 @@ const StepReview = memo(() => {
   const salaryMax = useWatch<CreateJobFormValues, "salaryMax">({
     name: "salaryMax",
   });
+  const salaryCurrency = useWatch<CreateJobFormValues, "salaryCurrency">({ name: "salaryCurrency" });
   const salaryPeriod = useWatch<CreateJobFormValues, "salaryPeriod">({
     name: "salaryPeriod",
   });
@@ -668,7 +688,7 @@ const StepReview = memo(() => {
                 Compensation
               </p>
               <p className="text-3xl font-black">
-                {formatJobSalary(Number(salaryMin || 0), Number(salaryMax || 0), salaryPeriod)}
+                {formatJobSalary(Number(salaryMin || 0), Number(salaryMax || 0), salaryPeriod, false, salaryCurrency)}
               </p>
             </div>
           </div>
@@ -803,7 +823,7 @@ const localDateValue = (iso?: string) => {
 };
 const FIELD_STEPS: Record<string, number> = {
   title: 1, category: 1, subcategory: 1, type: 1, location: 1, locationType: 1,
-  salaryMin: 2, salaryMax: 2, salaryPeriod: 2, experienceLevel: 2,
+  salaryMin: 2, salaryMax: 2, salaryPeriod: 2, salaryCurrency: 2, experienceLevel: 2,
   description: 2, positions: 2, applicationDeadline: 2,
   requirements: 3, responsibilities: 3, skills: 3, benefits: 3,
   publishAt: 4, status: 4,
@@ -836,6 +856,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       salaryMin: "",
       salaryMax: "",
       salaryPeriod: "yearly",
+      salaryCurrency: "USD",
       experienceLevel: "entry",
       description: "",
       requirements: [],
@@ -858,7 +879,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       type: original.type || "full-time", location: original.location || "", locationType: original.locationType || "onsite",
       salaryMin: original.salaryMin != null ? String(original.salaryMin) : "",
       salaryMax: original.salaryMax != null ? String(original.salaryMax) : "",
-      salaryPeriod: original.salaryPeriod || "yearly", experienceLevel: original.experienceLevel || "entry",
+      salaryPeriod: original.salaryPeriod || "yearly", salaryCurrency: original.salaryCurrency || "USD", experienceLevel: original.experienceLevel || "entry",
       description: original.description || "", requirements: original.requirements || [],
       responsibilities: original.responsibilities || [], benefits: original.benefits || [], skills: original.skills || [],
       applicationDeadline: localDateValue(original.applicationDeadline),

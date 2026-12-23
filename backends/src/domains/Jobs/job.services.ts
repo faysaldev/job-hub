@@ -8,7 +8,7 @@ import { assertPublishableJob } from "./job.validation";
 import { assertCompanyBanner } from "../Asset/asset.services";
 import { AppError } from "../../lib/errors";
 import { requireJobSlot, withCompanyQuotaLock, currentEntitlement, getUsage } from "../Billing/billing.entitlements";
-import { jobOwnerFilter, publicJobFilter, quotaJobFilter, reservesJobSlot } from "./job.lifecycle";
+import { jobOwnerFilter, postedAtField, publicJobFilter, reservesJobSlot, yearlySalaryFilter } from "./job.lifecycle";
 
 const currentSearchVersion = async () => {
   try { return (await redis.get("jobhub:search:version")) || "1"; }
@@ -21,7 +21,7 @@ const clearJobCache = async (_jobId?: string) => {
 
 /** Compatibility reader; the searchable /job route uses searchJobs below. */
 const getAllJobs = async (filters: Record<string, unknown> = {}) =>
-  Job.find({ ...filters, ...publicJobFilter() }).select("-pendingDraft")
+  Job.find({ ...filters, ...publicJobFilter() }).select("-pendingDraft -viewCount")
     .sort({ createdAt: -1, _id: -1 }).limit(50).lean();
 
 const isWorkspaceJob = (job: IJob, company: { _id: any; userId: any }) =>
@@ -40,9 +40,17 @@ const getJobById = async (jobId: string, requesterId?: string) => {
         return ownJob.populate([{ path: "author", select: "name image" }, { path: "company", select: "companyName companyLogo industries website companyLocation verification.status" }]);
     }
   }
-  const job = await Job.findOne({ _id: jobId, ...publicJobFilter() }).select("-pendingDraft")
+  const job = await Job.findOne({ _id: jobId, ...publicJobFilter() }).select("-pendingDraft -viewCount")
     .populate("author", "name image").populate("company", "companyName companyLogo industries website companyLocation verification.status");
   return job;
+};
+
+/** Count one view per visitor and day. Best effort: never blocks or fails the page. */
+const recordView = async (jobId: string, visitor: string) => {
+  const key = `job:view:${jobId}:${crypto.createHash("sha256").update(visitor).digest("hex").slice(0, 32)}`;
+  try { if ((await redis.set(key, "1", "EX", 86400, "NX")) === null) return; }
+  catch { /* without Redis, repeat views are counted */ }
+  await Job.updateOne({ _id: jobId }, { $inc: { viewCount: 1 } }, { timestamps: false });
 };
 
 const getJobsByAuthorId = async (authorId: string, requesterId?: string) => {
@@ -50,7 +58,7 @@ const getJobsByAuthorId = async (authorId: string, requesterId?: string) => {
   const workspace = requesterId ? await companyForActor(requesterId, "view").catch(() => null) : null;
   const permitted = String(workspace?.company.userId || "") === authorId;
   return Job.find({ author: authorId, isDeleted: { $ne: true }, ...(permitted ? {} : publicJobFilter()) })
-    .select("author companyId title category subcategory type location locationType salaryMin salaryMax salaryPeriod experienceLevel description skills applicationDeadline createdAt isActive responsibilities requirements benefits positions status publishAt bannerUrl")
+    .select("author companyId title category subcategory type location locationType salaryMin salaryMax salaryPeriod salaryCurrency experienceLevel description skills applicationDeadline createdAt publishedAt isActive responsibilities requirements benefits positions status publishAt bannerUrl")
     .sort({ createdAt: -1, _id: -1 }).lean();
 };
 
@@ -65,7 +73,7 @@ const getWorkspaceJobs = async (actorId: string, options: { status?: string; pag
   else if (options.status) throw new AppError("Invalid job status", 400);
   const now = new Date();
   const [jobs, total, usage, { entitlement }] = await Promise.all([
-    Job.find(query).select("title status isActive publishAt publishedAt applicationDeadline location type createdAt author companyId positions sponsoredUntil pendingDraft moderation.status bannerUrl")
+    Job.find(query).select("title status isActive publishAt publishedAt applicationDeadline location type createdAt author companyId positions sponsoredUntil pendingDraft moderation.status bannerUrl viewCount")
       .sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Job.countDocuments(query), getUsage(company), currentEntitlement(String(company._id)),
   ]);
@@ -117,12 +125,12 @@ const updateJob = async (id: string, updateData: Partial<IJob>, actorId: string)
       const draft = { ...existing, ...updateData, status: "draft" };
       delete draft.isActive;
       return Job.findOneAndUpdate({ _id: current._id }, { $set: { pendingDraft: draft } },
-        { new: true, session, runValidators: true });
+        { returnDocument: "after", session, runValidators: true });
     }
-    // Publishing a saved private draft also works when the client submits only
-    // a status change. Explicit newly submitted form fields win over the draft.
-    const change = { ...(requestedStatus === "published" && current.pendingDraft ? current.pendingDraft : {}),
-      ...updateData } as Record<string, any>;
+    // Submitting a status publishes the saved private draft; newly submitted fields win over it.
+    // Any other edit to a live job applies only that edit and leaves the draft for later review.
+    const publishesDraft = !!current.pendingDraft && !!updateData.status && ["published", "scheduled"].includes(updateData.status);
+    const change = { ...(publishesDraft ? current.pendingDraft : {}), ...updateData } as Record<string, any>;
     delete change.pendingDraft;
     if (change.publishAt === null || requestedStatus !== "scheduled") delete change.publishAt;
     const next: Record<string, any> = { ...current.toObject(), ...change, status: requestedStatus,
@@ -135,10 +143,10 @@ const updateJob = async (id: string, updateData: Partial<IJob>, actorId: string)
       await requireJobSlot(company, session);
     const safe = Object.fromEntries(Object.entries({ ...change, status: requestedStatus, isActive: next.isActive,
       ...(next.publishedAt ? { publishedAt: next.publishedAt } : {}) }).filter(([key, value]) =>
-      !["author", "companyId", "createdBy", "isDeleted", "_id", "sponsoredUntil", "moderation", "pendingDraft"].includes(key) && value !== undefined));
+      !["author", "companyId", "createdBy", "isDeleted", "_id", "sponsoredUntil", "moderation", "pendingDraft", "ownerUnavailable", "viewCount"].includes(key) && value !== undefined));
     return Job.findOneAndUpdate({ _id: current._id, isDeleted: { $ne: true } },
-      { $set: safe, $unset: { pendingDraft: "", ...(requestedStatus !== "scheduled" || updateData.publishAt === null ? { publishAt: "" } : {}) } },
-      { new: true, runValidators: true, session });
+      { $set: safe, $unset: { ...(publishesDraft ? { pendingDraft: "" } : {}), ...(requestedStatus !== "scheduled" || updateData.publishAt === null ? { publishAt: "" } : {}) } },
+      { returnDocument: "after", runValidators: true, session });
   });
   if (updated) await clearJobCache();
   return updated;
@@ -150,9 +158,17 @@ const deleteJob = async (id: string, actorId: string) => {
   const updated = await withCompanyQuotaLock(String(company._id), session =>
     Job.findOneAndUpdate({ _id: job._id, isDeleted: { $ne: true } },
       { $set: { isDeleted: true, isActive: false, status: "closed" }, $unset: { pendingDraft: "" } },
-      { new: true, runValidators: true, session }));
+      { returnDocument: "after", runValidators: true, session }));
   if (updated) await clearJobCache();
   return updated;
+};
+
+/** Hide (or restore) every job of a company owner. A separate flag keeps each job's own
+ * status intact, so lifting a suspension brings back exactly what was live before.
+ * Inside a transaction, the caller clears the job cache after commit. */
+const setOwnerUnavailable = async (ownerId: string, unavailable: boolean, session?: mongoose.ClientSession) => {
+  await Job.updateMany({ author: ownerId },
+    unavailable ? { $set: { ownerUnavailable: true } } : { $unset: { ownerUnavailable: "" } }, { session });
 };
 
 /** Run using the existing Phase 4 scheduler, not on user-facing reads. */
@@ -160,7 +176,7 @@ const publishDueJobs = async () => {
   const now = new Date();
   const result = await Job.updateMany({ status: "scheduled", isActive: false,
     publishAt: { $lte: now }, applicationDeadline: { $gt: now },
-    "moderation.status": { $ne: "blocked" }, isDeleted: { $ne: true } },
+    "moderation.status": { $ne: "blocked" }, ownerUnavailable: { $ne: true }, isDeleted: { $ne: true } },
     { $set: { status: "published", isActive: true, publishedAt: now }, $unset: { publishAt: "" } });
   if (result.modifiedCount) await clearJobCache();
   return result.modifiedCount;
@@ -169,7 +185,7 @@ const publishDueJobs = async () => {
 interface SearchJobsParams {
   searchTerm?: string; category?: string; subcategory?: string;
   type?: string; experienceLevel?: string; location?: string;
-  locationType?: string; minSalary?: number; maxSalary?: number;
+  locationType?: string; minSalary?: number; maxSalary?: number; currency?: string;
   page?: number; limit?: number; salaryRanges?: string;
   companySizes?: string; postedDate?: string; applicantCounts?: string;
 }
@@ -201,8 +217,13 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
   if (locationType) conditions.push({ locationType });
   if (options.location?.trim() && !/^remote$/i.test(options.location.trim()))
     conditions.push({ location: { $regex: escapeRegex(options.location.trim()), $options: "i" } });
-  if (options.minSalary !== undefined) conditions.push({ salaryMax: { $gte: options.minSalary } });
-  if (options.maxSalary !== undefined) conditions.push({ salaryMin: { $lte: options.maxSalary } });
+  // Salary filters are yearly amounts in one currency (US dollars unless the client asks otherwise).
+  if (options.minSalary !== undefined || options.maxSalary !== undefined)
+    conditions.push(yearlySalaryFilter(options.minSalary, options.maxSalary));
+  if (options.minSalary !== undefined || options.maxSalary !== undefined || options.salaryRanges) {
+    const currency = options.currency || "USD";
+    conditions.push({ salaryCurrency: currency === "USD" ? { $in: ["USD", null] } : currency });
+  }
   if (options.salaryRanges) {
     // The existing frontend sends stable range IDs, not raw numerical pairs.
     const choices: Record<string, [number, number]> = {
@@ -220,12 +241,15 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
         throw new AppError("Invalid salary range", 400, true,
           [{ field: "salaryRanges", message: `Unsupported salary range: ${value}` }]);
       const [min, max] = bounds;
-      return { ...(Number.isFinite(max) ? { salaryMin: { $lte: max } } : {}), salaryMax: { $gte: min } };
+      return yearlySalaryFilter(min, max);
     });
     if (ranges.length) conditions.push({ $or: ranges });
   }
   const days: Record<string, number> = { today: 1, "3days": 3, week: 7, "2weeks": 14, month: 30 };
-  if (options.postedDate && days[options.postedDate]) conditions.push({ createdAt: { $gte: new Date(now.getTime() - days[options.postedDate] * 86400_000) } });
+  if (options.postedDate && days[options.postedDate]) {
+    const since = { $gte: new Date(now.getTime() - days[options.postedDate] * 86400_000) };
+    conditions.push({ $or: [{ publishedAt: since }, { publishedAt: null, createdAt: since }] });
+  }
   if (options.companySizes) {
     const sizes = options.companySizes.split(",").map(s => s.trim()).filter(Boolean);
     const companies = mongoose.model("Company");
@@ -255,13 +279,13 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
   ] : [];
   const [facet] = await Job.aggregate([{ $match: { $and: conditions } },
     ...applicantFilterPipeline, { $facet: {
-    jobs: [ { $match: subset }, { $addFields: { isSponsored: { $gt: ["$sponsoredUntil", now] } } },
-      { $sort: { isSponsored: -1, createdAt: -1, _id: -1 } },
+    jobs: [ { $match: subset }, { $addFields: { isSponsored: { $gt: ["$sponsoredUntil", now] }, ...postedAtField } },
+      { $sort: { isSponsored: -1, postedAt: -1, _id: -1 } },
       { $skip: (page - 1) * limit }, { $limit: limit },
       { $project: { _id: 1, author: 1, title: 1, category: 1, subcategory: 1,
         type: 1, location: 1, locationType: 1, salaryMin: 1, salaryMax: 1,
-        salaryPeriod: 1, experienceLevel: 1, description: 1, skills: 1,
-        applicationDeadline: 1, createdAt: 1, isActive: 1, positions: 1, bannerUrl: 1,
+        salaryPeriod: 1, salaryCurrency: 1, experienceLevel: 1, description: 1, skills: 1,
+        applicationDeadline: 1, createdAt: 1, postedAt: 1, isActive: 1, positions: 1, bannerUrl: 1,
         isSponsored: 1, sponsoredUntil: 1 } },
       { $lookup: { from: "companies", localField: "author", foreignField: "userId", as: "company",
         pipeline: [{ $project: { companyName: 1, companyLogo: 1, companySize: 1 } }] } },
@@ -300,4 +324,4 @@ const seedJobs = async (jobs: Partial<IJob>[]) => {
 };
 
 export default { getAllJobs, getJobById, createJob, updateJob, deleteJob, searchJobs,
-  seedJobs, clearJobCache, getJobsByAuthorId, getWorkspaceJobs, publishDueJobs };
+  seedJobs, clearJobCache, getJobsByAuthorId, getWorkspaceJobs, publishDueJobs, setOwnerUnavailable, recordView };

@@ -1,143 +1,58 @@
-# JobHub - Microservices Recruitment Platform
+# JobHub API
 
-JobHub is a comprehensive job recruitment platform built using a microservices architecture. The platform connects job seekers with employers through a modern, efficient, and scalable system.
+One Express 5 + TypeScript application with Socket.IO. Each folder in `src/domains` holds one area (jobs,
+applications, billing...) with its routes, controller, services, model and validation. Endpoints: [api-docs.md](./api-docs.md).
 
-## Architecture Overview
+## Run it locally
 
-JobHub is designed as a microservices-based application consisting of:
+1. Install Node.js 24 and pnpm, then `pnpm install`.
+2. Start MongoDB as a **replica set**. Billing, job quotas and team seats use transactions, which a standalone
+   server does not support. MongoDB Atlas already is one. Locally:
 
-- **[Frontend](./front-end/README.md)** - Next.js-based user interface for job seekers and employers
-- **[Backend Services](./backends/README.md)** - Collection of microservices handling authentication, user management, job postings, applications, etc.
+   ```bash
+   docker run -d --name jobhub-mongo -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+   ```
 
-## Features
+   ```bash
+   docker exec jobhub-mongo mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+   ```
 
-### For Job Seekers
+   Then use `DATABASE_URL=mongodb://localhost:27017/job-hub?replicaSet=rs0`.
+3. Copy `.env.example` to `.env` and fill it in. Redis is optional; without it, caching is off and rate limits are
+   kept in memory.
+4. `pnpm dev`
 
-- Browse and search job listings
-- Create and manage profiles
-- Upload and manage resumes
-- Apply to jobs
-- Track application status
-- Receive job recommendations
+**First administrator:** register and verify an account in the app, then run `pnpm build` and
+`pnpm admin:create you@example.com`. It refuses if an administrator already exists.
 
-### For Employers
+## Checks
 
-- Post job listings
-- Manage company profiles
-- Review and manage applications
-- Search for candidates
-- Schedule interviews
+| Command | What it does |
+|---|---|
+| `pnpm lint` | Types, plus unused code |
+| `pnpm test` | Offline tests |
+| `pnpm test:db` | Runs the real API against MongoDB. Set `TEST_DATABASE_URL`; each file uses its own temporary database |
+| `pnpm audit --prod` | Known vulnerabilities in dependencies |
 
-### For Administrators
+GitHub Actions runs all of these on every pull request.
 
-- User management
-- Content moderation
-- Analytics and reporting
-- System monitoring
+## Deploy
 
-## Technology Stack
+`docker compose up -d --build` starts the API, Redis and Caddy (HTTPS). Change the host name in `Caddyfile` first.
 
-### Frontend
+- **Scheduled work** (publishing jobs, alerts, expiring offers, deleting old files and closed accounts) runs inside the
+  API every 5 minutes and is safe with several instances. To use a cron job instead, set `SCHEDULER_ENABLED=false` and
+  run `pnpm phase4:scheduler`.
+- **`TRUST_PROXY`** must be `true` behind a proxy, or all visitors share one rate limit. Compose sets it.
+- **Several API instances** need a shared Redis and `SOCKET_REDIS_ADAPTER=true` for live messages.
+- **Stripe webhook** (`/api/v1/stripe/webhook`) needs these events: `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`,
+  `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`,
+  `charge.dispute.created`, `charge.dispute.funds_withdrawn`, `charge.dispute.closed`.
+- **R2 bucket CORS** must allow `PUT` from the front end with the headers `content-type` and `if-none-match`.
 
-- Next.js 14 with App Router
-- React 18
-- TypeScript
-- Tailwind CSS
-- [Additional frontend technologies as needed]
+## Personal data
 
-### Backend
-
-- [Backend technologies to be defined - Node.js, Python, Go, Java, etc.]
-- Microservices architecture
-- RESTful APIs and/or GraphQL
-- Message queues for asynchronous processing
-
-### Infrastructure
-
-- Containerized with Docker
-- Kubernetes for orchestration
-- CI/CD pipelines
-- Monitoring and logging solutions
-
-## Project Structure
-
-```
-JobHub/
-├── front-end/          # Next.js frontend application
-├── backends/           # Backend microservices
-│   ├── auth-service/   # Authentication service
-│   ├── user-service/   # User management service
-│   ├── job-service/    # Job posting management
-│   ├── application-service/ # Job application handling
-│   ├── company-service/ # Company profiles and employer management
-│   ├── notification-service/ # Notification system
-│   └── analytics-service/ # Analytics and reporting
-├── docker-compose.yml  # Container orchestration
-├── kubernetes/         # Kubernetes configurations
-├── LICENSE             # Project license
-└── README.md
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js (v18+)
-- Docker and Docker Compose
-- [Other prerequisites as needed]
-
-### Running the Application
-
-1. Clone the repository:
-
-```bash
-git clone <repository-url>
-cd JobHub
-```
-
-2. To run the frontend:
-
-```bash
-cd front-end
-npm install
-npm run dev
-```
-
-3. To run the backend services (detailed instructions in the [backends README](./backends/README.md)):
-
-```bash
-cd backends
-# Follow backend-specific instructions
-```
-
-4. The frontend will be available at [http://localhost:3000](http://localhost:3000)
-
-## Development
-
-### Frontend Development
-
-See [Frontend README](./front-end/README.md) for detailed frontend development instructions.
-
-### Backend Development
-
-See [Backend README](./backends/README.md) for detailed backend development instructions.
-
-## Contributing
-
-We welcome contributions to JobHub! Please read our contributing guidelines (to be added) for details on our code of conduct and development process.
-
-### Reporting Issues
-
-If you encounter any bugs or have feature requests, please use our [GitHub Issues](https://github.com/your-username/JobHub/issues) section. We have templates for:
-
-- [Bug Reports](.github/ISSUE_TEMPLATE/bug_report.md) - Report bugs and issues
-- [Feature Requests](.github/ISSUE_TEMPLATE/feature_request.md) - Suggest new features
-- [General Issues](.github/ISSUE_TEMPLATE/general_issue.md) - For other types of issues
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contact
-
-For questions or support, please open an issue in this repository.
+People can download their data (`GET /users/export`) and close their account. After `ACCOUNT_ERASURE_DAYS` (30) the
+scheduler erases the profile, files, messages and contact details. Employers keep the outcome of applications, and
+invoices are kept as financial records. Accounts closed before this existed have no closing date and are not erased.

@@ -1,5 +1,6 @@
 import Company, { ICompany } from "./company.model";
 import CompanyMember, { TeamRole } from "./company.member.model";
+import User from "../User/user.model";
 import Job, { IJob } from "../Jobs/job.model";
 import { AppError } from "../../lib/errors";
 import { assertId } from "../../lib/query";
@@ -12,6 +13,9 @@ const allowed: Record<TeamPermission, TeamRole[]> = {
   interviews: ["owner", "admin", "recruiter", "interviewer"],
   company: ["owner", "admin"], team: ["owner", "admin"],
 };
+/** A company is public, and usable by its team, only while its owner is in good standing. */
+export const activeOwnerFilter = { isDeleted: { $ne: true }, suspendedAt: { $exists: false },
+  isEmailVerified: true, role: "recruiter" as const };
 export const companyForActor = async (userId: string, permission: TeamPermission = "view") => {
   assertId(userId, "account ID");
   const own = await Company.findOne({ userId });
@@ -19,7 +23,8 @@ export const companyForActor = async (userId: string, permission: TeamPermission
   const member = await CompanyMember.findOne({ userId, status: "active" }).sort({ joinedAt: -1 });
   if (!member) throw new AppError("Create or join a company workspace first", 403);
   const company = await Company.findById(member.companyId);
-  if (!company) throw new AppError("Company workspace unavailable", 404);
+  if (!company || !(await User.exists({ _id: company.userId, ...activeOwnerFilter })))
+    throw new AppError("Company workspace unavailable", 404);
   if (!allowed[permission].includes(member.role)) throw new AppError("Not permitted in this company workspace", 403);
   return { company, teamRole: member.role as TeamRole };
 };

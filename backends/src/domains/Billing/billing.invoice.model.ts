@@ -1,4 +1,4 @@
-import { Schema, model, Types } from "mongoose";
+import { Schema, model } from "mongoose";
 const schema = new Schema({
   companyId: { type: Schema.Types.ObjectId, ref: "Company", required: true },
   stripeInvoiceId: { type: String, required: true, unique: true, immutable: true },

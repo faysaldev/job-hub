@@ -10,24 +10,28 @@ const periodSuffix: Record<string, string> = {
   hourly: '/hr', daily: '/day', weekly: '/wk', monthly: '/mo', yearly: '/yr',
 };
 
-const money = (amount: number, compact: boolean) => {
+/** Dollars use the sign; other currencies show their code, which is never ambiguous. */
+const money = (amount: number, compact: boolean, currency: string) => {
+  const symbol = currency === 'USD' ? '$' : `${currency} `;
   if (compact && amount >= 1000) {
     const kilo = amount / 1000;
-    return `$${Number(kilo.toFixed(1)).toLocaleString('en-US')}k`;
+    return `${symbol}${Number(kilo.toFixed(1)).toLocaleString('en-US')}k`;
   }
-  return `$${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  return `${symbol}${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 };
 
 export function formatJobSalary(
   min?: number | null, max?: number | null, period?: string | null, compact = false,
+  currency?: string | null,
 ): string {
   if (!hasValidSalary(min, max)) return 'Salary not specified';
   const lower = Number(min);
   const upper = Number(max);
+  const code = currency || 'USD';
   const suffix = period ? periodSuffix[period] || '' : '';
-  if (!lower) return `Up to ${money(upper, compact)}${suffix}`;
-  if (!upper) return `From ${money(lower, compact)}${suffix}`;
-  return `${money(lower, compact)} – ${money(upper, compact)}${suffix}`;
+  if (!lower) return `Up to ${money(upper, compact, code)}${suffix}`;
+  if (!upper) return `From ${money(lower, compact, code)}${suffix}`;
+  return `${money(lower, compact, code)} – ${money(upper, compact, code)}${suffix}`;
 }
 
 export interface RelatedJobCandidate {
@@ -39,6 +43,7 @@ export interface RelatedJobCandidate {
   locationType?: string;
   skills?: string[];
   createdAt?: string;
+  postedAt?: string;
 }
 
 /** Rank public results locally; uses the existing paginated GET /job API, with no additional route. */
@@ -58,6 +63,6 @@ export function relatedJobs<T extends RelatedJobCandidate>(
   };
   return candidates
     .filter(candidate => !!(candidate._id || candidate.id) && String(candidate._id || candidate.id) !== currentId)
-    .sort((a, b) => score(b) - score(a) || new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+    .sort((a, b) => score(b) - score(a) || new Date(b.postedAt || b.createdAt || 0).getTime() - new Date(a.postedAt || a.createdAt || 0).getTime())
     .slice(0, Math.max(0, limit));
 }

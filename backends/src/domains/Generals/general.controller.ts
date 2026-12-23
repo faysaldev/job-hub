@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import type { AppRequest as Request } from "../../types/protected-request";
 import httpStatus from "http-status";
 import { response } from "../../lib/response";
 import { asyncHandler } from "../../lib/errorsHandle";
@@ -21,7 +22,7 @@ const getHeaderStats = asyncHandler(
   },
 );
 
-const getCategoryStats = asyncHandler(async (req: Request, res: Response) => {
+const getCategoryStats = asyncHandler(async (_req: Request, res: Response) => {
   const stats = await generalService.getCategoryStats();
 
   res.status(httpStatus.OK).json(
@@ -50,7 +51,7 @@ const getDiscovery = asyncHandler(async (_req: Request, res: Response) => {
 });
 
 const getSubcategoryStats = asyncHandler(
-  async (req: Request, res: Response) => {
+  async (_req: Request, res: Response) => {
     const stats = await generalService.getSubcategoryStats();
 
     res.status(httpStatus.OK).json(
@@ -64,7 +65,7 @@ const getSubcategoryStats = asyncHandler(
   },
 );
 
-const getTopJobs = asyncHandler(async (req: Request, res: Response) => {
+const getTopJobs = asyncHandler(async (_req: Request, res: Response) => {
   const jobs = await generalService.getTopJobs();
 
   res.status(httpStatus.OK).json(

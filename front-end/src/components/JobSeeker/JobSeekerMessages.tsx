@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetBlockedMutation } from "@/src/redux/features/user/userApi";
 import { useState, useEffect, useRef, useCallback, KeyboardEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSocket } from "@/src/hooks/useSocket";
@@ -8,6 +9,7 @@ import { Badge } from "@/src/components/ui/badge";
 import {
   User,
   Send,
+  Ban,
   Trash2,
   Pencil,
   Check,
@@ -39,6 +41,9 @@ interface ConvItem {
   role?: string;
   status?: string;
   updatedAt: string;
+  lastMessage?: string;
+  lastMessageSenderId?: string;
+  unreadCount?: number;
 }
 
 interface MsgItem {
@@ -123,6 +128,7 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
     }
   };
 
+  const [setBlocked] = useSetBlockedMutation();
   const [deleteConversation] = useDeleteConversationMutation();
 
   // ── Derived ────────────────────────────────────────────────────────────────
@@ -371,6 +377,18 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
     [socket, selectedConvId],
   );
 
+  // ─── Block ────────────────────────────────────────────────────────────────
+  const handleBlock = async () => {
+    const person = conversations.find((c) => c._id === selectedConvId)?.participants[0];
+    if (!person || !confirm(`Block ${person.name}? Neither of you will be able to send messages. You can undo this in account settings.`)) return;
+    try {
+      await setBlocked({ userId: person._id, blocked: true }).unwrap();
+      toast.success(`${person.name} is blocked`);
+    } catch {
+      toast.error("Could not block this person");
+    }
+  };
+
   // ─── Delete conversation ───────────────────────────────────────────────────
   const handleDeleteConversation = async () => {
     if (!selectedConvId) return;
@@ -504,6 +522,16 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                           {conv.status?.replace(/_/g, " ")}
                         </Badge>
                       </div>
+                      {conv.lastMessage && (
+                        <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${isSelected ? "text-white/70" : "text-[#516C83]"} ${!isSelected && conv.unreadCount ? "font-bold" : ""}`}>
+                          <span className="truncate">{conv.lastMessageSenderId === userId ? "You: " : ""}{conv.lastMessage}</span>
+                          {!isSelected && !!conv.unreadCount && (
+                            <span aria-label={`${conv.unreadCount} unread`} className="flex-shrink-0 rounded-full bg-[#163B5C] px-1.5 text-[10px] font-black leading-4 text-white">
+                              {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
+                            </span>
+                          )}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </button>
@@ -552,6 +580,15 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                 </div>
               </div>
 
+              <div className="flex items-center">
+              <button
+                onClick={handleBlock}
+                className="rounded-2xl p-2 text-[#516C83] transition-all hover:bg-[#163B5C]/5"
+                title="Block this person"
+                aria-label="Block this person"
+              >
+                <Ban className="h-4 w-4" />
+              </button>
               <button
                 onClick={handleDeleteConversation}
                 className="rounded-2xl p-2 text-red-400 transition-all hover:bg-red-50 hover:text-red-600"
@@ -559,6 +596,7 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
               >
                 <Trash2 className="h-4 w-4" />
               </button>
+              </div>
             </div>
 
             {/* Load-more button */}

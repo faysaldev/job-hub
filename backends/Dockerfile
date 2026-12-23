@@ -1,8 +1,9 @@
 # ─────────────────────────────────────────────────────────────
 # Stage 1 — base: pnpm + Alpine node
 # ─────────────────────────────────────────────────────────────
-FROM node:20-alpine AS base
-RUN npm install -g pnpm
+FROM node:24-alpine AS base
+# Same version as "packageManager" in package.json.
+RUN npm install -g pnpm@12.18.0
 WORKDIR /app
 
 # ─────────────────────────────────────────────────────────────
@@ -30,7 +31,7 @@ RUN pnpm install --prod --frozen-lockfile
 # ─────────────────────────────────────────────────────────────
 # Stage 5 — production: minimal runtime image
 # ─────────────────────────────────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # Create a non-root user for security
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
@@ -54,7 +55,7 @@ EXPOSE 3001
 
 # Health-check so Docker knows when the app is ready
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD wget -qO- http://localhost:3001/ || exit 1
+  CMD wget -qO- http://127.0.0.1:3001/readyz || exit 1
 
 CMD ["node", "dist/index.js"]
 

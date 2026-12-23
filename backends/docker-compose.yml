@@ -20,6 +20,10 @@ services:
       - REDIS_DB=0
       # Frontend URL for CORS (set here as well so docker-compose overrides local .env)
       - FRONTEND_URL=https://job-hubs.vercel.app
+      # Caddy is the only way in and sets X-Forwarded-For. Without this, all visitors share one rate limit.
+      - TRUST_PROXY=true
+    # The app finishes open requests on shutdown; give it time before Docker kills it.
+    stop_grace_period: 15s
     depends_on:
       redis:
         condition: service_healthy

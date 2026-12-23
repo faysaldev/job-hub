@@ -49,6 +49,7 @@ interface ApiJob {
   salaryMin: number;
   salaryMax: number;
   salaryPeriod: string;
+  salaryCurrency?: string;
   experienceLevel: string;
   description: string;
   skills: string[];
@@ -59,6 +60,7 @@ interface ApiJob {
   sponsoredUntil?: string;
   bannerUrl?: string;
   createdAt: string;
+  postedAt?: string;
   company: {
     _id: string;
     userId: string;
@@ -173,7 +175,7 @@ const JobCard = memo(({ job }: { job: ApiJob }) => {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-[#163B5C]/10 bg-[#163B5C]/5 px-3 py-1 text-xs font-bold text-[#163B5C]">
                 <DollarSign className="h-3 w-3" />
-                {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true)}
+                {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#E1E8EF]/55 px-3 py-1 text-xs font-semibold text-[#516C83]">
                 <Users className="h-3 w-3" />
@@ -231,7 +233,7 @@ const JobCard = memo(({ job }: { job: ApiJob }) => {
         <div className="mt-5 flex flex-col gap-2 border-t border-[#E1E8EF]/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-1 text-xs font-semibold text-[#516C83]/70">
             <Clock className="h-3 w-3" />
-            Posted {timeAgo(job.createdAt)}
+            Posted {timeAgo(job.postedAt || job.createdAt)}
           </span>
           <span
             className={`flex items-center gap-1 text-xs font-semibold ${isExpiringSoon ? "text-red-500" : "text-[#516C83]/70"}`}

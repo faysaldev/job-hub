@@ -18,13 +18,23 @@ export default function BillingWorkspace() {
   const profile = data?.data;
   const owner = profile?.teamRole === "owner";
   const currentPrice = profile?.plan.priceCents || 0;
-  const execute = async (action: { action: "checkout" | "upgrade"; planKey: string } | { action: "portal" }) => {
+  const scheduled = profile?.subscription.scheduledPlan;
+  const ending = !!profile?.subscription.paid && (!!scheduled || !!profile.subscription.cancelAtPeriodEnd);
+  const switchLater = (plan: { key: string; name: string }) => {
+    if (confirm(`Switch to ${plan.name} at your next renewal? You keep your current plan until then.`))
+      void execute({ action: "downgrade", planKey: plan.key });
+  };
+  const execute = async (action: { action: "checkout" | "upgrade" | "downgrade"; planKey: string } | { action: "portal" }) => {
     setBusy(action.action !== "portal" ? action.planKey : "portal");
     try {
       const result = await act(action).unwrap();
       const destination = result.data.checkoutUrl || result.data.portalUrl;
       if (!destination && result.data.status === "verifying") {
         toast.success("Upgrade requested. New seats and quotas appear after Stripe verifies the invoice.");
+        await refetch(); setBusy(""); return;
+      }
+      if (action.action === "downgrade") {
+        toast.success(result.data.message || "Plan change saved");
         await refetch(); setBusy(""); return;
       }
       if (!destination) throw new Error("No secure redirect was returned");
@@ -47,7 +57,7 @@ export default function BillingWorkspace() {
     {isLoading ? <div className="h-44 animate-pulse rounded-xl bg-slate-100" aria-label="Loading billing information"/> : profile && <section className="rounded-xl border border-[#d9e3ea] bg-white p-5 sm:p-6" aria-label="Current subscription">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Current plan</p><h2 className="mt-1 text-2xl font-semibold text-[#163B5C]">{profile.plan.name}</h2>
-          <p className="mt-1 text-sm text-slate-600">{profile.subscription.paid ? `${profile.subscription.status} · paid until ${new Date(profile.subscription.paidThrough!).toLocaleDateString()}` : "Free plan · upgrades activate after verified payment"}{profile.subscription.cancelAtPeriodEnd && profile.subscription.paid ? " · Cancellation scheduled for period end" : ""}</p></div>
+          <p className="mt-1 text-sm text-slate-600">{profile.subscription.paid ? `${profile.subscription.status} · paid until ${new Date(profile.subscription.paidThrough!).toLocaleDateString()}` : "Free plan · upgrades activate after verified payment"}{profile.subscription.cancelAtPeriodEnd && profile.subscription.paid ? " · Cancellation scheduled for period end" : scheduled ? ` · Changes to ${scheduled.name} at renewal` : ""}</p></div>
         {owner && profile.subscription.paid && <button disabled={!!busy} onClick={() => execute({ action: "portal" })} className={secondary}><CreditCard className="mr-2 inline h-4 w-4"/>{busy === "portal" ? "Opening…" : "Manage in Stripe"}</button>}
       </div>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -79,11 +89,15 @@ export default function BillingWorkspace() {
             {plan.features.map((item,i)=><p key={i}><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{item}</p>)}
           </div>
           <div className="mt-auto pt-6">{plan.enterprise ? <p className="text-xs text-slate-600">Contact the platform administrator for an enterprise contract.</p> :
+            current && owner && ending ? <button className={`${secondary} w-full`} disabled={!!busy} onClick={() => execute({ action: "downgrade", planKey: plan.key })}>{busy === plan.key ? "Saving…" : `Keep ${plan.name}`}</button> :
             current ? <span className="block rounded-lg bg-slate-100 px-4 py-2.5 text-center text-sm text-slate-600">Your current plan</span> :
+            owner && profile?.subscription.paid && (plan.priceCents || 0) < currentPrice ? <button className={`${secondary} w-full`}
+              disabled={!!busy || scheduled?.key === plan.key || (plan.priceCents === 0 && !!profile.subscription.cancelAtPeriodEnd)} onClick={() => switchLater(plan)}>
+              {busy === plan.key ? "Saving…" : scheduled?.key === plan.key || (plan.priceCents === 0 && profile.subscription.cancelAtPeriodEnd) ? "Starts at renewal" : `Switch to ${plan.name} at renewal`}</button> :
             plan.priceCents === 0 ? <span className="block rounded-lg bg-slate-100 px-4 py-2.5 text-center text-sm text-slate-600">Included by default</span> :
-            <button className={`${primary} w-full`} disabled={!owner || !!busy || !profile || (profile.subscription.paid && (plan.priceCents || 0) <= currentPrice)}
+            <button className={`${primary} w-full`} disabled={!owner || !!busy || !profile || (profile.subscription.paid && ((plan.priceCents || 0) <= currentPrice || ending))}
               onClick={() => execute({ action: profile?.subscription.paid ? "upgrade" : "checkout", planKey: plan.key })}>
-              {busy === plan.key ? "Processing…" : profile?.subscription.paid ? (plan.priceCents || 0) > currentPrice ? `Upgrade to ${plan.name}` : "Contact support to downgrade" : `Choose ${plan.name}`}
+              {busy === plan.key ? "Processing…" : profile?.subscription.paid ? (plan.priceCents || 0) <= currentPrice ? "Not available" : ending ? `Keep ${profile.plan.name} first to upgrade` : `Upgrade to ${plan.name}` : `Choose ${plan.name}`}
             </button>}
           </div>
         </article>;

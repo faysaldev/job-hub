@@ -55,7 +55,7 @@ export async function reviewCompanyVerification(companyId: string, actorId: stri
     const updated = await Company.findOneAndUpdate({ _id: company._id, "verification.status": "pending" }, {
       $set: { "verification.status": decision, "verification.reason": reason.trim(),
         "verification.reviewedAt": new Date(), "verification.reviewedBy": id(actorId) },
-    }, { new: true, runValidators: true, session });
+    }, { returnDocument: "after", runValidators: true, session });
     if (!updated) throw new AppError("Verification changed; refresh and retry", 409);
     await recordAudit({ actorId, action: "company.verification", targetKind: "company", targetId: companyId,
       before: "pending", after: decision, reason, requestId }, session);
@@ -64,7 +64,8 @@ export async function reviewCompanyVerification(companyId: string, actorId: stri
 }
 
 export async function submitReport(actorId: string, body: {
-  targetKind: "job"|"company"|"user"; targetId: string; category: string; description: string;
+  targetKind: "job"|"company"|"user"; targetId: string;
+  category: "spam"|"fraud"|"harassment"|"misleading"|"other"; description: string;
 }) {
   if (body.targetKind === "user" && body.targetId === actorId) throw new AppError("Cannot report your own account", 400);
   const exists = body.targetKind === "job" ? await Job.exists({ _id: id(body.targetId), isDeleted: { $ne: true } }) :
@@ -266,7 +267,7 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
         "moderation.status": action.decision === "blocked" ? { $ne: "blocked" } : "blocked" },
       { $set: { "moderation.status": next, "moderation.reason": action.reason,
         "moderation.reviewedAt": stamp, "moderation.reviewedBy": id(actorId), isActive: active } },
-      { session, new: true, runValidators: true });
+      { session, returnDocument: "after", runValidators: true });
       if (!updated) throw new AppError("Job changed; refresh and retry", 409);
       await recordAudit({ actorId, action: "job.moderation", targetKind: "job", targetId: action.jobId,
         before: old.moderation?.status || "clear", after: next, reason: action.reason, requestId }, session);
@@ -283,6 +284,7 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
       await User.updateOne({ _id: target._id, role: { $ne: "admin" } }, update, { session });
       if (action.decision === "suspend") await AuthSession.updateMany({ userId: target._id, revokedAt: { $exists: false } },
         { $set: { revokedAt: stamp } }, { session });
+      await jobService.setOwnerUnavailable(action.userId, action.decision === "suspend", session);
       await recordAudit({ actorId, action: "user.access", targetKind: "user", targetId: action.userId,
         before, after: action.decision === "suspend" ? "suspended" : "active", reason: action.reason, requestId }, session);
       return { userId: target._id, status: action.decision === "suspend" ? "suspended" : "active" };
@@ -292,7 +294,7 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
       if (!before) throw new AppError("Open report not found", 409);
       const next = await Report.findOneAndUpdate({ _id: before._id, status: before.status },
         { $set: { status: action.decision, resolutionNote: action.reason, reviewerId: id(actorId), reviewedAt: stamp } },
-        { new: true, runValidators: true, session });
+        { returnDocument: "after", runValidators: true, session });
       if (!next) throw new AppError("Report changed; refresh and retry", 409);
       await recordAudit({ actorId, action: "report.review", targetKind: "report", targetId: action.reportId,
         before: before.status, after: action.decision, reason: action.reason, requestId }, session);
@@ -303,19 +305,19 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
       if (!previous) throw new AppError("Support request not found", 404);
       const result = await Contact.findByIdAndUpdate(previous._id, { $set: {
         status: action.decision, resolutionNote: action.reason, reviewedBy: id(actorId), reviewedAt: stamp,
-      } }, { new: true, runValidators: true, session });
+      } }, { returnDocument: "after", runValidators: true, session });
       await recordAudit({ actorId, action: "support.status", targetKind: "contact", targetId: action.contactId,
         before: previous.status || "open", after: action.decision, reason: action.reason, requestId }, session);
       return { contactId: result?._id, status: result?.status };
     }
     throw new AppError("Unknown administration action", 400);
   }).then(async result => {
-    if (action.action === "moderate-job") await jobService.clearJobCache();
+    if (["moderate-job", "user-access"].includes(action.action)) await jobService.clearJobCache();
     if (action.action === "user-access" && action.decision === "suspend") {
       // Revoke active sockets immediately across instances when the Redis adapter is enabled.
       // The packet middleware independently checks revoked tokens on every event.
       try {
-        const { getIO } = await import("../../config/socketio");
+        const { getIO } = await import("../../config/realtime");
         getIO()?.in(`user:${action.userId}`).disconnectSockets(true);
       } catch { /* DB session revocation remains authoritative. */ }
     }

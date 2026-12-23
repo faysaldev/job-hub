@@ -12,6 +12,7 @@ import { AppError } from "../../lib/errors";
 import { assertId } from "../../lib/query";
 import { currentEntitlement, freeEntitlement, getUsage } from "./billing.entitlements";
 import { assertPaymentsEnabled } from "../Stripe/payment.policy";
+import { createNotification } from "../Notifications/notifications.service";
 
 const stripe = () => {
   if (!process.env.STRIPE_SECRET_KEY) throw new AppError("Billing is not configured", 503);
@@ -54,7 +55,8 @@ export const billingDashboard = async (actorId: string) => {
   return { company: { id: company._id, name: company.companyName }, teamRole, plan: entitlement,
     subscription: { status: mayViewFinances ? (account?.stripeStatus || "free") : (paid ? "active" : "free"),
       paidThrough: mayViewFinances ? (account?.paidThrough || null) : null,
-      cancelAtPeriodEnd: mayViewFinances ? (account?.cancelAtPeriodEnd || false) : false, paid },
+      cancelAtPeriodEnd: mayViewFinances ? (account?.cancelAtPeriodEnd || false) : false,
+      scheduledPlan: mayViewFinances ? (account?.scheduledPlan || null) : null, paid },
     usage: { ...usage, limits: entitlement.limits, quotaOverage: Math.max(0, usage.activeJobs - entitlement.limits.activeJobs) }, invoices,
     promotions: promotions.map(p => ({ ...p, status: p.status === "active" && p.endsAt && p.endsAt <= new Date() ? "expired" : p.status })) };
 };
@@ -105,7 +107,7 @@ export const subscribeCheckout = async (actorId: string, actorEmail: string, key
   // Atomic lock prevents two browser tabs from opening simultaneous subscriptions.
   const locked = await BillingAccount.findOneAndUpdate({ companyId: company._id,
     $or: [{ checkoutPendingUntil: { $exists: false } }, { checkoutPendingUntil: { $lte: now } }] },
-    { $set: { checkoutPendingUntil: new Date(Date.now() + 15 * 60_000) } }, { new: true });
+    { $set: { checkoutPendingUntil: new Date(Date.now() + 15 * 60_000) } }, { returnDocument: "after" });
   if (!locked) throw new AppError("Another checkout is in progress. Retry after it expires or use the existing checkout link.", 409);
   try {
     const checkout = await s.checkout.sessions.create({
@@ -142,7 +144,8 @@ export const upgradeSubscription = async (actorId: string, key: string) => {
   if (!paid || !account?.stripeSubscriptionId || !account.stripeCustomerId)
     throw new AppError("Start a paid subscription using checkout first", 409);
   if (desired.priceCents! <= entitlement.priceCents)
-    throw new AppError("Select a higher-priced plan for an immediate upgrade. For downgrades, contact billing support.", 400);
+    throw new AppError("Select a higher-priced plan to upgrade", 400);
+  if (account.scheduledPlan) throw new AppError("Keep your current plan first, then upgrade", 409);
   const s = stripe();
   const current = await s.subscriptions.retrieve(account.stripeSubscriptionId);
   if (current.customer !== account.stripeCustomerId || current.status !== "active" ||
@@ -152,7 +155,7 @@ export const upgradeSubscription = async (actorId: string, key: string) => {
   const now = new Date();
   const hold = await BillingAccount.findOneAndUpdate({ companyId: company._id,
     $or: [{ checkoutPendingUntil: { $exists: false } }, { checkoutPendingUntil: { $lte: now } }] },
-    { $set: { checkoutPendingUntil: new Date(Date.now() + 90_000) } }, { new: true });
+    { $set: { checkoutPendingUntil: new Date(Date.now() + 90_000) } }, { returnDocument: "after" });
   if (!hold) throw new AppError("Another billing change is in progress. Please retry shortly.", 409);
   try {
     // One versioned Stripe price per published plan. Never accept a client price.
@@ -176,6 +179,70 @@ export const upgradeSubscription = async (actorId: string, key: string) => {
   } finally {
     await BillingAccount.updateOne({ companyId: company._id }, { $unset: { checkoutPendingUntil: "" } });
   }
+};
+
+/** Move to a cheaper plan, or to Free, when the paid period ends. Nothing is charged or refunded now
+ * and current limits stay until then. Choosing the current plan undoes a scheduled change. */
+export const changePlanAtRenewal = async (actorId: string, key: string) => {
+  const { company, teamRole } = await companyForActor(actorId, "company");
+  if (teamRole !== "owner") throw new AppError("Only the company owner can change plans", 403);
+  const { entitlement, account, paid } = await currentEntitlement(String(company._id));
+  if (!paid || !account?.stripeSubscriptionId || !account.stripeCustomerId)
+    throw new AppError("There is no paid subscription to change", 409);
+  const s = stripe();
+  const current = await s.subscriptions.retrieve(account.stripeSubscriptionId);
+  if (current.customer !== account.stripeCustomerId || !["active", "past_due"].includes(current.status) ||
+    current.items.data.length !== 1 || !current.items.data[0]?.id)
+    throw new AppError("This subscription cannot be changed automatically. Contact billing support.", 409);
+  if (key === "free") {
+    await s.subscriptions.update(current.id, { cancel_at_period_end: true });
+    await BillingAccount.updateOne({ _id: account._id }, { $set: { cancelAtPeriodEnd: true, scheduledPlan: { key: "free", name: "Free" } } });
+    return { status: "scheduled", message: "Your paid plan ends when the current period does." };
+  }
+  const keep = key === entitlement.key;
+  const desired = await BillingPlan.findOne(keep ? { key, version: entitlement.version } : { key, isCurrent: true, published: true });
+  if (!desired || desired.enterprise || !desired.priceCents || (!keep && !accessible(desired)))
+    throw new AppError("This plan is unavailable", 400);
+  if (!keep && desired.priceCents >= entitlement.priceCents) throw new AppError("Use upgrade to move to a higher-priced plan", 400);
+  const price = await s.prices.create({ currency: "usd", unit_amount: desired.priceCents,
+    recurring: { interval: "month" }, product_data: { name: `JobHub ${desired.name} (v${desired.version})` } },
+    { idempotencyKey: `jh:plan-price:${desired._id}` });
+  await s.subscriptions.update(current.id, { cancel_at_period_end: false,
+    items: [{ id: current.items.data[0].id, price: price.id, quantity: 1 }],
+    metadata: { type: "recruiter_subscription", company_id: String(company._id), plan_id: String(desired._id) },
+    proration_behavior: "none" });
+  await BillingAccount.updateOne({ _id: account._id }, keep ?
+    { $set: { cancelAtPeriodEnd: false }, $unset: { scheduledPlan: "" } } :
+    { $set: { cancelAtPeriodEnd: false, scheduledPlan: { key: desired.key, name: desired.name } } });
+  return { status: keep ? "kept" : "scheduled",
+    message: keep ? "Your current plan will renew as usual." : `You will move to ${desired.name} at your next renewal.` };
+};
+
+/** Stop all future charges before an owner's account is closed. Throws when Stripe
+ * cannot confirm, so an account is never deleted while its card is still billed. */
+export const cancelBillingForOwner = async (ownerId: string) => {
+  const company = await Company.findOne({ userId: asId(ownerId) }).select("_id").lean();
+  const account = company && await BillingAccount.findOne({ companyId: company._id });
+  if (!account?.stripeCustomerId) return;
+  try {
+    const s = stripe();
+    // An open checkout could otherwise still be paid after the account is gone.
+    if (account.pendingCheckoutSessionId) {
+      const checkout = await s.checkout.sessions.retrieve(account.pendingCheckoutSessionId);
+      if (checkout.status === "open") await s.checkout.sessions.expire(checkout.id);
+    }
+    // Ask Stripe rather than trusting local status: a webhook may not have arrived yet.
+    const subscriptions = await s.subscriptions.list({ customer: account.stripeCustomerId, limit: 100 });
+    for (const subscription of subscriptions.data)
+      if (!["canceled", "incomplete_expired"].includes(subscription.status))
+        await s.subscriptions.cancel(subscription.id);
+  } catch (error) {
+    console.error("Subscription cancellation failed", error instanceof Error ? error.message : "Unknown error");
+    throw new AppError("The subscription could not be canceled, so the account was not deleted. Please try again.", 503);
+  }
+  await BillingAccount.updateOne({ _id: account._id }, {
+    ...(account.stripeSubscriptionId ? { $set: { stripeStatus: "canceled" } } : {}),
+    $unset: { checkoutPendingUntil: "", pendingCheckoutSessionId: "", pendingCheckoutPlanId: "" } });
 };
 
 export const portalSession = async (actorId: string) => {
@@ -234,7 +301,7 @@ export const sponsor = async (actorId: string, body: { jobId: string; durationDa
       await dbSession.withTransaction(async () => {
         const grant = await CreditGrant.findOneAndUpdate({ companyId: company._id, remaining: { $gt: 0 },
           expiresAt: { $gt: new Date() } }, { $inc: { remaining: -1 } },
-          { new: true, sort: { expiresAt: 1 }, session: dbSession });
+          { returnDocument: "after", sort: { expiresAt: 1 }, session: dbSession });
         if (!grant) throw new AppError("No available promotion credits", 403);
         const startsAt = new Date();
         const endsAt = new Date(startsAt.getTime() + 7*86400_000);
@@ -310,9 +377,31 @@ export const fulfillPromotionCheckout = async (session: Stripe.Checkout.Session)
   const promo = await JobPromotion.findOneAndUpdate({ _id: id, status: "pending",
     companyId: asId(session.metadata!.company_id || ""), jobId: asId(session.metadata!.job_id || ""),
     $or: [{ stripeCheckoutSessionId: session.id }, { stripeCheckoutSessionId: { $exists: false } }] },
-    { $set: { stripeCheckoutSessionId: session.id } }, { new: true });
-  if (!promo || promo.source !== "stripe" || session.amount_total !== promo.priceCents) return;
-  await activatePromotion(id);
+    { $set: { stripeCheckoutSessionId: session.id } }, { returnDocument: "after" });
+  if (promo && (promo.source !== "stripe" || session.amount_total !== promo.priceCents)) return;
+  if (promo) {
+    try { await activatePromotion(id); return; }
+    catch (error) {
+      // 409: paid, but the job has closed or its deadline no longer covers the promotion.
+      if (!(error instanceof AppError) || error.statusCode !== 409) throw error;
+    }
+  }
+  // Give the money back for an order that can never run, including one we had already given up on.
+  const order = promo || await JobPromotion.findOne({ _id: id, status: "failed", source: "stripe",
+    companyId: asId(companyId), stripeCheckoutSessionId: session.id });
+  if (!order) return;
+  const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  if (!paymentIntent) throw new AppError("Paid promotion has no payment to refund", 422);
+  await stripe().refunds.create({ payment_intent: paymentIntent, metadata: { promotion_id: id } },
+    { idempotencyKey: `jh:promotion-refund:${id}` });
+  const refunded = await JobPromotion.updateOne({ _id: order._id, status: { $in: ["pending", "failed"] } }, { $set: { status: "refunded" } });
+  if (!refunded.modifiedCount) return;
+  const [company, job] = await Promise.all([Company.findById(order.companyId).select("userId").lean(),
+    Job.findById(order.jobId).select("title").lean()]);
+  if (company) await createNotification({ title: `Promotion refunded: "${job?.title || "your job"}" was no longer open`,
+    link: "/recruiter/billing", sender: company.userId, receiver: company.userId,
+    email: { body: `Your payment for promoting "${job?.title || "a job"}" has been refunded in full, because the job had closed or its deadline was too short when the payment arrived.` },
+  }).catch((error) => console.error("Refund notice failed", error));
 };
 
 export const normalizePlan = (key: string) => key.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-");

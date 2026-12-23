@@ -1,11 +1,11 @@
-import { Schema, model, Types } from "mongoose";
+import { Schema, model } from "mongoose";
 const schema = new Schema({
   companyId: { type: Schema.Types.ObjectId, ref: "Company", required: true },
   jobId: { type: Schema.Types.ObjectId, ref: "Job", required: true },
   requestId: { type: String, required: true },
   source: { type: String, enum: ["credit", "stripe"], required: true },
   durationDays: { type: Number, enum: [7, 30], required: true },
-  status: { type: String, enum: ["pending", "active", "failed", "reversed"], default: "pending" },
+  status: { type: String, enum: ["pending", "active", "failed", "reversed", "refunded"], default: "pending" },
   priceCents: { type: Number, required: true, min: 0 },
   stripeCheckoutSessionId: String, creditGrantId: { type: Schema.Types.ObjectId, ref: "BillingCreditGrant" },
   startsAt: Date, endsAt: Date,

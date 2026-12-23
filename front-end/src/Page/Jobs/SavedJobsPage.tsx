@@ -226,7 +226,7 @@ const SavedJobsPage = () => {
                           {(job.salaryMin != null || job.salaryMax != null) && (
                             <span className="flex items-center gap-1.5 rounded-full border border-[#163B5C]/10 bg-[#163B5C]/5 px-3 py-1 text-xs font-bold text-[#163B5C]">
                               <DollarSign className="h-3.5 w-3.5 text-[#163B5C]" />
-                              {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true)}
+                              {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}
                             </span>
                           )}
                           <span className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-[#516C83]/70">

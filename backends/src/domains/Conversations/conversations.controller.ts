@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import conversationService from "./conversations.services";
 import { asyncHandler } from "../../lib/errorsHandle";
 import { AppError } from "../../lib/errors";

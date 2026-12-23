@@ -15,6 +15,7 @@ const createMessageService = async (data: { conversationId: string; senderId: st
   if (data.receiverId === data.senderId || !conversation.participants.some((id) => id.toString() === data.receiverId)) {
     throw new AppError("Receiver must be the other participant", 403);
   }
+  await conversationService.assertCanMessage(data.senderId, data.receiverId);
   const attachments = await validateMessageAttachments(data.attachments || [], data.senderId, data.conversationId);
   const content = typeof data.content === "string" ? data.content.trim() : "";
   if ((!content && !attachments.length) || content.length > 4000) throw new AppError("Message or attachment required", 400);
@@ -30,7 +31,7 @@ const createMessageService = async (data: { conversationId: string; senderId: st
 const editMessageService = async (id: string, content: string, actorId: string) => {
   assertId(id, "message ID");
   const message = await Message.findOneAndUpdate({ _id: id, senderId: actorId },
-    { $set: { content: contentCheck(content) } }, { new: true, runValidators: true });
+    { $set: { content: contentCheck(content) } }, { returnDocument: "after", runValidators: true });
   if (!message) throw new AppError("Message not found", 404);
   await conversationService.ensureParticipant(message.conversationId.toString(), actorId);
   return message;
@@ -64,7 +65,9 @@ const markMessageAsReadService = async (id: string, actorId: string) => {
   const message = await Message.findOne({ _id: id, receiverId: actorId });
   if (!message) throw new AppError("Message not found", 404);
   await conversationService.ensureParticipant(message.conversationId.toString(), actorId);
-  if (!message.isRead) await Message.updateOne({ _id: id, receiverId: actorId }, { $set: { isRead: true } });
+  // Reading a message means having seen everything before it.
+  if (!message.isRead) await Message.updateMany({ conversationId: message.conversationId, receiverId: actorId, isRead: false,
+    createdAt: { $lte: message.createdAt } }, { $set: { isRead: true } });
   return { ...message.toObject(), isRead: true };
 };
 export default { createMessageService, editMessageService, deleteMessageService,

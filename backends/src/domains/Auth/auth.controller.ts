@@ -1,4 +1,6 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import type { AppRequest as Request } from "../../types/protected-request";
+import jwt from "jsonwebtoken";
 import authService from "./auth.service";
 import { asyncHandler } from "../../lib/errorsHandle";
 import { AppError } from "../../lib/errors";
@@ -14,12 +16,17 @@ const cookieOptions = { httpOnly: true, secure: crossSite || process.env.NODE_EN
 const setRefreshCookie = (res: Response, token: string) => res.cookie(COOKIE_NAME, token, {
   ...cookieOptions, maxAge: 30 * 24 * 60 * 60 * 1000 });
 export const clearRefreshCookie = (res: Response) => res.clearCookie(COOKIE_NAME, cookieOptions);
-const currentRefreshCookie = (req: Request): string | undefined => {
+const currentRefreshCookie = (req: Pick<Request, "headers">): string | undefined => {
   const value = req.headers.cookie?.split(";").map((part) => part.trim())
     .find((part) => part.startsWith(`${COOKIE_NAME}=`));
   if (!value) return undefined;
   try { return decodeURIComponent(value.slice(COOKIE_NAME.length + 1)); }
   catch { return undefined; }
+};
+/** Unverified: used only to give each browser its own refresh quota, never for access. */
+export const refreshSessionId = (req: Pick<Request, "headers">): string => {
+  const claims = jwt.decode(currentRefreshCookie(req) || "");
+  return claims && typeof claims === "object" && typeof claims.sid === "string" ? claims.sid : "";
 };
 const ok = (res: Response, message: string, data: object = {}, code = 200) =>
   res.status(code).json(response({ message, status: "OK", statusCode: code, data }));
@@ -61,8 +68,8 @@ const resendVerification = asyncHandler(async (req: Request, res: Response) => {
   await authService.resendVerificationEmail(req.body.email);
   ok(res, "If verification is pending, a new link will be sent shortly.");
 });
-const deleteUser = asyncHandler(async (req: Request, res: Response) => {
-  await authService.deleteUser(req.params.userId);
+const deleteUser = asyncHandler(async (req: ProtectedRequest, res: Response) => {
+  await authService.deleteUser(req.params.userId, req.user!._id, res.locals.requestId);
   ok(res, "User disabled");
 });
 const logout = asyncHandler(async (req: ProtectedRequest, res: Response) => {

@@ -1,4 +1,5 @@
-import { Request, Response } from "express";
+import { Response } from "express";
+import type { AppRequest as Request } from "../../types/protected-request";
 import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { asyncHandler } from "../../lib/errorsHandle";
@@ -50,7 +51,7 @@ export const createBoostSession = async (applicationId: string, userId: string) 
   const leased = await Application.findOneAndUpdate({ _id: application._id, applicant: userId,
     boostPaymentStatus: { $nin: ["paid", "refunded"] },
     $or: [{ boostCheckoutLockUntil: { $exists: false } }, { boostCheckoutLockUntil: { $lte: now } }] },
-  { $set: { boostCheckoutLockUntil: new Date(Date.now() + 120_000), boostCheckoutAttemptId: attemptId, boostPriceCents: chargeCents } }, { new: true });
+  { $set: { boostCheckoutLockUntil: new Date(Date.now() + 120_000), boostCheckoutAttemptId: attemptId, boostPriceCents: chargeCents } }, { returnDocument: "after" });
   if (!leased) throw new AppError("Checkout is being prepared. Retry in a moment.", 409);
   try {
     const session = await stripe.checkout.sessions.create({

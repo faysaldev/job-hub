@@ -35,8 +35,16 @@ const invoicePaymentIntent = async (invoice: Stripe.Invoice): Promise<string> =>
   return id;
 };
 
+/** Part of an invoice settled without a new charge: account credit or a discount given in Stripe. */
+const creditedCents = (invoice: Stripe.Invoice) => {
+  const balance = Math.max(0, (invoice.ending_balance ?? 0) - (invoice.starting_balance ?? 0));
+  return balance + (invoice.total_discount_amounts || []).reduce((sum, item) => sum + item.amount, 0);
+};
+
 const handlePaidInvoice = async (invoice: Stripe.Invoice) => {
-  if (invoice.status !== "paid" || (invoice as any).paid_out_of_band === true || invoice.amount_paid <= 0) return;
+  if (invoice.status !== "paid" || (invoice as any).paid_out_of_band === true || invoice.amount_paid < 0) return;
+  const credited = creditedCents(invoice);
+  if (invoice.amount_paid === 0 && credited <= 0) return;
   const subscriptionId = invoiceSubId(invoice);
   if (!subscriptionId) return;
   const subscription = await s().subscriptions.retrieve(subscriptionId);
@@ -45,7 +53,8 @@ const handlePaidInvoice = async (invoice: Stripe.Invoice) => {
     !mongoose.isValidObjectId(companyId) || !mongoose.isValidObjectId(planId)) return;
   const plan = await BillingPlan.findById(planId);
   if (!plan || plan.enterprise || plan.priceCents === null || !plan.priceCents) throw new AppError("Unknown subscription plan", 422);
-  const paymentIntentId = await invoicePaymentIntent(invoice);
+  // Nothing was charged when credit covered the whole invoice, so there is no payment to track.
+  const paymentIntentId = invoice.amount_paid > 0 ? await invoicePaymentIntent(invoice) : null;
   // Refunds/disputes can reach us before the invoice webhook. Never re-enable
   // a charged-back subscription just because Stripe delivers events out of order.
   if (paymentIntentId && await PaymentReversal.exists({ stripePaymentIntentId: paymentIntentId })) return;
@@ -53,7 +62,7 @@ const handlePaidInvoice = async (invoice: Stripe.Invoice) => {
   if (!price || subscription.items.data.length !== 1 || subscription.items.data[0].quantity !== 1 ||
     price.unit_amount !== plan.priceCents || price.currency !== "usd" ||
     price.recurring?.interval !== "month" || invoice.currency !== "usd" ||
-    (invoice.billing_reason !== "subscription_update" && invoice.amount_paid < plan.priceCents))
+    (invoice.billing_reason !== "subscription_update" && invoice.amount_paid < plan.priceCents - credited))
     throw new AppError("Stripe subscription does not match the server plan", 422);
   if (!["active", "past_due"].includes(subscription.status)) return;
   const planInvoiceLines = invoice.lines?.has_more ? (await s().invoices.listLineItems(invoice.id, { limit: 100 })).data : (invoice.lines?.data || []);
@@ -85,29 +94,35 @@ const handlePaidInvoice = async (invoice: Stripe.Invoice) => {
     plan.priceCents > (account.snapshot?.priceCents || 0);
   if (account?.lastPaidInvoicePaidAt && paidAt <= account.lastPaidInvoicePaidAt &&
       account.lastPaidInvoiceId !== invoice.id && !sameSecondUpgrade) return;
-  // All side effects share an idempotent invoice ID; an event retry cannot award two grants.
-  const accountChange = await BillingAccount.updateOne({ companyId: id(companyId),
-    $or: [{ paidThrough: { $lt: end } }, { paidThrough: { $exists: false } },
-      { paidThrough: { $lte: end }, lastPaidInvoicePaidAt: { $exists: false } },
-      { paidThrough: { $lte: end }, lastPaidInvoicePaidAt: { $lt: paidAt } },
-      { paidThrough: { $lte: end }, lastPaidInvoicePaidAt: paidAt,
-        "snapshot.priceCents": { $lt: plan.priceCents } }] },
-    { $set: { companyId: id(companyId), stripeCustomerId: customerId, stripeSubscriptionId: subscriptionId,
-      stripeStatus: subscription.status, cancelAtPeriodEnd: subscription.cancel_at_period_end,
-      snapshot: snapshot(plan), paidThrough: end, lastPaidInvoiceId: invoice.id, lastPaidInvoicePaidAt: paidAt },
-      $unset: { checkoutPendingUntil: "", pendingCheckoutSessionId: "", pendingCheckoutPlanId: "" } }, { upsert: !account });
-  if (!accountChange.matchedCount && !accountChange.upsertedCount) return;
-  await BillingInvoice.updateOne({ stripeInvoiceId: invoice.id }, { $setOnInsert: {
-    companyId: id(companyId), stripeInvoiceId: invoice.id, stripeSubscriptionId: subscriptionId,
-    amountPaidCents: invoice.amount_paid || 0, currency: invoice.currency,
-    stripePaymentIntentId: paymentIntentId || undefined,
-    invoiceUrl: invoice.hosted_invoice_url || undefined, paidAt, periodEnd: end,
-    planKey: plan.key, planVersion: plan.version,
-  } }, { upsert: true });
-  if (plan.limits.monthlyCredits > 0) await CreditGrant.updateOne({ stripeInvoiceId: invoice.id }, { $setOnInsert: {
-    companyId: id(companyId), stripeInvoiceId: invoice.id, total: plan.limits.monthlyCredits,
-    remaining: plan.limits.monthlyCredits, expiresAt: end,
-  } }, { upsert: true });
+  // The paid period, invoice record and credits commit together, so a crash can never
+  // leave a customer active without the credits they paid for. All writes are keyed by
+  // invoice ID; matching lastPaidInvoiceId lets a retry repair an older partial write.
+  await mongoose.connection.transaction(async session => {
+    const accountChange = await BillingAccount.updateOne({ companyId: id(companyId),
+      $or: [{ paidThrough: { $lt: end } }, { paidThrough: { $exists: false } },
+        { paidThrough: { $lte: end }, lastPaidInvoiceId: invoice.id },
+        { paidThrough: { $lte: end }, lastPaidInvoicePaidAt: { $exists: false } },
+        { paidThrough: { $lte: end }, lastPaidInvoicePaidAt: { $lt: paidAt } },
+        { paidThrough: { $lte: end }, lastPaidInvoicePaidAt: paidAt,
+          "snapshot.priceCents": { $lt: plan.priceCents } }] },
+      { $set: { companyId: id(companyId), stripeCustomerId: customerId, stripeSubscriptionId: subscriptionId,
+        stripeStatus: subscription.status, cancelAtPeriodEnd: subscription.cancel_at_period_end,
+        snapshot: snapshot(plan), paidThrough: end, lastPaidInvoiceId: invoice.id, lastPaidInvoicePaidAt: paidAt },
+        $unset: { checkoutPendingUntil: "", pendingCheckoutSessionId: "", pendingCheckoutPlanId: "", paymentReversed: "", scheduledPlan: "" } },
+      { upsert: !account, session });
+    if (!accountChange.matchedCount && !accountChange.upsertedCount) return;
+    await BillingInvoice.updateOne({ stripeInvoiceId: invoice.id }, { $setOnInsert: {
+      companyId: id(companyId), stripeInvoiceId: invoice.id, stripeSubscriptionId: subscriptionId,
+      amountPaidCents: invoice.amount_paid || 0, currency: invoice.currency,
+      stripePaymentIntentId: paymentIntentId || undefined,
+      invoiceUrl: invoice.hosted_invoice_url || undefined, paidAt, periodEnd: end,
+      planKey: plan.key, planVersion: plan.version,
+    } }, { upsert: true, session });
+    if (plan.limits.monthlyCredits > 0) await CreditGrant.updateOne({ stripeInvoiceId: invoice.id }, { $setOnInsert: {
+      companyId: id(companyId), stripeInvoiceId: invoice.id, total: plan.limits.monthlyCredits,
+      remaining: plan.limits.monthlyCredits, expiresAt: end,
+    } }, { upsert: true, session });
+  });
 };
 
 const handleCheckout = async (session: Stripe.Checkout.Session) => {
@@ -155,7 +170,9 @@ const handleSubscription = async (source: Stripe.Subscription) => {
   const customer = stripeId(latest.customer);
   if (account.stripeCustomerId !== customer) throw new AppError("Subscription customer mismatch", 422);
   await BillingAccount.updateOne({ _id: account._id, stripeSubscriptionId: source.id },
-    { $set: { stripeStatus: latest.status, cancelAtPeriodEnd: latest.cancel_at_period_end } });
+    { $set: { stripeStatus: latest.status, cancelAtPeriodEnd: latest.cancel_at_period_end },
+      // Undone in the Stripe portal.
+      ...(account.scheduledPlan?.key === "free" && !latest.cancel_at_period_end ? { $unset: { scheduledPlan: "" } } : {}) });
 };
 
 const handleFailure = async (invoice: Stripe.Invoice) => {
@@ -166,15 +183,63 @@ const handleFailure = async (invoice: Stripe.Invoice) => {
   // Access remains bounded by paidThrough; a failed invoice never grants a fresh period.
 };
 
+const Jobs = async () => (await import("../Jobs/job.model")).default;
+/** A job stays featured until its latest active promotion ends. */
+const refreshSponsorship = async (jobId: mongoose.Types.ObjectId) => {
+  const latest = await JobPromotion.findOne({ jobId, status: "active", endsAt: { $gt: new Date() } }).sort({ endsAt: -1 }).lean();
+  await (await Jobs()).updateOne({ _id: jobId }, latest?.endsAt ? { $set: { sponsoredUntil: latest.endsAt } } : { $unset: { sponsoredUntil: "" } });
+  try { const redis = (await import("../../config/redis")).default; await redis.incr("jobhub:search:version"); }
+  catch { /* cache TTL bounds stale results */ }
+};
+
+/** A dispute decided for us, or closed without taking the money, gives the customer back what they paid for. */
+const restorePayment = async (paymentIntentId: string) => {
+  if (!(await PaymentReversal.exists({ stripePaymentIntentId: paymentIntentId, reason: "dispute" }))) return;
+  const now = new Date();
+  const invoice = await BillingInvoice.findOne({ stripePaymentIntentId: paymentIntentId });
+  if (invoice) {
+    const grant = await CreditGrant.findOne({ stripeInvoiceId: invoice.stripeInvoiceId });
+    if (grant?.beforeReversal?.expiresAt) {
+      const { remaining, expiresAt } = grant.beforeReversal;
+      await CreditGrant.updateOne({ _id: grant._id, "beforeReversal.expiresAt": { $exists: true } },
+        { $set: { remaining, expiresAt }, $unset: { beforeReversal: "" } });
+    }
+    const promotions = grant ? await JobPromotion.find({ creditGrantId: grant._id, status: "reversed", endsAt: { $gt: now } }) : [];
+    for (const promo of promotions) {
+      await JobPromotion.updateOne({ _id: promo._id, status: "reversed" }, { $set: { status: "active" } });
+      await refreshSponsorship(promo.jobId);
+    }
+    const subscription = await s().subscriptions.retrieve(invoice.stripeSubscriptionId);
+    await BillingAccount.updateOne({ companyId: invoice.companyId, lastPaidInvoiceId: invoice.stripeInvoiceId },
+      { $set: { paidThrough: invoice.periodEnd, stripeStatus: subscription.status }, $unset: { paymentReversed: "" } });
+    await BillingInvoice.updateOne({ _id: invoice._id }, { $unset: { reversedAt: "" } });
+  }
+  const sessions = await s().checkout.sessions.list({ payment_intent: paymentIntentId, limit: 5 });
+  for (const checkout of sessions.data) {
+    if (checkout.metadata?.type === "application_boost" && mongoose.isValidObjectId(checkout.metadata.application_id))
+      await Application.updateOne({ _id: id(checkout.metadata.application_id), stripeCheckoutSessionId: checkout.id,
+        boostPaymentStatus: "refunded" }, { $set: { boostPaymentStatus: "paid", boostPriority: 1, paid_amount: (checkout.amount_total || 0) / 100 } });
+    if (checkout.metadata?.type === "job_promotion") {
+      const restored = await JobPromotion.findOneAndUpdate({ stripeCheckoutSessionId: checkout.id, status: "reversed" },
+        { $set: { status: "active" } }, { returnDocument: "after" });
+      if (restored) await refreshSponsorship(restored.jobId);
+    }
+  }
+  // Last, so a failure above is retried in full.
+  await PaymentReversal.deleteOne({ stripePaymentIntentId: paymentIntentId, reason: "dispute" });
+};
+
 /** Reverse benefits for a full refund or disputed charge; the event is signature-verified upstream. */
-const reversePayment = async (paymentIntentId: string) => {
+const reversePayment = async (paymentIntentId: string, reason: "refund" | "dispute") => {
   await PaymentReversal.updateOne({ stripePaymentIntentId: paymentIntentId },
-    { $setOnInsert: { stripePaymentIntentId: paymentIntentId, observedAt: new Date() } }, { upsert: true });
+    { $setOnInsert: { stripePaymentIntentId: paymentIntentId, observedAt: new Date(), ...(reason === "dispute" ? { reason } : {}) },
+      // A refund after a dispute makes the reversal final.
+      ...(reason === "refund" ? { $set: { reason } } : {}) }, { upsert: true });
   const invoice = await BillingInvoice.findOne({ stripePaymentIntentId: paymentIntentId });
   if (invoice && !invoice.get("reversedAt")) {
     await BillingInvoice.updateOne({ _id: invoice._id, reversedAt: { $exists: false } }, { $set: { reversedAt: new Date() } });
     const grant = await CreditGrant.findOneAndUpdate({ stripeInvoiceId: invoice.get("stripeInvoiceId") },
-      { $set: { remaining: 0, expiresAt: new Date() } }, { new: true });
+      [{ $set: { beforeReversal: { remaining: "$remaining", expiresAt: "$expiresAt" }, remaining: 0, expiresAt: "$$NOW" } }], { returnDocument: "after", updatePipeline: true });
     if (grant) {
       const activeCreditPromos = await JobPromotion.find({ creditGrantId: grant._id, status: "active" });
       for (const promo of activeCreditPromos) {
@@ -196,7 +261,7 @@ const reversePayment = async (paymentIntentId: string) => {
     // A reversal of a previous period must not disable a newer successfully paid period.
     await BillingAccount.updateOne({ companyId: invoice.get("companyId"),
       lastPaidInvoiceId: invoice.get("stripeInvoiceId") },
-      { $set: { stripeStatus: "unpaid", paidThrough: new Date() } });
+      { $set: { stripeStatus: "unpaid", paidThrough: new Date(), paymentReversed: true } });
   }
   const sessions = await s().checkout.sessions.list({ payment_intent: paymentIntentId, limit: 5 });
   for (const checkout of sessions.data) {
@@ -211,7 +276,7 @@ const reversePayment = async (paymentIntentId: string) => {
     }
     if (checkout.metadata?.type !== "job_promotion") continue;
     const affected = await JobPromotion.findOneAndUpdate({ stripeCheckoutSessionId: checkout.id,
-      status: "active" }, { $set: { status: "reversed" } }, { new: true });
+      status: "active" }, { $set: { status: "reversed" } }, { returnDocument: "after" });
     if (!affected) continue;
     const stillActive = await JobPromotion.find({ jobId: affected.jobId, status: "active",
       endsAt: { $gt: new Date() } }).sort({ endsAt: -1 }).limit(1).lean();
@@ -236,7 +301,7 @@ export const processStripeEvent = async (event: Stripe.Event) => {
       throw new AppError("Stripe event is already being processed; retry delivery", 503);
     const claimed = await EventRecord.findOneAndUpdate({ _id: event.id, $or: [
       { status: "failed" }, { lockedUntil: { $lte: now } }] },
-      { $set: { status: "processing", lockedUntil: leaseUntil, lastError: "" }, $inc: { attempts: 1 } }, { new: true });
+      { $set: { status: "processing", lockedUntil: leaseUntil, lastError: "" }, $inc: { attempts: 1 } }, { returnDocument: "after" });
     if (!claimed) throw new AppError("Stripe event locked, retry delivery", 503);
   }
   try {
@@ -248,6 +313,8 @@ export const processStripeEvent = async (event: Stripe.Event) => {
         mongoose.isValidObjectId(checkout.metadata.application_id))
         await Application.updateOne({ _id: id(checkout.metadata.application_id), stripeCheckoutSessionId: checkout.id,
           boostPaymentStatus: "pending" }, { $set: { boostPaymentStatus: "none" } });
+      if (checkout.metadata?.type === "job_promotion")
+        await JobPromotion.updateOne({ stripeCheckoutSessionId: checkout.id, status: "pending" }, { $set: { status: "failed" } });
     }
     else if (["invoice.paid", "invoice.payment_succeeded"].includes(event.type))
       await handlePaidInvoice(event.data.object as Stripe.Invoice);
@@ -255,12 +322,14 @@ export const processStripeEvent = async (event: Stripe.Event) => {
       const charge = event.data.object as Stripe.Charge;
       if (charge.refunded && charge.amount_refunded >= charge.amount) {
         const pi = stripeId(charge.payment_intent);
-        if (pi) await reversePayment(pi);
+        if (pi) await reversePayment(pi, "refund");
       }
-    } else if (event.type === "charge.dispute.created") {
+    } else if (["charge.dispute.created", "charge.dispute.funds_withdrawn", "charge.dispute.closed"].includes(event.type)) {
       const dispute = event.data.object as Stripe.Dispute;
       const pi = stripeId(dispute.payment_intent);
-      if (pi) await reversePayment(pi);
+      if (pi && ["won", "warning_closed"].includes(dispute.status)) await restorePayment(pi);
+      // "warning_" statuses are bank enquiries; no money has been taken.
+      else if (pi && !dispute.status.startsWith("warning_")) await reversePayment(pi, "dispute");
     }
     else if (event.type === "invoice.payment_failed")
       await handleFailure(event.data.object as Stripe.Invoice);

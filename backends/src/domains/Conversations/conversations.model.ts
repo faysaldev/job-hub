@@ -5,7 +5,7 @@ export interface IConversation extends Document {
   participants: [Types.ObjectId, Types.ObjectId]; // Exactly 2 participants for one-to-one chat
   lastMessage?: Types.ObjectId;
   hiddenFor?: Types.ObjectId[];
-  status?: "applied" | "under_review" | "interview" | "rejected" | "hired";
+  status?: "applied" | "under_review" | "shortlisted" | "interview" | "offer" | "rejected" | "hired";
   role?: string;
   job_id?: Types.ObjectId;
   createdAt: Date;
@@ -32,7 +32,7 @@ const conversationSchema = new Schema<IConversation>(
     },
     status: {
       type: String,
-      enum: ["applied", "under_review", "interview", "rejected", "hired"],
+      enum: ["applied", "under_review", "shortlisted", "interview", "offer", "rejected", "hired"],
     },
     role: {
       type: String,

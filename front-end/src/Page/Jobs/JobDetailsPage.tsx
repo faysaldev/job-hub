@@ -62,9 +62,11 @@ interface PopulatedJob {
   salaryMin?: number;
   salaryMax?: number;
   salaryPeriod?: string;
+  salaryCurrency?: string;
   salary?: string;
   posted?: string;
   createdAt?: string;
+  publishedAt?: string;
   description: string;
   skills: string[];
   responsibilities?: string[];
@@ -92,7 +94,7 @@ function RelatedJobsCard({ job }: { job: PopulatedJob }) {
           <li key={candidate._id || candidate.id}>
             <Link href={`/job/${candidate._id || candidate.id}`} className="block rounded-xl border border-[#163B5C]/10 p-3 transition-colors hover:bg-[#F6F8FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163B5C]">
               <span className="block text-sm font-bold text-[#163B5C]">{candidate.title}</span>
-              <span className="mt-1 block text-xs text-[#516C83]">{candidate.location || candidate.locationType || 'Location not specified'} · {formatJobSalary(candidate.salaryMin, candidate.salaryMax, candidate.salaryPeriod, true)}</span>
+              <span className="mt-1 block text-xs text-[#516C83]">{candidate.location || candidate.locationType || 'Location not specified'} · {formatJobSalary(candidate.salaryMin, candidate.salaryMax, candidate.salaryPeriod, true, candidate.salaryCurrency)}</span>
             </Link>
           </li>
         ))}
@@ -180,9 +182,10 @@ const JobDetailsPage = () => {
     (typeof job.company === "string" ? job.company : "Unknown Company");
   const companyLogo = companyObj?.companyLogo;
   const companyId = companyObj?._id;
-  const salaryRange = formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod);
-  const postedDate = job.createdAt
-    ? new Date(job.createdAt).toLocaleDateString("en-US", {
+  const salaryRange = formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, false, job.salaryCurrency);
+  const postedAt = job.publishedAt || job.createdAt;
+  const postedDate = postedAt
+    ? new Date(postedAt).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",

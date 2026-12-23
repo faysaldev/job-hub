@@ -195,7 +195,7 @@ const JobManagement = ({ userId }: { userId: string }) => {
                       <div className="flex items-center gap-2 rounded-2xl bg-[#F6F8FB] px-3 py-2">
                         <DollarSign className="h-4 w-4 text-[#163B5C]" />
                         <span>
-                          {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod)}
+                          {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, false, job.salaryCurrency)}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 rounded-2xl bg-[#F6F8FB] px-3 py-2">

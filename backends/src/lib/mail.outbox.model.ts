@@ -1,6 +1,6 @@
 import mongoose, { Schema, Types } from "mongoose";
 
-export type EmailPurpose = "verification" | "password-reset" | "team-invite";
+export type EmailPurpose = "verification" | "password-reset" | "team-invite" | "activity" | "job-alert";
 export interface IMailOutbox {
   userId: Types.ObjectId;
   companyId?: Types.ObjectId;
@@ -20,7 +20,7 @@ export interface IMailOutbox {
 const schema = new Schema<IMailOutbox>({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
   companyId: { type: Schema.Types.ObjectId, ref: "Company" },
-  purpose: { type: String, enum: ["verification", "password-reset", "team-invite"], required: true },
+  purpose: { type: String, enum: ["verification", "password-reset", "team-invite", "activity", "job-alert"], required: true },
   to: { type: String, required: true },
   subject: { type: String, required: true },
   encryptedBody: { type: String, required: true, select: false },

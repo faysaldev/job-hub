@@ -32,7 +32,13 @@ export interface IJob extends Document {
   isActive: boolean;
   isDeleted: boolean;
   moderation?: { status: "clear" | "blocked"; reason?: string; reviewedAt?: Date; reviewedBy?: Types.ObjectId };
+  /** Mirrors the owner's suspended/deleted state; maintained by setOwnerUnavailable. */
+  ownerUnavailable?: boolean;
   sponsoredUntil?: Date;
+  /** ISO 4217 code of salaryMin/salaryMax. */
+  salaryCurrency: string;
+  /** Opens of the public listing; shown only to the hiring team. */
+  viewCount?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -94,6 +100,8 @@ const jobSchema = new Schema<IJob>(
       required: false,
       default: "yearly",
     },
+    salaryCurrency: { type: String, uppercase: true, trim: true, minlength: 3, maxlength: 3, default: "USD" },
+    viewCount: { type: Number, default: 0, min: 0 },
     experienceLevel: {
       type: String,
       enum: ["entry", "junior", "mid", "senior", "lead"],
@@ -133,6 +141,7 @@ const jobSchema = new Schema<IJob>(
     isDeleted: { type: Boolean, default: false },
     moderation: { status: { type: String, enum: ["clear", "blocked"], default: "clear" },
       reason: { type: String, maxlength: 1000 }, reviewedAt: Date, reviewedBy: { type: Schema.Types.ObjectId, ref: "User" } },
+    ownerUnavailable: { type: Boolean },
     sponsoredUntil: { type: Date },
   },
   {
@@ -162,6 +171,7 @@ jobSchema.index({ author: 1, isDeleted: 1, status: 1, applicationDeadline: 1 });
 jobSchema.index({ author: 1, isActive: 1, isDeleted: 1, applicationDeadline: 1 });
 jobSchema.index({ category: 1, type: 1, locationType: 1 });
 jobSchema.index({ sponsoredUntil: -1, createdAt: -1 });
+jobSchema.index({ publishedAt: -1 });
 jobSchema.index({ "moderation.status": 1, createdAt: -1 });
 jobSchema.virtual("isSponsored").get(function () { return !!this.sponsoredUntil && this.sponsoredUntil.getTime() > Date.now(); });
 

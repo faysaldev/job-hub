@@ -86,7 +86,7 @@ export default function JobsWorkspace() {
       {!isLoading && !isError && <div className={`overflow-x-auto ${isFetching ? "opacity-70" : ""}`}>
         <table className="w-full min-w-[740px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>
-            <th className="px-5 py-3">Job</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Publication</th><th className="px-5 py-3">Deadline</th><th className="px-5 py-3 text-right">Actions</th>
+            <th className="px-5 py-3">Job</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Publication</th><th className="px-5 py-3">Deadline</th><th className="px-5 py-3">Views</th><th className="px-5 py-3 text-right">Actions</th>
           </tr></thead>
           <tbody>{jobs.map(job => <tr key={job._id} className="border-t border-slate-100">
             <td className="px-5 py-4"><p className="font-semibold text-[#163B5C]">{job.title}</p>
@@ -97,6 +97,7 @@ export default function JobsWorkspace() {
             <td className="px-5 py-4"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs capitalize text-blue-800">{job.expired ? "Expired" : job.status || (job.isActive ? "published" : "closed")}</span></td>
             <td className="px-5 py-4 text-slate-600">{job.publishAt ? new Date(job.publishAt).toLocaleString() : "—"}</td>
             <td className="px-5 py-4 text-slate-600">{job.applicationDeadline ? new Date(job.applicationDeadline).toLocaleDateString() : "—"}</td>
+            <td className="px-5 py-4 text-slate-600">{(job.viewCount ?? 0).toLocaleString()}</td>
             <td className="px-5 py-4 text-right"><div className="flex flex-wrap justify-end gap-2">
               <Link className={secondary} href={`/recruiter/jobs/${job._id}/edit`}>{job.hasDraftChanges ? "Review draft" : "Edit"}</Link>
               {job.status === "published" && !job.expired && <SponsorJobButton jobId={job._id} active={!job.sponsoredUntil || new Date(job.sponsoredUntil).getTime() < Date.now()}/>}

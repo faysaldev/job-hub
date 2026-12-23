@@ -4,8 +4,9 @@ import { enqueueAuthEmail } from "../../lib/mail.outbox";
 import { AppError } from "../../lib/errors";
 import User, { IAMUser } from "../User/user.model";
 import { issueSession, revokeAllSessions } from "./auth.token.services";
-import Job from "../Jobs/job.model";
-import jobService from "../Jobs/job.services";
+import { assertId } from "../../lib/query";
+import { closeAccount } from "../User/account.services";
+import { recordAudit } from "../Operations/operations.services";
 
 const CODE_TTL_MS = 10 * 60_000;
 const RESEND_COOLDOWN_MS = 60_000;
@@ -79,7 +80,7 @@ const verifyEmail = async (emailInput: string, code: number) => {
     verificationCodeHash: user.verificationCodeHash, verificationExpiresAt: { $gt: new Date() },
     verificationAttempts: { $lt: MAX_CODE_ATTEMPTS } },
   { $set: { isEmailVerified: true, verificationAttempts: 0, oneTimeCode: null },
-    $unset: { verificationCodeHash: "", verificationExpiresAt: "", verificationRequestedAt: "" } }, { new: true });
+    $unset: { verificationCodeHash: "", verificationExpiresAt: "", verificationRequestedAt: "" } }, { returnDocument: "after" });
   if (!verified) throw new AppError("Verification link has already been used or expired", 400);
   return { user: account(verified), ...(await issueSession(verified)) };
 };
@@ -102,7 +103,7 @@ const forgotPassword = async (emailInput: string) => {
     suspendedAt: { $exists: false },
     $or: [{ resetRequestedAt: { $exists: false } }, { resetRequestedAt: { $lte: oldestAllowed } }] },
   { $set: { resetCodeHash: codeHash("reset", email, code), resetExpiresAt: expiry,
-    resetRequestedAt: new Date(), resetAttempts: 0 } }, { new: true });
+    resetRequestedAt: new Date(), resetAttempts: 0 } }, { returnDocument: "after" });
   if (user) {
     try { await scheduleCode(user, "password-reset", code, expiry); }
     catch {
@@ -142,7 +143,7 @@ const resendVerificationEmail = async (emailInput: string) => {
     suspendedAt: { $exists: false },
     $or: [{ verificationRequestedAt: { $exists: false } }, { verificationRequestedAt: { $lte: oldestAllowed } }] },
   { $set: { verificationCodeHash: codeHash("verification", email, code), verificationExpiresAt: expiry,
-    verificationRequestedAt: new Date(), verificationAttempts: 0 } }, { new: true });
+    verificationRequestedAt: new Date(), verificationAttempts: 0 } }, { returnDocument: "after" });
   if (user) {
     try { await scheduleCode(user, "verification", code, expiry); }
     catch {
@@ -153,12 +154,14 @@ const resendVerificationEmail = async (emailInput: string) => {
   return {};
 };
 
-const deleteUser = async (userId: string) => {
-  const user = await User.findByIdAndUpdate(userId, { $set: { isDeleted: true } }, { new: true });
-  if (!user) throw new AppError("User not found", 404);
-  await revokeAllSessions(userId);
-  await Job.updateMany({ author: userId }, { $set: { isActive: false } });
-  await jobService.clearJobCache();
+/** Admins can close seeker and recruiter accounts, never their own or another admin's. */
+const deleteUser = async (userId: string, actorId: string, requestId?: string) => {
+  if (assertId(userId, "user ID") === actorId) throw new AppError("Use your account settings to delete your own account", 403);
+  if (!(await User.exists({ _id: userId, role: { $ne: "admin" }, isDeleted: { $ne: true } })))
+    throw new AppError("User not found or protected", 404);
+  await closeAccount(userId);
+  await recordAudit({ actorId, action: "user.delete", targetKind: "user", targetId: userId,
+    before: "active", after: "deleted", requestId });
   return {};
 };
 export default { register, verifyEmail, loginUser, forgotPassword, resetPassword, resendVerificationEmail, deleteUser };

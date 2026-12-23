@@ -1,10 +1,9 @@
 import Company, { ICompany } from "./company.model";
 import { publicJobFilter } from "../Jobs/job.lifecycle";
-import { Types } from "mongoose";
 import { assertId, escapeRegex, paging } from "../../lib/query";
 import { assertOwnedPublicImage } from "../Asset/asset.services";
 import jobService from "../Jobs/job.services";
-import { companyForActor } from "./company.access";
+import { activeOwnerFilter, companyForActor } from "./company.access";
 import { AppError } from "../../lib/errors";
 import CompanyMember from "./company.member.model";
 
@@ -30,7 +29,7 @@ export const getCompanyService = async (
   assertId(id);
   const company = await Company.findById(id)
     .populate({ path: "userId", select: "name image",
-      match: { isDeleted: { $ne: true }, isEmailVerified: true, role: "recruiter" } })
+      match: activeOwnerFilter })
     .populate({
       path: "jobs",
       match: publicJobFilter(),
@@ -72,7 +71,7 @@ export const getAllCompaniesService = async (query: any = {}): Promise<any> => {
   const result = await Company.aggregate([
     { $match: filters },
     { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "activeUser", pipeline: [
-      { $match: { isDeleted: { $ne: true }, isEmailVerified: true, role: "recruiter" } },
+      { $match: activeOwnerFilter },
       { $project: { name: 1, image: 1, role: 1 } },
     ] } },
     { $unwind: "$activeUser" },
@@ -98,7 +97,7 @@ export const updateCompanyService = async (
   return await Company.findByIdAndUpdate(
     id,
     { $set: companyData },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ).populate("userId", "name email image role phoneNumber");
 };
 
@@ -110,10 +109,16 @@ export const updateCompanyByUserIdService = async (
   if (companyData.companyLogo) await assertOwnedPublicImage(companyData.companyLogo, userId, "company-logo");
   if (companyData.careersSlug && companyData.careersSlug !== company.careersSlug &&
       await Company.exists({ careersSlug: companyData.careersSlug })) throw new AppError("Career-page address already taken", 409);
+  // Verification vouches for a specific name and website; changing either needs a new review.
+  const identityChanged = (["companyName", "website"] as const).some(key =>
+    companyData[key] !== undefined && companyData[key] !== (company[key] || ""));
+  const resetVerification = identityChanged && company.verification?.status === "verified";
   const result = await Company.findOneAndUpdate(
     { _id: company._id },
-    { $set: companyData },
-    { new: true, runValidators: true },
+    { $set: { ...companyData, ...(resetVerification ? { "verification.status": "unverified" } : {}) },
+      ...(resetVerification ? { $unset: { "verification.requestedAt": "", "verification.reviewedAt": "",
+        "verification.reviewedBy": "", "verification.reason": "" } } : {}) },
+    { returnDocument: "after", runValidators: true },
   ).populate("userId", "name email image role phoneNumber");
   if (result) await jobService.clearJobCache();
   return result;

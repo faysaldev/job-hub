@@ -47,6 +47,7 @@ const messageSchema = new Schema<IMessage>(
 
 // Add indexes for better query performance
 messageSchema.index({ conversationId: 1, createdAt: -1 });
+messageSchema.index({ receiverId: 1, isRead: 1, conversationId: 1 }); // Unread counts
 messageSchema.index({ "attachments.assetId": 1 }); // For fetching messages in a conversation
 const Message = mongoose.model<IMessage>("Message", messageSchema);
 

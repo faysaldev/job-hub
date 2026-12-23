@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Types } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
 // Create the Mongoose schema for the saved job model
 const savedJobSchema = new Schema(

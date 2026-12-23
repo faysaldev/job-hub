@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { Request, Response, NextFunction } from "express";
 import redis from "../config/redis";
 import { AppError } from "../lib/errors";
+import { ProtectedRequest } from "../types/protected-request";
 
 const fallback = new Map<string, { count: number; expiry: number }>();
 // One Redis roundtrip enforces the email+IP, IP-only and email-across-IPs limits.
@@ -28,10 +29,13 @@ const hashed = (part: string) => createHash("sha256").update(part).digest("hex")
  * Distributed attempts against the same account cannot bypass the email ceiling
  * just by rotating IP addresses. Keep quotas per operation (login vs recovery).
  */
-export const rateLimit = (max: number, windowSeconds: number, category: string) =>
+/** `identify` names the account when the body has no email; signed-in requests use the user ID.
+ * People behind one office or mobile IP then get separate quotas, with a wider shared cap. */
+export const rateLimit = (max: number, windowSeconds: number, category: string, identify?: (req: Request) => string) =>
   async (req: Request, res: Response, next: NextFunction) => {
     const ip = req.ip || req.socket.remoteAddress || "unknown";
-    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase().slice(0, 180) : "";
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase().slice(0, 180) :
+      (identify?.(req) || (req as ProtectedRequest).user?._id || "").slice(0, 180);
     const prefix = `rate:${category}:`;
     const keys = [prefix + hashed(`ip-and-email:${ip}:${email}`), prefix + hashed(`ip:${ip}`)];
     const limits = [max, max * 6];
