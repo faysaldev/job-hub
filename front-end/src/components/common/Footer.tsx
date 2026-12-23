@@ -6,6 +6,8 @@ const footerSections = [
     links: [
       { label: "Finds Jobs", href: "/job" },
       { label: "Company Reviews", href: "/companies" },
+      { label: "Salaries", href: "/salaries" },
+      { label: "Hiring Events", href: "/events" },
       { label: "Find Resumes", href: "/candidates" },
     ],
   },

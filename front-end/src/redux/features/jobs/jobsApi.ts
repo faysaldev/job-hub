@@ -12,6 +12,7 @@ export interface WorkspaceJob {
   _id: string; title: string; status?: string; isActive: boolean; publishAt?: string;
   applicationDeadline?: string; location?: string; sponsoredUntil?: string; bannerUrl?: string;
   createdAt: string; hasDraftChanges?: boolean; expired?: boolean;
+  salaryMin?: number; salaryMax?: number; salaryCurrency?: string; salaryPeriod?: Job["salaryPeriod"];
 }
 export interface WorkspaceJobsData {
   jobs: WorkspaceJob[];
@@ -38,7 +39,7 @@ const jobsApi = baseApi.injectEndpoints({
     getJobsByAuthor: builder.query<ApiResponse<Job[]>, string>({
       query: authorId => `/job/author/${authorId}`, providesTags: [{ type: "jobs", id: "AUTHOR_LIST" }],
     }),
-    getWorkspaceJobs: builder.query<ApiResponse<WorkspaceJobsData>, { status?: string; page?: number } | void>({
+    getWorkspaceJobs: builder.query<ApiResponse<WorkspaceJobsData>, { status?: string; page?: number; limit?: number } | void>({
       query: params => ({ url: "/job/mine", params: params || {} }), providesTags: ["jobs"],
     }),
     createJob: builder.mutation<ApiResponse<Job>, Partial<Job>>({

@@ -1,3 +1,4 @@
+import type { StartupProfile } from "@/src/lib/companyInsights";
 import type { ScreeningQuestion } from "@/src/lib/screening";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // ============================================================================
@@ -109,6 +110,8 @@ export interface CompanyProfile {
   createdAt: string;
   updatedAt: string;
   jobs?: any[];
+  reviewStats?: { average: number | null; reviews: number; interviews: number };
+  startup?: StartupProfile | null;
 }
 
 // ---------- Jobs ----------
@@ -212,6 +215,10 @@ export interface Application {
   rejection_note?: string;
   /** What the employer wrote to the candidate with a rejection. */
   employer_message?: string;
+  /** First time the hiring team opened the application. */
+  viewedAt?: string;
+  /** How soon this company usually answers. Null when there are too few answers to tell. */
+  usualReply?: { medianHours: number; replyPercent: number | null; replies: number } | null;
   updatedAt?: string;
   coverLetter?: string;
   resumeUrl?: string;

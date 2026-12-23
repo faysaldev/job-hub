@@ -9,6 +9,11 @@ import jobRoutes from "../domains/Jobs/job.route";
 import savedJobRoutes from "../domains/SavedJobs/savedjob.route";
 // Application Service domains
 import applicationRoutes from "../domains/Applications/application.route";
+import reviewRoutes from "../domains/Reviews/review.route";
+import eventRoutes from "../domains/Events/event.route";
+import talentRoutes from "../domains/Talent/talent.route";
+import referralRoutes from "../domains/Referrals/referral.route";
+import skillTestRoutes from "../domains/SkillTests/skill-test.route";
 import templateRoutes from "../domains/Templates/template.route";
 import stripeRoutes from "../domains/Stripe/stripe.route";
 import billingRoutes from "../domains/Billing/billing.route";
@@ -38,6 +43,11 @@ router.use("/saved-jobs", savedJobRoutes);
 // Application routes
 router.use("/applications", applicationRoutes);
 router.use("/templates", templateRoutes);
+router.use("/reviews", reviewRoutes);
+router.use("/skill-tests", skillTestRoutes);
+router.use("/referrals", referralRoutes);
+router.use("/talent", talentRoutes);
+router.use("/events", eventRoutes);
 router.use("/stripe", stripeRoutes);
 router.use("/billing", billingRoutes);
 router.use("/interviews", interviewsRoute);

@@ -7,9 +7,23 @@ import { AppError } from "../../lib/errors";
 import BillingAccount from "./billing.account.model";
 import CreditGrant from "./billing.credit.model";
 import BillingPlan from "./billing.plan.model";
-import { PlanLimits } from "./billing.plan.model";
+import { TestAttempt } from "../SkillTests/skill-test.model";
+import { EventBooth } from "../Events/event.model";
+import TalentOffer from "../Talent/talent.model";
+import { EXTRA_LIMITS, PlanLimits } from "./billing.plan.model";
 
-export const FREE_LIMITS: PlanLimits = Object.freeze({ activeJobs: 1, teamSeats: 1, monthlyCredits: 0 });
+const FREE_EXTRAS = { suggestedCandidates: 5, skillTests: 5, talentOffers: 3, eventBooths: 1 };
+const PAID_EXTRAS = { suggestedCandidates: 50, skillTests: 100, talentOffers: 50, eventBooths: 5 };
+const UNLIMITED = 100_000;
+export type FullLimits = Required<PlanLimits>;
+/** A plan sold before a limit existed keeps working: paid plans get a generous amount, the free plan the free one. */
+export const withDefaults = (limits: PlanLimits, paid: boolean): FullLimits => {
+  const set = Object.fromEntries(Object.entries(limits).filter(([, value]) => typeof value === "number")) as unknown as PlanLimits;
+  // A plan with unlimited jobs, such as a custom contract, is not held back by the newer limits either.
+  const extras = set.activeJobs >= UNLIMITED ? Object.fromEntries(EXTRA_LIMITS.map((name) => [name, UNLIMITED])) as typeof PAID_EXTRAS : paid ? PAID_EXTRAS : FREE_EXTRAS;
+  return { ...extras, ...set };
+};
+export const FREE_LIMITS: FullLimits = Object.freeze({ activeJobs: 1, teamSeats: 1, monthlyCredits: 0, ...FREE_EXTRAS });
 export const freeEntitlement = () => ({ key: "free", version: 1, name: "Free", limits: FREE_LIMITS, priceCents: 0, currency: "usd" as const });
 /** Stripe finalizes and collects a renewal about an hour after the old period ends, and its webhook
  * can be late. Keep the plan meanwhile, but only for a subscription Stripe still reports as active,
@@ -23,14 +37,16 @@ export const currentEntitlement = async (companyId: string) => {
   const publishedFree = valid ? null : await BillingPlan.findOne({ key: "free", isCurrent: true, published: true }).lean();
   const free = publishedFree ? { key: "free", version: publishedFree.version, name: publishedFree.name,
     priceCents: 0, currency: "usd" as const, limits: publishedFree.limits } : freeEntitlement();
-  return { entitlement: valid ? account!.snapshot! : free, account, paid: valid };
+  const plan = valid ? account!.snapshot! : free;
+  return { entitlement: { ...plan, limits: withDefaults(plan.limits, valid) }, account, paid: valid };
 };
 /** Kept for existing billing call sites. Same predicate as the job service. */
 export const activeJobFilter = quotaJobFilter;
 export const getUsage = async (company: { _id: any; userId: any }) => {
   const now = new Date();
   const owner = jobOwnerFilter(company);
-  const [activeJobs, openJobs, scheduledJobs, publishedJobs, seats, creditRows] = await Promise.all([
+  const month = { companyId: company._id, createdAt: { $gte: startOfMonth(now) } };
+  const [activeJobs, openJobs, scheduledJobs, publishedJobs, seats, creditRows, skillTests, talentOffers, eventBooths] = await Promise.all([
     Job.countDocuments(quotaJobFilter(company, now)),
     Job.countDocuments({ ...owner, ...publicJobFilter(now) }),
     Job.countDocuments({ ...owner, status: "scheduled", isDeleted: { $ne: true },
@@ -39,8 +55,10 @@ export const getUsage = async (company: { _id: any; userId: any }) => {
     CompanyMember.countDocuments({ companyId: company._id, $or: [{ status: "active" }, { status: "invited", expiresAt: { $gt: now } }] }),
     CreditGrant.aggregate([{ $match: { companyId: new mongoose.Types.ObjectId(String(company._id)), expiresAt: { $gt: now }, remaining: { $gt: 0 } } },
       { $group: { _id: null, balance: { $sum: "$remaining" } } }]),
+    TestAttempt.countDocuments(month), TalentOffer.countDocuments(month), EventBooth.countDocuments(month),
   ]);
-  return { activeJobs, openJobs, scheduledJobs, publishedJobs, teamSeats: seats + 1, creditBalance: creditRows[0]?.balance || 0 };
+  return { activeJobs, openJobs, scheduledJobs, publishedJobs, teamSeats: seats + 1, creditBalance: creditRows[0]?.balance || 0,
+    /** Used since the first of the month. */ skillTests, talentOffers, eventBooths };
 };
 /** Serialize quota decisions on company row. Requires MongoDB replica set. */
 export const withCompanyQuotaLock = async <T>(companyId: string, callback: (session: mongoose.ClientSession) => Promise<T>): Promise<T> => {
@@ -61,6 +79,16 @@ export const requireJobSlot = async (company: { _id: any; userId: any }, session
   if (count >= entitlement.limits.activeJobs)
     throw new AppError(`Job capacity reached (${count}/${entitlement.limits.activeJobs}, published plus scheduled). Close a listing or upgrade to publish another. Existing listings are preserved.`, 403,
       true, [{ field: "status", message: `Your plan permits ${entitlement.limits.activeJobs} concurrent published/scheduled jobs (${count} reserved).` }]);
+};
+/** Monthly amounts start again on the first, UTC. */
+export const startOfMonth = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+const ALLOWANCES = { skillTests: "skill tests", talentOffers: "offers to talk", eventBooths: "event booths" } as const;
+/** Call inside withCompanyQuotaLock with this month's count, so two requests cannot both take the last one. */
+export const requireMonthlyAllowance = async (companyId: string, kind: keyof typeof ALLOWANCES, used: number) => {
+  const { entitlement } = await currentEntitlement(companyId);
+  const limit = entitlement.limits[kind];
+  if (used >= limit) throw new AppError(`Your ${entitlement.name} plan includes ${limit} ${ALLOWANCES[kind]} a month, and all are used. ` +
+    "Choose a larger plan in Billing, or wait for next month.", 403);
 };
 export const requireTeamSeat = async (companyId: string, session: mongoose.ClientSession) => {
   const { entitlement } = await currentEntitlement(companyId);

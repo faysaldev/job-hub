@@ -11,6 +11,12 @@ import validate from "../../middlewares/validation.middleware";
 import companyValidator from "./company.validation";
 import workspace from "./company.workspace";
 import { z } from "zod";
+import type { Response } from "express";
+import type { AppRequest as Request } from "../../types/protected-request";
+import { asyncHandler } from "../../lib/errorsHandle";
+import { assertId } from "../../lib/query";
+import { response } from "../../lib/response";
+import { replyInsights } from "../Applications/application.insights";
 
 const router = express.Router();
 
@@ -38,6 +44,10 @@ router.patch("/:id/verification", authMiddleware, requireRoles("admin"), validat
 router.get("/careers/:slug", workspace.careersPage);
 router.get("/profile", authMiddleware, requireRoles("recruiter"), getCompany); // Get authenticated user's company profile
 router.get("/all", getAllCompanies); // Get all companies
+router.get("/:id/reply-time", asyncHandler(async (req: Request, res: Response) => {
+  const id = assertId(req.params.id, "company ID");
+  res.json(response({ message: "Usual reply time", status: "OK", statusCode: 200, data: { replies: (await replyInsights([id])).get(id) ?? null } }));
+}));
 router.get("/:id", getCompanyById); // Get company by ID
 router.put(
   "/",

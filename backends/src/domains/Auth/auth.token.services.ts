@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import AuthSession from "./auth.session.model";
 import User, { IAMUser } from "../User/user.model";
 import { AppError } from "../../lib/errors";
+import PushSubscription from "../Notifications/push.model";
 import { disconnectSessions, disconnectUser } from "../../config/realtime";
 
 const ACCESS_TTL_SECONDS = 15 * 60;
@@ -141,16 +142,18 @@ export const revokeByRefreshToken = async (token: string) => {
       $or: [{ refreshHash: hash(token) },
         { previousRefreshHash: hash(token), previousRefreshValidUntil: { $gt: new Date() } }] },
     { $set: { revokedAt: new Date() }, $unset: { refreshCiphertext: "" } });
-    if (revoked.modifiedCount) disconnectSessions([claims.sid]);
+    if (revoked.modifiedCount) { disconnectSessions([claims.sid]); await PushSubscription.deleteMany({ sessionId: claims.sid }); }
   } catch { /* Always clear the browser cookie even if the session has expired. */ }
 };
 export const revokeSession = async (sid: string, userId: string) => {
   await AuthSession.updateOne({ _id: sid, userId },
     { $set: { revokedAt: new Date() }, $unset: { refreshCiphertext: "" } });
   disconnectSessions([sid]);
+  await PushSubscription.deleteMany({ sessionId: sid });
 };
 export const revokeAllSessions = async (userId: string) => {
   await AuthSession.updateMany({ userId, revokedAt: { $exists: false } },
     { $set: { revokedAt: new Date() }, $unset: { refreshCiphertext: "" } });
   disconnectUser(userId);
+  await PushSubscription.deleteMany({ userId });
 };

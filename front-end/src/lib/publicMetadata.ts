@@ -6,7 +6,7 @@ const origin = () => {
   return value.replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 };
 
-export async function publicEntity<T>(resource: "job" | "recruiter-company" | "job-seekers", id: string): Promise<T | null> {
+export async function publicEntity<T>(resource: "job" | "recruiter-company" | "job-seekers" | "events", id: string): Promise<T | null> {
   if (!/^[a-f0-9]{24}$/i.test(id)) return null;
   try {
     const response = await fetch(`${origin()}/api/v1/${resource}/${encodeURIComponent(id)}`, {

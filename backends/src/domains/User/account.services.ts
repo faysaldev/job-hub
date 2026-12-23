@@ -19,6 +19,8 @@ import jobService from "../Jobs/job.services";
 import Message from "../Messages/message.model";
 import Notification from "../Notifications/notifications.model";
 import Report from "../Operations/operations.report.model";
+import Review from "../Reviews/review.model";
+import { eraseReviewsOf } from "../Reviews/review.services";
 import Follow from "../SavedJobs/company-follow.model";
 import SavedJob from "../SavedJobs/savedjob.model";
 import SavedSearch from "../SavedJobs/savedsearch.model";
@@ -26,6 +28,12 @@ import ActivityLog from "../Seeker/activity.model";
 import CompanyCandidate from "../Seeker/company-candidate.model";
 import Seeker from "../Seeker/seeker.model";
 import Template from "../Templates/template.model";
+import PushSubscription from "../Notifications/push.model";
+import Invite from "../Interviews/interview.invite.model";
+import ReferralLink from "../Referrals/referral.model";
+import SkillTest, { TestAttempt } from "../SkillTests/skill-test.model";
+import TalentOffer from "../Talent/talent.model";
+import { EventBooth, EventMessage, EventRegistration } from "../Events/event.model";
 import User from "./user.model";
 
 /** Days between closing an account and permanently removing its data. */
@@ -53,7 +61,9 @@ const eraseAccount = async (userId: Types.ObjectId, email: string) => {
     Seeker.deleteOne({ userId }), ActivityLog.deleteMany({ userId }), SavedJob.deleteMany({ userId }),
     SavedSearch.deleteMany({ userId }), Follow.deleteMany({ userId }), MailOutbox.deleteMany({ userId }),
     Notification.deleteMany({ $or: [{ receiver: userId }, { sender: userId }] }),
-    AuthSession.deleteMany({ userId }),
+    AuthSession.deleteMany({ userId }), PushSubscription.deleteMany({ userId }), TestAttempt.deleteMany({ userId }), TalentOffer.deleteMany({ userId }), EventRegistration.deleteMany({ userId }), EventMessage.deleteMany({ userId }), ReferralLink.deleteMany({ referrerId: userId }),
+    Invite.deleteMany({ $or: [{ interviewee: userId }, { interviewer: userId }, { createdBy: userId }] }),
+    Application.updateMany({ "referral.referrerId": userId }, { $unset: { referral: "" } }, { timestamps: false }),
     User.updateMany({ blockedUsers: userId }, { $pull: { blockedUsers: userId } }),
   ]);
   // Employers keep the fact and outcome of an application, but nothing the person wrote or uploaded.
@@ -69,6 +79,8 @@ const eraseAccount = async (userId: Types.ObjectId, email: string) => {
   await Conversation.updateMany({ participants: userId }, { $addToSet: { hiddenFor: userId } }, { timestamps: false });
   await Contact.updateMany({ email }, { $set: { fullName: "Deleted user", email: "deleted@deleted.invalid", message: "Removed" } });
 
+  await eraseReviewsOf(userId);
+
   const company = await Company.findOne({ userId }).select("_id").lean();
   if (company) {
     // Invoices and payment records are kept: they are financial documents of the business.
@@ -77,10 +89,12 @@ const eraseAccount = async (userId: Types.ObjectId, email: string) => {
     await Job.updateMany({ _id: { $in: jobIds } }, { $set: { isDeleted: true, isActive: false, status: "closed" },
       $unset: { pendingDraft: "", bannerUrl: "" } });
     await Promise.all([CompanyMember.deleteMany({ companyId: company._id }), Template.deleteMany({ companyId: company._id }), Follow.deleteMany({ companyId: company._id }),
-      CompanyCandidate.deleteMany({ companyId: company._id })]);
+      CompanyCandidate.deleteMany({ companyId: company._id }), Review.deleteMany({ companyId: company._id }),
+      SkillTest.deleteMany({ companyId: company._id }), TestAttempt.deleteMany({ companyId: company._id }), Invite.deleteMany({ companyId: company._id }),
+      TalentOffer.deleteMany({ companyId: company._id }), EventBooth.deleteMany({ companyId: company._id })]);
     await Company.updateOne({ _id: company._id }, { $set: { companyName: "Closed company", careersEnabled: false },
       $unset: { companyLogo: "", website: "", description: "", companyLocation: "", careersSlug: "", careersHeadline: "",
-        careersDescription: "", verification: "" } });
+        careersDescription: "", verification: "", startup: "", reviewStats: "" } });
   }
   await CompanyMember.deleteMany({ $or: [{ userId }, { email }] });
   // A teammate's uploads for an employer that is still open stay with that employer.
@@ -115,7 +129,8 @@ export const exportAccount = async (userId: string) => {
   if (!user) throw new AppError("User not found", 404);
   const company = await Company.findOne({ userId }).lean();
   const [profile, applications, interviews, messages, savedJobs, savedSearches, followedCompanies, notifications,
-    activity, files, memberships, reports, support, jobs, invoices, templates] = await Promise.all([
+    activity, files, memberships, reports, support, jobs, invoices, templates, reviews, skillTests, interviewInvites,
+    referrals, companyTests, offersToTalk, events, eventMessages, companyOffers, companyBooths] = await Promise.all([
     Seeker.findOne({ userId }).lean(),
     Application.find({ applicant: userId }).select("-internalNotes -stageHistory.note").populate("job_id", "title").lean(),
     Interview.find({ $or: [{ interviewee: userId }, { interviewer: userId }] }).select("-scorecard").populate("job_id", "title").lean(),
@@ -131,8 +146,19 @@ export const exportAccount = async (userId: string) => {
     company ? Job.find({ $or: [{ companyId: company._id }, { author: userId }] }).select("+screeningQuestions.knockout").lean() : [],
     company ? BillingInvoice.find({ companyId: company._id }).select("amountPaidCents currency paidAt periodEnd planKey").lean() : [],
     company ? Template.find({ companyId: company._id }).lean() : [],
+    Review.find({ authorId: userId }).select("-moderation.reviewedBy -reply.by").populate("companyId", "companyName").lean(),
+    TestAttempt.find({ userId }).select("title skill status score passed startedAt submittedAt createdAt +answers questions.text questions.options").lean(),
+    Invite.find({ interviewee: userId }).select("-interviewer -createdBy").populate("job_id", "title").lean(),
+    ReferralLink.find({ referrerId: userId }).select("code clicks createdAt jobId").populate("jobId", "title").lean(),
+    company ? SkillTest.find({ companyId: company._id }).select("+questions.correct").lean() : [],
+    TalentOffer.find({ userId }).select("-sentBy -seekerId -userId -seen").populate("companyId", "companyName").lean(),
+    EventRegistration.find({ userId }).select("eventId createdAt").populate("eventId", "title startsAt").lean(),
+    EventMessage.find({ userId }).select("eventId text createdAt").lean(),
+    // Without who they went to: some of those people never accepted.
+    company ? TalentOffer.find({ companyId: company._id }).select("-seekerId -userId -sentBy").lean() : [],
+    company ? EventBooth.find({ companyId: company._id }).lean() : [],
   ]);
   return { exportedAt: new Date().toISOString(), account: user, profile, applications, interviews, messages, savedJobs,
-    savedSearches, followedCompanies, notifications, activity, files, teamMemberships: memberships, reports,
-    supportRequests: support, ...(company ? { company, jobs, invoices, templates } : {}) };
+    savedSearches, followedCompanies, notifications, activity, files, teamMemberships: memberships, reports, reviews, skillTests, interviewInvites, referrals, offersToTalk, events, eventMessages,
+    supportRequests: support, ...(company ? { company, jobs, invoices, templates, companyTests, companyOffers, companyBooths } : {}) };
 };

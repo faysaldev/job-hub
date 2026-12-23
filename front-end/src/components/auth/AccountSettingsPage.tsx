@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Bell, Download, KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import PushToggle from "@/src/components/notifications/PushToggle";
+import { saveFile } from "@/src/lib/download";
 import WorkspaceShell from "@/src/components/layout/WorkspaceShell";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useAppDispatch } from "@/src/redux/hooks";
@@ -49,11 +51,7 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
   const downloadData = async () => {
     setError("");
     try {
-      const url = URL.createObjectURL(new Blob([await exportData().unwrap()], { type: "application/json" }));
-      const link = document.createElement("a");
-      link.href = url; link.download = `jobhub-data-${new Date().toISOString().slice(0, 10)}.json`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile(await exportData().unwrap(), `jobhub-data-${new Date().toISOString().slice(0, 10)}.json`, "application/json");
     } catch (failure: unknown) { setError(apiErrorMessage(failure, "Unable to download your data.")); }
   };
   const unblock = async (userId: string) => {
@@ -142,11 +140,12 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
       </section>
 
       <section className="rounded-xl border border-[#d9e3ea] bg-white p-6 shadow-sm sm:p-7" aria-labelledby="preferences">
-        <div className="mb-4 flex items-center gap-3"><Bell className="text-[#163b5c]" size={22}/><h2 id="preferences" className="text-lg font-semibold text-[#163b5c]">Emails and preferences</h2></div>
+        <div className="mb-4 flex items-center gap-3"><Bell className="text-[#163b5c]" size={22}/><h2 id="preferences" className="text-lg font-semibold text-[#163b5c]">Emails and notifications</h2></div>
         <fieldset disabled={savingProfile || isFetching} className="mb-5 space-y-3 text-sm text-slate-700"><legend className="sr-only">Email preferences</legend>
           {([["activity", "Email me about applications, interviews and offers"], ...(role === "seeker" ? [["jobAlerts", "Email me new jobs from my saved searches and followed employers"]] : [])] as [keyof EmailPreferences, string][]).map(([key, label]) =>
             <label key={key} className="flex items-center gap-3"><input type="checkbox" className="h-4 w-4 accent-[#163b5c]" checked={profile?.emailPreferences?.[key] !== false} onChange={event => void saveEmailPreference(key, event.target.checked)}/>{label}</label>)}
         </fieldset>
+        <div className="mb-5"><PushToggle /></div>
         <div className="space-y-3 text-sm"><Link href="/notifications" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">View account notifications</Link>
           {role === "seeker" ? <><Link href="/job-seeker/privacy" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Manage profile visibility and recruiter contacts</Link><Link href="/job-seeker/search-alerts" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Manage job alert preferences</Link></> : <><Link href="/recruiter/company" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Edit your company profile</Link><Link href="/recruiter/team" className="block font-medium text-[#163b5c] underline-offset-2 hover:underline">Manage team access</Link></>}</div>
       </section>

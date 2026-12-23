@@ -8,7 +8,16 @@ export const contactFormValidation = z.object({
   message: z.string().trim().min(10, "Message must be at least 10 characters long").max(10000),
 });
 
+const optional = (max: number) => z.string().trim().max(max).optional();
+const salaryInsights = z.object({
+  q: optional(100), category: optional(80), subcategory: optional(80),
+  experienceLevel: z.enum(["entry", "junior", "mid", "senior", "lead"]).optional(),
+  country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional(),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).optional(),
+});
+
 const generalValidation = {
+  salaryInsights,
   contactFormValidation,
 };
 

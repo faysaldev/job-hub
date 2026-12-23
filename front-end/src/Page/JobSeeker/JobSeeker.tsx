@@ -29,6 +29,7 @@ import gsap from "gsap";
 import JobSeekerLayout from "@/src/components/JobSeeker/JobSeekerLayout";
 import { useOpenAsset } from "@/src/components/assets/SecureAssetLink";
 import { useGetActivitiesQuery } from "@/src/redux/features/seeker/seekerApi";
+import { useGetRecommendedJobsQuery } from "@/src/redux/features/matching/matchingApi";
 import { useGetSeekerDashboardStatsQuery } from "@/src/redux/features/generals/generalsApi";
 
 interface StatDef {
@@ -110,6 +111,7 @@ const JobSeekerDashboard = () => {
 
   const { data: activityData } = useGetActivitiesQuery(undefined, { skip: !isAuthenticated });
   const { data: seekerStatsData } = useGetSeekerDashboardStatsQuery(undefined, { skip: !isAuthenticated });
+  const { data: recommended } = useGetRecommendedJobsQuery({ page: 1, limit: 3 }, { skip: !isAuthenticated, refetchOnMountOrArgChange: true });
 
   const apiStats = seekerStatsData as any;
   const activities: any[] = (activityData as any)?.slice(0, 5) ?? [];
@@ -294,17 +296,26 @@ const JobSeekerDashboard = () => {
                   <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
                     <Sparkles className="h-6 w-6" />
                   </div>
-                  <h3 className="text-xl font-black">Smart Recommendations</h3>
-                  <p className="mt-3 text-sm leading-6 text-white/75">
-                    You have applied to{" "}
-                    <span className="font-black text-white">
-                      {apiStats?.applications?.total ?? 0} jobs
-                    </span>
-                    . Keep exploring roles that fit your profile.
-                  </p>
-                  <Link href="/job">
+                  <h3 className="text-xl font-black">Jobs for you</h3>
+                  {recommended?.jobs.length ? (
+                    <ul className="mt-4 space-y-2">
+                      {recommended.jobs.map((job) => (
+                        <li key={job._id}>
+                          <Link href={`/job/${job._id}`} className="flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-sm hover:bg-white/20">
+                            <span className="min-w-0"><span className="block truncate font-bold">{job.title}</span><span className="block truncate text-xs text-white/75">{job.company?.companyName}</span></span>
+                            <span className="shrink-0 font-black">{job.match.score}%</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm leading-6 text-white/75">
+                      {recommended?.needsSkills ? "Add skills to your profile to see jobs that fit you." : "New jobs that fit your profile appear here."}
+                    </p>
+                  )}
+                  <Link href={recommended?.needsSkills ? "/job-seeker/profile" : "/job-seeker/recommended"}>
                     <Button className="mt-6 h-11 w-full rounded-2xl bg-white font-black text-[#163B5C] hover:bg-[#E1E8EF]">
-                      View Matches
+                      {recommended?.needsSkills ? "Add skills" : "See all jobs for you"}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </Link>

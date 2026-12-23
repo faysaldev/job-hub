@@ -34,8 +34,13 @@ export interface ISocialProfiles {
 export interface ISeeker extends Document {
   userId: mongoose.Types.ObjectId;
   userLocation?: string;
-  privacy?: { profileVisibility: "private" | "public"; searchable: boolean; allowContact: boolean };
-  preferences?: { jobTypes?: string[]; locations?: string[]; expectedSalaryMin?: number; expectedSalaryMax?: number; willingToRelocate?: boolean };
+  privacy?: { profileVisibility: "private" | "public"; searchable: boolean; allowContact: boolean;
+    /** Employers may send an offer to talk, without seeing who this is. */ openToOffers?: boolean };
+  /** Names this person to employers while they are anonymous. Never shown together with any other ID. */
+  talentId?: string;
+  preferences?: { jobTypes?: string[]; locations?: string[]; expectedSalaryMin?: number; expectedSalaryMax?: number;
+    /** ISO 4217 code; expected pay is a yearly amount. */
+    expectedSalaryCurrency?: string; willingToRelocate?: boolean };
   designation?: string;
   aboutMe?: string;
   skills: string[];
@@ -50,6 +55,8 @@ export interface ISeeker extends Document {
   portfolio?: string;
   socialProfiles?: ISocialProfiles;
   profileStrength?: number;
+  /** Skills proven by passing a JobHub test. */
+  badges?: Array<{ skill: string; testId: mongoose.Types.ObjectId; score: number; earnedAt: Date }>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -95,10 +102,12 @@ const seekerSchema = new mongoose.Schema(
     },
     userLocation: { type: String },
     privacy: { profileVisibility: { type: String, enum: ["private", "public"], default: "private" },
-      searchable: { type: Boolean, default: false }, allowContact: { type: Boolean, default: false } },
+      searchable: { type: Boolean, default: false }, allowContact: { type: Boolean, default: false },
+      openToOffers: { type: Boolean, default: false } },
+    talentId: { type: String, select: false },
     preferences: { jobTypes: [{ type: String, enum: ["full-time", "part-time", "contract", "internship", "freelance"] }],
       locations: [{ type: String, maxlength: 120 }], expectedSalaryMin: { type: Number, min: 0 },
-      expectedSalaryMax: { type: Number, min: 0 }, willingToRelocate: { type: Boolean, default: false } },
+      expectedSalaryMax: { type: Number, min: 0 }, expectedSalaryCurrency: { type: String, maxlength: 3 }, willingToRelocate: { type: Boolean, default: false } },
     designation: { type: String },
     aboutMe: { type: String },
     skills: [{ type: String }],
@@ -122,6 +131,8 @@ const seekerSchema = new mongoose.Schema(
     portfolio: { type: String },
     socialProfiles: socialProfilesSchema,
     profileStrength: { type: Number, default: 0, min: 0, max: 100 },
+    badges: { type: [{ _id: false, skill: { type: String, required: true }, testId: { type: mongoose.Schema.Types.ObjectId, ref: "SkillTest", required: true },
+      score: { type: Number, required: true }, earnedAt: { type: Date, required: true } }], default: undefined },
   },
 
   {
@@ -131,6 +142,8 @@ const seekerSchema = new mongoose.Schema(
 
 seekerSchema.index({ createdAt: -1 });
 seekerSchema.index({ "privacy.profileVisibility": 1, "privacy.searchable": 1, createdAt: -1 });
+seekerSchema.index({ talentId: 1 }, { unique: true, partialFilterExpression: { talentId: { $type: "string" } } });
+seekerSchema.index({ "privacy.openToOffers": 1, updatedAt: -1 });
 seekerSchema.index({ experienceLevel: 1, createdAt: -1 });
 seekerSchema.index({ availability: 1, createdAt: -1 });
 export default mongoose.model<ISeeker>("Seeker", seekerSchema);

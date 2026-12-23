@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bell, BriefcaseBusiness, Building2, CalendarDays, FileText, LayoutDashboard, Menu, MessageSquare, Plus, UserRound, Users, CreditCard, Settings, X } from "lucide-react";
+import { BadgeCheck, Bell, BriefcaseBusiness, Building2, CalendarDays, FileText, Gift, HandCoins, Radio, LayoutDashboard, Menu, MessageSquare, Plus, UserRound, Users, CreditCard, Settings, Star, Target, X } from "lucide-react";
 import Header from "@/src/components/common/Header";
 import { useAuth } from "@/src/hooks/useAuth";
 import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
@@ -15,23 +15,34 @@ const recruiterLinks = [
   { href: "/recruiter/analytics", label: "Analytics", icon: LayoutDashboard },
   { href: "/recruiter/create-job", label: "Create job", icon: Plus },
   { href: "/recruiter/applicants", label: "ATS pipeline", icon: Users },
+  { href: "/recruiter/talent", label: "Offers to talk", icon: HandCoins },
+  { href: "/events", label: "Hiring events", icon: Radio },
+  { href: "/recruiter/tests", label: "Skill tests", icon: BadgeCheck },
+  { href: "/recruiter/referrals", label: "Referrals", icon: Gift },
   { href: "/recruiter/templates", label: "Templates", icon: FileText },
   { href: "/recruiter/team", label: "Team access", icon: Users },
   { href: "/recruiter/careers", label: "Careers page", icon: Building2 },
   { href: "/recruiter/messages", label: "Messages", icon: MessageSquare },
   { href: "/recruiter/interview-schedule", label: "Interviews", icon: CalendarDays },
   { href: "/recruiter/company", label: "Company profile", icon: Building2 },
+  { href: "/recruiter/reviews", label: "Reviews", icon: Star },
   { href: "/recruiter/billing", label: "Plans & billing", icon: CreditCard },
   { href: "/recruiter/settings", label: "Account settings", icon: Settings },
 ];
 const seekerLinks = [
   { href: "/job-seeker", label: "Overview", icon: LayoutDashboard },
+  { href: "/job-seeker/recommended", label: "Jobs for you", icon: Target },
   { href: "/job-seeker/applications", label: "My applications", icon: FileText },
   { href: "/job-seeker/search-alerts", label: "Search alerts", icon: Bell },
   { href: "/job-seeker/privacy", label: "Privacy settings", icon: UserRound },
   { href: "/job/saved", label: "Saved jobs", icon: BriefcaseBusiness },
   { href: "/job-seeker/messages", label: "Messages", icon: MessageSquare },
   { href: "/job-seeker/interviews", label: "Interviews", icon: CalendarDays },
+  { href: "/job-seeker/offers", label: "Offers to talk", icon: HandCoins },
+  { href: "/events", label: "Hiring events", icon: Radio },
+  { href: "/job-seeker/tests", label: "Skill tests", icon: BadgeCheck },
+  { href: "/referrals", label: "Referrals", icon: Gift },
+  { href: "/job-seeker/reviews", label: "My reviews", icon: Star },
   { href: "/job-seeker/profile", label: "My profile", icon: UserRound },
   { href: "/job-seeker/settings", label: "Account settings", icon: Settings },
 ];

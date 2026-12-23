@@ -18,9 +18,12 @@ router.get(
   jobController.getAllJobs,
 ); // Search jobs
 router.get("/sitemap", jobController.getSitemapJobs); // Before "/:jobId"
+router.get("/matches", authMiddleware, requireRoles("seeker"), jobController.getMatches); // ?ids=a,b
 router.get("/mine", authMiddleware, requireRoles("recruiter"), jobController.getWorkspaceJobs);
 router.get("/author/:authorId", optionalAuth, jobController.getJobsByAuthorId); // Get jobs by author ID
 router.get("/:jobId", optionalAuth, jobController.getJobById); // Get job by ID
+
+router.get("/:jobId/candidates", authMiddleware, requireRoles("recruiter"), jobController.getSuggestedCandidates);
 
 // Protected routes (authentication required)
 router.post(

@@ -1,11 +1,11 @@
-import BillingPlan from "./billing.plan.model";
+import BillingPlan, { PlanLimits } from "./billing.plan.model";
 import { AppError } from "../../lib/errors";
 import { assertId } from "../../lib/query";
 import { assertPlanWrite } from "./billing.service";
 import mongoose from "mongoose";
 
 type PlanData = { key: string; name: string; description: string; priceCents: number|null;
-  limits: { activeJobs: number; teamSeats: number; monthlyCredits: number }; features: string[]; enterprise: boolean };
+  limits: PlanLimits; features: string[]; enterprise: boolean };
 const selection = "key version name description priceCents currency limits features published isCurrent enterprise createdAt updatedAt";
 export const allPlans = async () => BillingPlan.find().select(selection).sort({ key: 1, version: -1 }).limit(300).lean();
 export const createPlan = async (body: PlanData, actorId: string) => {
@@ -34,7 +34,7 @@ export const managePlan = async (id: string, body: { action: "edit"|"publish"|"h
       throw new AppError("Edit the latest version rather than an archived version", 409);
     const proposed = { key: plan.key, name: body.changes.name ?? plan.name, description: body.changes.description ?? plan.description,
       priceCents: body.changes.priceCents === undefined ? plan.priceCents : body.changes.priceCents,
-      limits: body.changes.limits ?? JSON.parse(JSON.stringify(plan.limits)), features: body.changes.features ?? plan.features,
+      limits: { ...JSON.parse(JSON.stringify(plan.limits)), ...body.changes.limits }, features: body.changes.features ?? plan.features,
       enterprise: body.changes.enterprise ?? plan.enterprise };
     assertPlanWrite(proposed);
     if (!plan.published && !plan.isCurrent) {

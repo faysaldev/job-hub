@@ -30,6 +30,7 @@ import { useEffect } from "react";
 import { cn } from "@/src/lib/utils";
 import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
 import { useGetJobByIdQuery } from "@/src/redux/features/jobs/jobsApi";
+import { forgetReferral, referralFor } from "@/src/lib/referral";
 import ScreeningAnswers from "./ScreeningAnswers";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useGetAppliedJobIdsQuery, useGetSavedJobIdsQuery } from "@/src/redux/features/generals/generalsApi";
@@ -63,6 +64,8 @@ export default function ApplyJobModal({
 
   const { data: jobResponse, isLoading: questionsLoading, isError: questionsError, refetch: reloadQuestions } = useGetJobByIdQuery(jobId, { skip: !open });
   const questions = jobResponse?.data.screeningQuestions || [];
+  // Read when the form opens: storage does not exist while the page is made on the server.
+  const [referral, setReferral] = useState<string>();
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
   // API Queries and Mutations
@@ -123,8 +126,10 @@ export default function ApplyJobModal({
         cover_letter: coverLetter,
         resume_url: resumeUrl,
         boost: boostSelected,
+        ...(referral ? { referral_code: referral } : {}),
         screening_answers: questions.flatMap((row) => row._id && answers[row._id]?.trim() ? [{ question_id: row._id, answer: answers[row._id].trim() }] : []),
       }).unwrap()) as any;
+      forgetReferral(jobId);
       if (res?.data?.checkoutData?.checkoutUrl) {
         window.location.assign(res.data.checkoutData.checkoutUrl);
       } else if (res?.data?.checkoutData?.status === "verifying" && res?.data?.checkoutData?.sessionId) {
@@ -154,6 +159,7 @@ export default function ApplyJobModal({
       router.push("/auth");
       return;
     }
+    setReferral(referralFor(jobId));
     setOpen(true);
   };
 
@@ -289,6 +295,9 @@ export default function ApplyJobModal({
               </div>
             </div>
           </div>
+
+          {referral && <p className="flex items-center justify-between gap-3 px-8 pt-4 text-xs text-slate-600"><span>You came through a referral link. The employer will see who referred you.</span>
+            <button type="button" className="shrink-0 font-semibold text-[#163B5C] underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></p>}
 
           {/* Optional, server-priced checkout; no bids or ranking guarantees. */}
           <div className="px-8 py-5">

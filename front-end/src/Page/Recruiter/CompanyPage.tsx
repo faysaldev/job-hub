@@ -1,6 +1,8 @@
 "use client";
 
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import StartupForm from "@/src/components/reviews/StartupForm";
+import { useGetCompanyQuery } from "@/src/redux/features/company/companyApi";
 import CompanyProfile from "@/src/components/Recruiter/CompanyProfile";
 import { useAuth } from "@/src/hooks/useAuth";
 import { Card } from "@/src/components/ui/card";
@@ -8,6 +10,7 @@ import { Building2, ShieldCheck, Sparkles, BarChart3 } from "lucide-react";
 
 const CompanyPage = () => {
   const { user } = useAuth();
+  const { data: company } = useGetCompanyQuery();
 
   if (!user) return null;
 
@@ -68,6 +71,7 @@ const CompanyPage = () => {
           </div>
           <CompanyProfile userId={user._id} />
         </Card>
+        {company?.data && <StartupForm key={company.data._id} startup={company.data.startup} />}
       </div>
     </RecruiterLayout>
   );

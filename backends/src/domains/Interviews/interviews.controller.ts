@@ -3,6 +3,7 @@ import service from "./interviews.services";
 import { asyncHandler } from "../../lib/errorsHandle";
 import { response } from "../../lib/response";
 import { ProtectedRequest } from "../../types/protected-request";
+import * as invites from "./interview.invite.services";
 import { AppError } from "../../lib/errors";
 import { addActivityLogService } from "../Seeker/seeker.services";
 
@@ -37,4 +38,18 @@ const saveScorecard = asyncHandler(async (req: ProtectedRequest, res: Response) 
   const result = await service.saveScorecard(req.params.interviewId, req.user!._id, req.body);
   ok(res, "Scorecard saved", result!);
 });
-export default { scheduleInterview, getMyInterviews, updateStatus, hireCandidate, rescheduleInterview, saveScorecard };
+const getInvites = asyncHandler(async (req: ProtectedRequest, res: Response) =>
+  ok(res, "Interview invitations retrieved", { invites: await invites.invitesFor(req.user!) }));
+const createInvite = asyncHandler(async (req: ProtectedRequest, res: Response) =>
+  ok(res, "The candidate can now choose a time", await invites.createInvite(req.body, req.user!._id), 201));
+const bookInvite = asyncHandler(async (req: ProtectedRequest, res: Response) =>
+  ok(res, "Interview booked", await invites.bookInvite(req.params.inviteId, req.user!._id, req.body.startAt)));
+const cancelInvite = asyncHandler(async (req: ProtectedRequest, res: Response) =>
+  ok(res, "Invitation cancelled", await invites.cancelInvite(req.params.inviteId, req.user!._id)));
+const getCalendar = asyncHandler(async (req: ProtectedRequest, res: Response) => {
+  const file = await service.interviewCalendar(req.params.interviewId, req.user!._id, req.user!.role);
+  res.setHeader("Content-Disposition", 'attachment; filename="interview.ics"');
+  res.setHeader("Cache-Control", "private, no-store");
+  res.type("text/calendar; charset=utf-8").send(file);
+});
+export default { getInvites, createInvite, bookInvite, cancelInvite, getCalendar, scheduleInterview, getMyInterviews, updateStatus, hireCandidate, rescheduleInterview, saveScorecard };

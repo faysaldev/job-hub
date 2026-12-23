@@ -30,6 +30,8 @@ export interface IAMUser extends Document {
   emailPreferences?: { activity: boolean; jobAlerts: boolean };
   /** Accounts this person does not want messages from. */
   blockedUsers?: Types.ObjectId[];
+  /** Raised by every booking, to make simultaneous ones wait for each other. */
+  calendarRevision?: number;
   suspendedAt?: Date;
   suspensionReason?: string;
   suspendedBy?: Types.ObjectId;
@@ -102,6 +104,7 @@ const userSchema = new Schema<IAMUser>(
       jobAlerts: { type: Boolean, default: true },
     },
     blockedUsers: { type: [{ type: Schema.Types.ObjectId, ref: "User" }], default: undefined, select: false },
+    calendarRevision: { type: Number, select: false },
     suspendedAt: { type: Date },
     suspensionReason: { type: String, maxlength: 1000 },
     suspendedBy: { type: Schema.Types.ObjectId, ref: "User" },

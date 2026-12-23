@@ -38,11 +38,11 @@ const getJobById = async (jobId: string, requesterId?: string) => {
     if (workspace) {
       const ownJob = await Job.findOne({ _id: jobId, isDeleted: { $ne: true } }).select("+screeningQuestions.knockout");
       if (ownJob && isWorkspaceJob(ownJob, workspace.company))
-        return ownJob.populate([{ path: "author", select: "name image" }, { path: "company", select: "companyName companyLogo industries website companyLocation verification.status" }]);
+        return ownJob.populate([{ path: "author", select: "name image" }, { path: "company", select: "companyName companyLogo industries website companyLocation verification.status reviewStats" }]);
     }
   }
   const job = await Job.findOne({ _id: jobId, ...publicJobFilter() }).select("-pendingDraft -viewCount")
-    .populate("author", "name image").populate("company", "companyName companyLogo industries website companyLocation verification.status");
+    .populate("author", "name image").populate("company", "companyName companyLogo industries website companyLocation verification.status reviewStats");
   return job;
 };
 
@@ -77,7 +77,7 @@ const getWorkspaceJobs = async (actorId: string, options: { status?: string; pag
   else if (options.status) throw new AppError("Invalid job status", 400);
   const now = new Date();
   const [jobs, total, usage, { entitlement }] = await Promise.all([
-    Job.find(query).select("title status isActive publishAt publishedAt applicationDeadline location type createdAt author companyId positions sponsoredUntil pendingDraft moderation.status bannerUrl viewCount")
+    Job.find(query).select("title status isActive publishAt publishedAt applicationDeadline location type createdAt author companyId positions sponsoredUntil pendingDraft moderation.status bannerUrl viewCount salaryMin salaryMax salaryPeriod salaryCurrency")
       .sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Job.countDocuments(query), getUsage(company), currentEntitlement(String(company._id)),
   ]);

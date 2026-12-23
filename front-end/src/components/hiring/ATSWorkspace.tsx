@@ -2,10 +2,13 @@
 import { useMemo, useState } from "react";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
 import { SecureAssetLink } from "@/src/components/assets/SecureAssetLink";
-import { useUpdateATSMutation, type ATSAction } from "@/src/redux/features/applications/applicationsApi";
+import { useMarkApplicationViewedMutation, useUpdateATSMutation, type ATSAction } from "@/src/redux/features/applications/applicationsApi";
 import { useScheduleInterviewMutation } from "@/src/redux/features/interviews/interviewsApi";
 import { answerText } from "@/src/lib/screening";
+import MatchBadge, { MatchSkills } from "@/src/components/matching/MatchBadge";
 import BulkActions from "./BulkActions";
+import SendTest from "@/src/components/skill-tests/SendTest";
+import OfferTimes from "@/src/components/interviews/OfferTimes";
 import { useGetWorkspaceJobsQuery } from "@/src/redux/features/jobs/jobsApi";
 import { useGetATSApplicationsQuery, useGetTeamQuery, type ATSFilters, type ApplicationStage } from "@/src/redux/features/hiring/hiringApi";
 import { toast } from "sonner";
@@ -33,11 +36,13 @@ export default function ATSWorkspace() {
   const [offer, setOffer] = useState({ salary: "", currency: "USD", message: "", expiresAt: "" });
   const [interview, setInterview] = useState({ date: "", start_time: "09:00", end_time: "10:00",
     timeZone: "UTC", type: "video" as "video" | "audio" | "in-person", meet_link: "", interviewer: "" });
+  const [letChoose, setLetChoose] = useState(true);
   const { data: teamResponse } = useGetTeamQuery();
   const companyTeam = teamResponse?.data.workspace;
   const { data, isLoading, isFetching, isError, refetch } = useGetATSApplicationsQuery({ page, limit: 25, ...(stage === "all" ? {} : { status: stage }),
     ...(jobId ? { jobId } : {}), ...(screening ? { screening } : {}) });
   const [act, { isLoading: saving }] = useUpdateATSMutation();
+  const [markViewed] = useMarkApplicationViewedMutation();
   const [schedule, { isLoading: scheduling }] = useScheduleInterviewMutation();
   const applications = useMemo(() => data?.data || [], [data]);
   const pagination = data?.pagination;
@@ -92,11 +97,11 @@ export default function ATSWorkspace() {
         <div className="divide-y divide-slate-100">{applications.map(app => <div key={app._id} className={`flex items-start ${selected===app._id ? "bg-blue-50" : ""}`}>
           <input type="checkbox" className="ml-5 mt-6 h-4 w-4 shrink-0 accent-[#163B5C]" aria-label={`Select ${app.applicant?.name || "candidate"} for ${app.job_id?.title || "job"}`} checked={checked.includes(app._id)}
             onChange={(event) => setChecked((ids) => event.target.checked ? [...ids, app._id] : ids.filter((id) => id !== app._id))} />
-          <button onClick={() => setSelected(app._id)} aria-pressed={selected===app._id}
+          <button onClick={() => { setSelected(app._id); if (!app.viewedAt) void markViewed(app._id); }} aria-pressed={selected===app._id}
           className="w-full min-w-0 p-5 pl-4 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700">
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-semibold text-[#163B5C]">{app.applicant?.name || "Candidate"}</p>
-            <p className="mt-1 truncate text-sm text-slate-600">{app.job_id?.title || "Job"}</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-xs capitalize text-slate-700">{statusText(app.status)}</span></div>
-          <p className="mt-2 text-xs text-slate-500">Applied {new Date(app.createdAt).toLocaleDateString()}{app.boostPriority === 1 && <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 font-semibold text-blue-700">Highlighted</span>}{app.screeningFlagged && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Missed a must-have</span>}</p>
+            <p className="mt-1 truncate text-sm text-slate-600">{app.job_id?.title || "Job"}</p></div><span className="flex shrink-0 flex-col items-end gap-1.5"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs capitalize text-slate-700">{statusText(app.status)}</span>{app.match && <MatchBadge match={app.match} />}</span></div>
+          <p className="mt-2 text-xs text-slate-500">Applied {new Date(app.createdAt).toLocaleDateString()}{app.boostPriority === 1 && <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 font-semibold text-blue-700">Highlighted</span>}{app.screeningFlagged && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Missed a must-have</span>}{app.referredBy && <span className="ml-2">Referred by {app.referredBy}</span>}{app.tests?.map((test) => test.status === "submitted" && <span key={test._id} className={`ml-2 rounded px-2 py-0.5 font-semibold ${test.passed ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{test.title}: {test.score}%</span>)}</p>
         </button></div>)}</div>
         {pagination && pagination.totalPages > 1 && <nav aria-label="Application pages" className="flex items-center justify-between border-t border-slate-100 p-4 text-sm text-slate-600">
           <button className={`${secondary} disabled:opacity-50`} disabled={page <= 1 || isFetching} onClick={() => resetList(page - 1)}>Previous</button>
@@ -106,13 +111,19 @@ export default function ATSWorkspace() {
       <aside className="self-start rounded-xl border border-[#d9e3ea] bg-white p-5" aria-label="Application details">
         {!current ? <div className="py-14 text-center text-sm text-slate-500"><FileText className="mx-auto mb-3" />Choose an applicant to review their information.</div> : <div className="space-y-5">
           <header className="border-b border-slate-100 pb-4"><p className="text-xl font-semibold text-[#163B5C]">{current.applicant?.name}</p>
-            <p className="text-sm text-slate-600">{current.applicant?.email}</p><p className="mt-1 text-xs text-slate-500">{current.job_id?.title}</p>
+            <p className="text-sm text-slate-600">{current.applicant?.email}</p><p className="mt-1 text-xs text-slate-500">{current.job_id?.title}{current.referredBy ? ` · referred by ${current.referredBy}` : ""}</p>
             <SecureAssetLink reference={current.resume_url} className={`${secondary} mt-3 inline-flex items-center gap-2`}><FileText size={16}/> View secure resume</SecureAssetLink>
           </header>
+          {current.match && <div><h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#163B5C]">Profile match <MatchBadge match={current.match} /></h3>
+            <MatchSkills match={current.match} missingLabel="Not on their profile" /></div>}
           {!!current.screeningAnswers?.length && <div><h3 className="mb-2 text-sm font-semibold text-[#163B5C]">Screening answers</h3>
             <dl className="space-y-2">{current.screeningAnswers.map((row) => <div key={row.questionId} className={`rounded-md p-3 text-sm ${row.passed === false ? "bg-amber-50" : "bg-slate-50"}`}>
               <dt className="text-slate-500">{row.question}</dt><dd className="mt-0.5 whitespace-pre-wrap font-medium text-slate-800">{answerText(row)}
                 {row.passed !== undefined && <span className={`ml-2 text-xs font-semibold ${row.passed ? "text-emerald-700" : "text-amber-800"}`}>{row.passed ? "Meets must-have" : "Misses must-have"}</span>}</dd></div>)}</dl></div>}
+          {(!!current.tests?.length || !["hired","rejected"].includes(current.status)) && <div><h3 className="mb-2 text-sm font-semibold text-[#163B5C]">Skill tests</h3>
+            {!!current.tests?.length && <ul className="mb-3 space-y-1 text-sm">{current.tests.map((test) => <li key={test._id} className="flex justify-between gap-3 rounded-md bg-slate-50 p-3"><span className="font-medium text-slate-800">{test.title}</span>
+              <span className={test.passed ? "font-semibold text-emerald-700" : "text-slate-600"}>{test.status === "submitted" ? `${test.score}% · ${test.passed ? "passed" : "not passed"}` : test.status === "active" ? "Taking it now" : test.status === "invited" ? "Not started" : "Ran out of time"}</span></li>)}</ul>}
+            {!["hired","rejected","offer"].includes(current.status) && <SendTest key={current._id} people={[{ id: current._id, name: current.applicant?.name || "Candidate" }]} />}</div>}
           {current.cover_letter && <div><h3 className="mb-2 text-sm font-semibold">Cover letter</h3><p className="max-h-32 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-slate-600">{current.cover_letter}</p></div>}
           {!(["hired","rejected"].includes(current.status)) && <div><h3 className="mb-2 text-sm font-semibold text-[#163B5C]">Advance application</h3>
             <div className="flex flex-wrap gap-2">{(current.allowedTransitions || []).map(next=><button key={next} className={secondary} disabled={saving}
@@ -136,16 +147,17 @@ export default function ATSWorkspace() {
             <label className="block text-xs">Response deadline<input className={`${input} mt-1`} type="date" required min={new Date().toISOString().slice(0,10)} value={offer.expiresAt} onChange={e=>setOffer({...offer,expiresAt:e.target.value})}/></label>
             <label className="block text-xs">Message<textarea className={`${input} mt-1`} maxLength={4000} value={offer.message} onChange={e=>setOffer({...offer,message:e.target.value})}/></label>
             <button className={btn} disabled={saving}>Send offer</button></form>}
-          {["under_review","shortlisted","interview"].includes(current.status) && <form className="space-y-2 border-t border-slate-100 pt-4" onSubmit={scheduleInterview}>
+          {["under_review","shortlisted","interview"].includes(current.status) && <div className="space-y-3 border-t border-slate-100 pt-4">
             <h3 className="flex items-center gap-2 font-semibold text-[#163B5C]"><CalendarDays size={17}/> Schedule interview</h3>
+            <div role="group" aria-label="Who picks the time" className="flex gap-2">{([[true, "Let the candidate choose"], [false, "Set the time myself"]] as const).map(([value, label]) => <button key={label} type="button" aria-pressed={letChoose === value} onClick={() => setLetChoose(value)}
+              className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold ${letChoose === value ? "border-[#163B5C] bg-blue-50 text-[#163B5C]" : "border-slate-300 text-slate-600 hover:bg-slate-50"}`}>{label}</button>)}</div>
+            {letChoose ? <OfferTimes key={current._id} applicationId={current._id} /> : <form className="space-y-2" onSubmit={scheduleInterview}>
             <div className="grid grid-cols-2 gap-2"><label className="col-span-2 text-xs">Date<input required type="date" className={`${input} mt-1`} min={new Date().toISOString().slice(0,10)} value={interview.date} onChange={e=>setInterview({...interview,date:e.target.value})}/></label>
               <label className="text-xs">Start<input required type="time" className={`${input} mt-1`} value={interview.start_time} onChange={e=>setInterview({...interview,start_time:e.target.value})}/></label>
               <label className="text-xs">End<input required type="time" className={`${input} mt-1`} value={interview.end_time} onChange={e=>setInterview({...interview,end_time:e.target.value})}/></label></div>
             <label className="block text-xs">Time zone (IANA, e.g. Asia/Dhaka)
               <input className={`${input} mt-1`} required maxLength={64} value={interview.timeZone}
                 onChange={e => setInterview({...interview, timeZone: e.target.value})} list="jobhub-time-zones" />
-              <datalist id="jobhub-time-zones"><option value="UTC"/><option value="Asia/Dhaka"/><option value="America/New_York"/>
-                <option value="America/Los_Angeles"/><option value="Europe/London"/><option value="Asia/Dubai"/></datalist>
             </label>
             <select aria-label="Interview type" className={input} value={interview.type} onChange={e=>setInterview({...interview,type:e.target.value as typeof interview.type})}><option value="video">Video</option><option value="audio">Audio</option><option value="in-person">In person</option></select>
             {companyTeam && <label className="text-xs font-medium text-slate-600">Assigned interviewer
@@ -157,6 +169,7 @@ export default function ATSWorkspace() {
               </select></label>}
             <input className={input} aria-label="Meeting link" placeholder="Meeting link (optional)" value={interview.meet_link} onChange={e=>setInterview({...interview,meet_link:e.target.value})}/>
             <button className={btn} disabled={scheduling}>Schedule interview</button></form>}
+            <datalist id="jobhub-time-zones"><option value="UTC"/><option value="Asia/Dhaka"/><option value="America/New_York"/><option value="America/Los_Angeles"/><option value="Europe/London"/><option value="Asia/Dubai"/></datalist></div>}
           <section className="border-t border-slate-100 pt-4"><h3 className="mb-3 font-semibold text-[#163B5C]">Stage history</h3>
             <ol className="space-y-2">{(current.stageHistory||[]).map((h,i)=><li key={i} className="border-l-2 border-blue-200 pl-3 text-sm text-slate-700">
               <span className="font-medium capitalize">{statusText(h.to)}</span><span className="ml-2 text-xs text-slate-500">{new Date(h.at).toLocaleString()}</span>{h.note && <p className="text-xs text-slate-500">{h.note}</p>}</li>)}</ol>

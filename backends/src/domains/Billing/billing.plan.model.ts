@@ -1,16 +1,21 @@
 import { Schema, model, Types, Document } from "mongoose";
 
-export interface PlanLimits { activeJobs: number; teamSeats: number; monthlyCredits: number }
+export interface PlanLimits { activeJobs: number; teamSeats: number; monthlyCredits: number;
+  /** Suggested candidates shown for each job. */ suggestedCandidates?: number; /** Skill tests sent per month. */ skillTests?: number;
+  /** Offers to talk sent per month. */ talentOffers?: number; /** Event booths opened per month. */ eventBooths?: number }
 export interface IBillingPlan extends Document {
   _id: Types.ObjectId; key: string; version: number; name: string; description: string;
   priceCents: number | null; currency: "usd"; limits: PlanLimits; features: string[];
   published: boolean; isCurrent: boolean; enterprise: boolean; createdBy?: Types.ObjectId;
   createdAt: Date; updatedAt: Date;
 }
+export const EXTRA_LIMITS = ["suggestedCandidates", "skillTests", "talentOffers", "eventBooths"] as const;
 export const planLimitsSchema = new Schema<PlanLimits>({
   activeJobs: { type: Number, required: true, min: 0, max: 100000 },
   teamSeats: { type: Number, required: true, min: 1, max: 100000 },
   monthlyCredits: { type: Number, required: true, min: 0, max: 10000 },
+  // Plans saved before these existed have none; see withDefaults in billing.entitlements.
+  ...Object.fromEntries(EXTRA_LIMITS.map((name) => [name, { type: Number, min: 0, max: 100000 }])),
 }, { _id: false });
 const planSchema = new Schema<IBillingPlan>({
   key: { type: String, required: true, lowercase: true, trim: true, match: /^[a-z][a-z0-9-]{1,39}$/ },

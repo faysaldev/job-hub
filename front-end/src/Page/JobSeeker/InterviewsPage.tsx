@@ -23,6 +23,8 @@ import gsap from "gsap";
 import JobSeekerLayout from "@/src/components/JobSeeker/JobSeekerLayout";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/src/components/ui/dialog";
 import Link from "next/link";
+import CalendarButton from "@/src/components/interviews/CalendarButton";
+import ChooseTime from "@/src/components/interviews/ChooseTime";
 import { useGetMyInterviewsQuery } from "@/src/redux/features/interviews/interviewsApi";
 
 export default function JobSeekerInterviewsPage() {
@@ -116,6 +118,8 @@ export default function JobSeekerInterviewsPage() {
           </div>
           <Sparkles className="absolute -bottom-8 -right-8 h-40 w-40 text-white/5" />
         </section>
+
+        <ChooseTime />
 
         <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
           <div className="space-y-6 xl:col-span-2">
@@ -347,14 +351,15 @@ function InterviewCard({
         </div>
       </div>
 
-      {!isPast && interview.meet_link && (
+      {!isPast && (interview.meet_link || interview.startAt) && (
         <div className="mt-6 flex items-center justify-between gap-4 border-t border-[#E1E8EF]/70 pt-5">
           {interview.note && (
             <p className="max-w-[200px] truncate text-xs font-medium italic text-[#516C83] sm:max-w-md">
               &ldquo;{interview.note}&rdquo;
             </p>
           )}
-          <Button
+          {interview.startAt && <CalendarButton interviewId={interview._id} />}
+          {interview.meet_link && <Button
             asChild
             className="ml-auto h-10 shrink-0 rounded-2xl bg-gradient-to-r from-[#163B5C] to-[#516C83] px-5 font-black text-white shadow-lg shadow-[#163B5C]/15 hover:from-[#0C2C48] hover:to-[#3b5a71]"
           >
@@ -365,7 +370,7 @@ function InterviewCard({
             >
               Join Session <ExternalLink className="ml-2 h-4 w-4" />
             </a>
-          </Button>
+          </Button>}
         </div>
       )}
     </Card>

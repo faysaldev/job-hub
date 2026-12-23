@@ -19,6 +19,16 @@ export const rescheduleValidation = z.object({
   meet_link: z.string().url().max(2048).refine(v => v.startsWith("https://"), "Meeting link must use HTTPS").optional().or(z.literal("")),
   interviewer: id.optional(),
 });
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm 24-hour time");
+export const inviteValidation = z.object({
+  application_id: id, interviewer: id.optional(),
+  durationMinutes: z.number().int().min(15).max(240),
+  windows: z.array(z.object({ date: z.coerce.date(), start_time: time, end_time: time })
+    .refine((window) => window.end_time > window.start_time, { path: ["end_time"], message: "The end must be after the start" })).min(1).max(14),
+  timeZone: z.string().trim().min(2).max(64),
+  meet_link: scheduleValidation.shape.meet_link, type: scheduleValidation.shape.type, note: scheduleValidation.shape.note,
+});
+export const bookValidation = z.object({ startAt: z.coerce.date() });
 export const hireValidation = z.object({ jobId: id, applicantId: id });
 
 export const scorecardValidation = z.object({

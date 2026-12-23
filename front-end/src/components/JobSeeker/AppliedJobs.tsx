@@ -27,6 +27,7 @@ import { useGetUserApplicationsQuery } from "@/src/redux/features/applications/a
 import { useCreateCheckoutSessionMutation, useGetBoostOfferQuery } from "@/src/redux/features/stripe/stripeApi";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { waitingTime } from "@/src/lib/companyInsights";
 import { truncate } from "@/src/lib/truncate";
 
 const AppliedJobs = ({ userId }: { userId: string }) => {
@@ -219,6 +220,18 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                         {new Date(app.createdAt).toLocaleDateString()}
                       </span>
                     </div>
+                    {app.viewedAt && app.status === "applied" && (
+                      <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-800">
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>Viewed {new Date(app.viewedAt).toLocaleDateString()}</span>
+                      </div>
+                    )}
+                    {app.usualReply && (
+                      <div className="flex items-center gap-1.5 rounded-full bg-[#F4F7F8] px-3 py-1.5 font-semibold">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>Usually replies in {waitingTime(app.usualReply.medianHours)}</span>
+                      </div>
+                    )}
                     {job.type && (
                       <div className="flex items-center gap-1.5 rounded-full bg-[#F4F7F8] px-3 py-1.5 font-semibold capitalize">
                         <Briefcase className="h-3.5 w-3.5" />

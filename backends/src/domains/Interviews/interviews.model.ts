@@ -17,6 +17,10 @@ export interface IInterview extends Document {
   note?: string;
   scorecard?: { overall: number; recommendation: "strong_yes" | "yes" | "no" | "strong_no";
     criteria: Array<{ label: string; score: number }>; feedback?: string; submittedAt?: Date; submittedBy?: Types.ObjectId };
+  /** Rises with every new time, so a calendar app knows which file is newer. */
+  sequence?: number;
+  /** Reminders already sent, by start time. */
+  reminded?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -73,6 +77,8 @@ const interviewSchema = new Schema<IInterview>(
       default: "scheduled",
     },
     note: { type: String, trim: true },
+    sequence: { type: Number, default: 0 },
+    reminded: { type: [String], default: undefined, select: false },
     scorecard: {
       overall: { type: Number, min: 1, max: 5 },
       recommendation: { type: String, enum: ["strong_yes", "yes", "no", "strong_no"] },
@@ -92,6 +98,8 @@ interviewSchema.index({ interviewer: 1, startAt: 1 }, { unique: true,
 interviewSchema.index({ interviewer: 1, startAt: 1, endAt: 1 });
 interviewSchema.index({ interviewer: 1, date: 1 });
 interviewSchema.index({ interviewee: 1, date: 1 });
+interviewSchema.index({ interviewee: 1, startAt: 1 });
+interviewSchema.index({ status: 1, startAt: 1 });
 
 const Interview = mongoose.model<IInterview>("Interview", interviewSchema);
 

@@ -4,7 +4,7 @@ import { Metadata } from "next";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  title: "Recruiter Interviews | JobHub",
+  title: "Recruiter Interviews",
   description:
     "Schedule, manage, and track interviews with candidates. Coordinate with your team and candidates to find the perfect fit for your open roles.",
   keywords: [

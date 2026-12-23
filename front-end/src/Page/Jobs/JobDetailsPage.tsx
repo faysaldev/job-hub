@@ -32,7 +32,12 @@ import { useGetSavedJobIdsQuery } from "@/src/redux/features/generals/generalsAp
 import { formatJobSalary, relatedJobs } from "@/src/lib/jobPresentation";
 import { useAuth } from "@/src/hooks/useAuth";
 import { toast } from "sonner";
+import CompanyInsights from "@/src/components/reviews/CompanyInsights";
+import JobMatchCard from "@/src/components/matching/JobMatchCard";
+import SalaryComparisonCard from "@/src/components/matching/SalaryComparisonCard";
 import ApplyJobModal from "@/src/components/jobs/ApplyJobModal";
+import ReferButton from "@/src/components/referrals/ReferButton";
+import ReferralCapture from "@/src/components/referrals/ReferralCapture";
 import ReportJobButton from "@/src/components/jobs/ReportJobButton";
 import gsap from "gsap";
 
@@ -42,6 +47,8 @@ interface PopulatedJob {
   title: string;
   category?: string;
   subcategory?: string;
+  country?: string;
+  experienceLevel?: string;
   bannerUrl?: string;
   company:
     | string
@@ -52,6 +59,7 @@ interface PopulatedJob {
         companyLogo?: string;
         industries?: string;
         companyLocation?: string;
+        reviewStats?: { average: number | null; reviews: number };
         website?: string;
         verification?: { status?: string };
       };
@@ -338,7 +346,9 @@ const JobDetailsPage = () => {
               </Button>
             </div>
           </div>
-          <ReportJobButton jobId={job._id} />
+          <ReferralCapture jobId={job._id} />
+          <ReferButton jobId={job._id} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 disabled:opacity-50" />
+          <ReportJobButton targetId={job._id} />
         </div>
       </div>
 
@@ -462,7 +472,7 @@ const JobDetailsPage = () => {
           {/* Right */}
           <div className="space-y-5">
             {/* Apply */}
-            <Card className="jd-card sticky top-24 overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-xl shadow-[#163B5C]/10 backdrop-blur">
+            <Card className="jd-card relative overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-xl shadow-[#163B5C]/10 backdrop-blur">
               <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#163B5C] to-[#516C83]" />
               <div className="mb-5 mt-2 flex items-start gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#163B5C] text-white">
@@ -511,6 +521,9 @@ const JobDetailsPage = () => {
               </div>
             </Card>
 
+            <JobMatchCard jobId={job._id} />
+            <SalaryComparisonCard job={job} />
+
             {/* Company */}
             <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white/90 p-6 shadow-sm backdrop-blur">
               <h3 className="mb-4 text-lg font-black text-[#163B5C]">
@@ -547,6 +560,7 @@ const JobDetailsPage = () => {
                 <div className="flex items-center gap-2 rounded-2xl bg-[#F6F8FB] px-4 py-3">
                   <MapPin className="h-4 w-4 text-[#163B5C]" /> {companyObj?.companyLocation || job.location}
                 </div>
+                {companyId && <CompanyInsights companyId={companyId} stats={companyObj?.reviewStats} />}
               </div>
               {companyId && (
                 <Link

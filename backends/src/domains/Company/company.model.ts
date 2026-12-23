@@ -18,6 +18,15 @@ export interface ICompany extends Document {
   createdAt: Date;
   updatedAt: Date;
   billingQuotaRevision?: number;
+  /** Counted from published reviews by review.services; never written by the company. */
+  reviewStats?: { average: number | null; reviews: number; interviews: number };
+  startup?: StartupProfile | null;
+}
+export const FUNDING_STAGES = ["bootstrapped", "pre-seed", "seed", "series-a", "series-b", "series-c", "later"] as const;
+/** Shown on the company page of young companies. Money is in US dollars, equity in percent. */
+export interface StartupProfile {
+  stage: (typeof FUNDING_STAGES)[number]; totalRaised?: number; foundedYear?: number; teamSize?: number; investors?: string[];
+  equityMin?: number; equityMax?: number; equityNote?: string;
 }
 
 const companySchema = new mongoose.Schema(
@@ -44,6 +53,12 @@ const companySchema = new mongoose.Schema(
     companyLocation: { type: String },
     website: { type: String },
     description: { type: String },
+    reviewStats: { type: new mongoose.Schema({ average: Number, reviews: { type: Number, default: 0 }, interviews: { type: Number, default: 0 } }, { _id: false }) },
+    startup: { type: new mongoose.Schema({
+      stage: { type: String, enum: FUNDING_STAGES, required: true }, totalRaised: { type: Number, min: 0 }, foundedYear: Number,
+      teamSize: { type: Number, min: 1 }, investors: { type: [{ type: String, maxlength: 80 }], default: undefined },
+      equityMin: { type: Number, min: 0, max: 100 }, equityMax: { type: Number, min: 0, max: 100 }, equityNote: { type: String, maxlength: 300 },
+    }, { _id: false }) },
   },
   {
     timestamps: true,
@@ -56,6 +71,7 @@ companySchema.index({ createdAt: -1 });
 companySchema.index({ careersSlug: 1 }, { unique: true, sparse: true });
 companySchema.index({ companySize: 1, createdAt: -1 });
 companySchema.index({ industries: 1, createdAt: -1 });
+companySchema.index({ "startup.stage": 1, createdAt: -1 }, { sparse: true });
 companySchema.virtual("jobs", {
   ref: "Job",
   localField: "userId",

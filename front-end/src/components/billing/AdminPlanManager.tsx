@@ -11,7 +11,7 @@ const button = "rounded-lg border border-[#cdd9e2] bg-white px-3 py-2 text-sm fo
 const primary = "rounded-lg bg-[#163B5C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315c7b] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 const input = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-blue-700";
 const blank: BillingPlan = { key: "", name: "", description: "", priceCents: 0, currency: "usd", version: 1,
-  enterprise: false, features: [], published: false, isCurrent: false, limits: { activeJobs: 5, teamSeats: 1, monthlyCredits: 0 } };
+  enterprise: false, features: [], published: false, isCurrent: false, limits: { activeJobs: 5, teamSeats: 1, monthlyCredits: 0, suggestedCandidates: 50, skillTests: 100, talentOffers: 50, eventBooths: 5 } };
 const money = (value: number | null) => value === null ? "Custom" : `$${(value/100).toFixed(2)}`;
 export default function AdminPlanManager() {
   const { user, logout, sessionChecked: rehydrated } = useAuth();
@@ -104,8 +104,9 @@ export default function AdminPlanManager() {
           <label className="text-sm font-medium">Monthly price (USD cents)<input className={input} type="number" disabled={draft.enterprise} value={draft.priceCents ?? ""} onChange={e=>change("priceCents",Number(e.target.value))} min={0} max={10000000} required={!draft.enterprise}/></label>
           <label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={!!draft.enterprise} onChange={e=>change("enterprise",e.target.checked)}/>Enterprise / custom contract</label>
           {[{field:"activeJobs" as const,label:"Concurrent job limit",min:0},{field:"teamSeats" as const,label:"Total team seats",min:1},
-            {field:"monthlyCredits" as const,label:"Promotion credits per paid month",min:0}].map(x=><label key={x.field} className="text-sm font-medium">{x.label}<input type="number" className={input} value={draft.limits[x.field]} min={x.min} max={x.field === "monthlyCredits" ? 10000 : 100000} required
-              onChange={e=>setDraft(p=>({...p,limits:{...p.limits,[x.field]:Number(e.target.value)}}))}/></label>)}
+            {field:"monthlyCredits" as const,label:"Promotion credits per paid month",min:0},{field:"suggestedCandidates" as const,label:"Suggested candidates per job",min:0},
+            {field:"skillTests" as const,label:"Skill tests a month",min:0},{field:"talentOffers" as const,label:"Offers to talk a month",min:0},{field:"eventBooths" as const,label:"Event booths a month",min:0}].map(x=><label key={x.field} className="text-sm font-medium">{x.label}<input type="number" className={input} value={draft.limits[x.field] ?? ""} placeholder="Default" min={x.min} max={x.field === "monthlyCredits" ? 10000 : 100000} required={["activeJobs","teamSeats","monthlyCredits"].includes(x.field)}
+              onChange={e=>setDraft(p=>({...p,limits:{...p.limits,[x.field]:e.target.value === "" && !["activeJobs","teamSeats","monthlyCredits"].includes(x.field) ? undefined : Number(e.target.value)}}))}/></label>)}
           <label className="sm:col-span-2 text-sm font-medium">Features (one per line)<textarea className={input} rows={3} value={features} onChange={e=>setFeatures(e.target.value)} maxLength={3000}/></label>
           <div className="sm:col-span-2 flex gap-2"><button className={primary} disabled={saving||creating} type="submit">{saving||creating ? "Saving…" : "Save unpublished version"}</button></div>
         </form>

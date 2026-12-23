@@ -5,6 +5,7 @@ import Job from "../Jobs/job.model";
 import User from "../User/user.model";
 import { companyForActor } from "../Company/company.access";
 import { AppError } from "../../lib/errors";
+import TalentOffer from "../Talent/talent.model";
 import { assertId } from "../../lib/query";
 
 /** A recruiter can only bookmark a visible, searchable candidate. Do not reveal private resumes. */
@@ -28,9 +29,10 @@ export const getCandidateEngagement = async (candidateId: string, actorId: strin
   const application = jobs.length ? await Application.findOne({ applicant: seeker.userId,
     job_id: { $in: jobs }, isWithdrawn: { $ne: true } }).sort({ createdAt: -1 })
     .select("_id status job_id").lean() : null;
-  // A public profile alone never grants access to private messages. There must be an application, and
+  // A public profile alone never grants access to private messages. There must be an accepted offer to talk, or an application and
   // either the candidate allows contact or the team is already handling that application.
-  const canMessage = Boolean(application && (seeker.privacy?.allowContact ||
+  const offer = await TalentOffer.exists({ companyId: company._id, userId: seeker.userId, status: "accepted" });
+  const canMessage = Boolean(offer || application && (seeker.privacy?.allowContact ||
     ["under_review", "shortlisted", "interview", "offer", "hired"].includes(String(application.status))));
   return { status: bookmark?.status || "none", application: application ? {
     id: String(application._id), status: application.status, jobId: String(application.job_id),

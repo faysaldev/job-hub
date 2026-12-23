@@ -11,13 +11,13 @@ const encryptionKey = () => {
   if (!secret || secret.length < 24) throw new Error("MAIL_OUTBOX_KEY/JWT_REFRESH_SECRET must be at least 24 characters");
   return createHash("sha256").update(`jobhub:email-outbox:v1:${secret}`).digest();
 };
-const encrypt = (value: string): string => {
+export const sealText = (value: string): string => {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
   const body = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
   return [iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), body.toString("base64url")].join(".");
 };
-const decrypt = (value: string): string => {
+export const openText = (value: string): string => {
   const [nonce, tag, data] = value.split(".");
   if (!nonce || !tag || !data) throw new Error("Invalid encrypted mail payload");
   const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(nonce, "base64url"));
@@ -33,7 +33,7 @@ export const enqueueAuthEmail = async (data: {
   await MailOutbox.updateMany({ userId: data.userId, purpose: data.purpose,
     status: { $in: ["pending"] } }, { $set: { status: "failed" }, $unset: { encryptedBody: "" } });
   await MailOutbox.create({ userId: data.userId, purpose: data.purpose,
-    to: data.to, subject: data.subject, encryptedBody: encrypt(data.body),
+    to: data.to, subject: data.subject, encryptedBody: sealText(data.body),
     status: "pending", attempts: 0, availableAt: new Date(), expiresAt: data.expiresAt,
     retainUntil: new Date(Date.now() + 24 * 60 * 60 * 1000) });
   // Scheduler is also running; this nudges delivery on new registrations.
@@ -54,7 +54,7 @@ export const enqueueNoticeEmail = async (data: {
   const wanted = data.purpose === "job-alert" ? user?.emailPreferences?.jobAlerts : user?.emailPreferences?.activity;
   if (!user || wanted === false) return false;
   await MailOutbox.create({ userId: user._id, purpose: data.purpose, to: user.email, subject: oneLine(data.subject),
-    encryptedBody: encrypt(`Hi ${user.name},\n\n${data.body}\n\nOpen JobHub: ${frontendUrl()}${data.link}\n\n` +
+    encryptedBody: sealText(`Hi ${user.name},\n\n${data.body}\n\nOpen JobHub: ${frontendUrl()}${data.link}\n\n` +
       "You can turn these emails off in your JobHub account settings."),
     status: "pending", attempts: 0, availableAt: new Date(),
     expiresAt: new Date(Date.now() + 2 * 86400_000), retainUntil: new Date(Date.now() + 3 * 86400_000) });
@@ -71,7 +71,7 @@ export const enqueueTeamInvitation = async (data: {
     status: "pending" }, { $set: { status: "failed" }, $unset: { encryptedBody: "" } }, { session: data.session });
   await MailOutbox.create([{ userId: data.senderId, companyId: data.companyId, purpose: "team-invite",
     to: data.recipient, subject: `Invitation to join ${data.companyName} on JobHub`,
-    encryptedBody: encrypt(`You are invited to join ${data.companyName} on JobHub.\n\nCreate or sign in to a verified recruiter account using this email address, then accept the invitation at: ${data.portalUrl}\n\nThis invitation expires in 7 days.`),
+    encryptedBody: sealText(`You are invited to join ${data.companyName} on JobHub.\n\nCreate or sign in to a verified recruiter account using this email address, then accept the invitation at: ${data.portalUrl}\n\nThis invitation expires in 7 days.`),
     status: "pending", attempts: 0, availableAt: new Date(),
     expiresAt: new Date(Date.now() + 7 * 86400_000), retainUntil: new Date(Date.now() + 9 * 86400_000),
   }], { session: data.session });
@@ -102,7 +102,7 @@ export const deliverQueuedEmails = async (): Promise<number> => {
       { returnDocument: "after", sort: { availableAt: 1 } }).select("+encryptedBody");
       if (!mail) break;
       try {
-        await sendEmail(mail.to, mail.subject, decrypt(mail.encryptedBody));
+        await sendEmail(mail.to, mail.subject, openText(mail.encryptedBody));
         await MailOutbox.updateOne({ _id: mail._id, status: "sending" },
           { $set: { status: "sent", sentAt: new Date() }, $unset: { encryptedBody: "", leaseUntil: "" } });
         completed++;

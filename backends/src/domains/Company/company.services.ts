@@ -1,4 +1,4 @@
-import Company, { ICompany } from "./company.model";
+import Company, { FUNDING_STAGES, ICompany } from "./company.model";
 import { publicJobFilter } from "../Jobs/job.lifecycle";
 import { assertId, escapeRegex, paging } from "../../lib/query";
 import { assertOwnedPublicImage } from "../Asset/asset.services";
@@ -57,7 +57,7 @@ export const getCompanyByUserIdService = async (
 
 /** Single aggregate and facet: no inaccurate count after populate removes inactive accounts. */
 export const getAllCompaniesService = async (query: any = {}): Promise<any> => {
-  const { search, industries, companySize, location } = query;
+  const { search, industries, companySize, location, startup } = query;
   const filters: any = {};
   if (search) {
     const pattern = new RegExp(escapeRegex(search), "i");
@@ -65,6 +65,10 @@ export const getAllCompaniesService = async (query: any = {}): Promise<any> => {
   }
   if (industries) filters.industries = new RegExp(escapeRegex(industries), "i");
   if (companySize) filters.companySize = companySize;
+  if (startup !== undefined) {
+    if (startup !== "any" && !FUNDING_STAGES.includes(startup)) throw new AppError("Invalid funding stage", 400);
+    filters["startup.stage"] = startup === "any" ? { $exists: true } : startup;
+  }
   if (location) filters.companyLocation = new RegExp(escapeRegex(location), "i");
   const bounds = paging(query);
   const skip = (bounds.page - 1) * bounds.limit;
@@ -80,7 +84,7 @@ export const getAllCompaniesService = async (query: any = {}): Promise<any> => {
       rows: [{ $skip: skip }, { $limit: bounds.limit }, { $set: { userId: "$activeUser" } },
         { $project: { companyName: 1, companyLogo: 1, companySize: 1, industries: 1,
           companyLocation: 1, website: 1, description: 1, careersSlug: 1,
-          careersEnabled: 1, createdAt: 1, userId: 1, "verification.status": 1 } }],
+          careersEnabled: 1, createdAt: 1, userId: 1, reviewStats: 1, startup: 1, "verification.status": 1 } }],
       meta: [{ $count: "total" }],
     } },
   ]);

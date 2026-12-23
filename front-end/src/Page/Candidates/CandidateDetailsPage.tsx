@@ -1,5 +1,6 @@
 "use client";
 
+import BadgeList from "@/src/components/skill-tests/BadgeList";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/src/components/ui/card";
@@ -383,6 +384,7 @@ export default function CandidateDetailsPage() {
                     title="Technical Skills"
                     eyebrow={`${seeker.skills.length} skills`}
                   />
+                  <BadgeList skills={(seeker.badges || []).map((badge: { skill: string }) => badge.skill)} />
                   <div className="flex flex-wrap gap-2.5">
                     {seeker.skills.map((skill: string) => (
                       <Badge

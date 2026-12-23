@@ -5,6 +5,7 @@ import { isAllowedOrigin, allowedOrigins } from "./cors";
 import { verifyAccess } from "../domains/Auth/auth.token.services";
 import messageServices from "../domains/Messages/message.services";
 import conversationService from "../domains/Conversations/conversations.services";
+import { boothAccess, boothRoom } from "../domains/Events/event.services";
 import * as notifications from "../domains/Notifications/notifications.service";
 import { AppError } from "../lib/errors";
 import { createAdapter } from "@socket.io/redis-adapter";
@@ -137,6 +138,14 @@ const setUpSocketIO = (server: Server) => {
     socket.on("conversation:leave", (data?: { conversationId?: string }) => {
       if (typeof data?.conversationId === "string") socket.leave(room(data.conversationId));
     });
+    socket.on("booth:join", async (data?: { boothId?: string }) => {
+      try {
+        await boothAccess(String(data?.boothId || ""), { _id: userId, role: socket.userRole! });
+        socket.join(boothRoom(data!.boothId!));
+        socket.emit("booth:joined", { boothId: data!.boothId });
+      } catch (error) { onError(socket, error); }
+    });
+    socket.on("booth:leave", (data?: { boothId?: string }) => { if (typeof data?.boothId === "string") socket.leave(boothRoom(data.boothId)); });
     socket.on("messages:get", async (data?: { conversationId: string; page?: number; limit?: number }) => {
       try {
         const id = data?.conversationId;

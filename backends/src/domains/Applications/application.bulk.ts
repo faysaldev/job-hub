@@ -1,9 +1,6 @@
 import type { Types } from "mongoose";
-import { invalidateMessages } from "../../config/redis";
-import { emitToUser } from "../../config/realtime";
 import { AppError } from "../../lib/errors";
-import conversationService from "../Conversations/conversations.services";
-import messageService from "../Messages/message.services";
+import { postChat } from "../Messages/message.post";
 import { createNotification } from "../Notifications/notifications.service";
 import { companyForActor } from "../Company/company.access";
 import { renderMessage } from "../Templates/template.render";
@@ -13,20 +10,6 @@ import applicationService from "./application.services";
 export type BulkInput = { ids: string[]; status?: "under_review" | "shortlisted" | "interview" | "rejected"; message?: string };
 type Row = { _id: Types.ObjectId; status: string; applicant: { _id: Types.ObjectId; name?: string } | null;
   job_id: { _id: Types.ObjectId; title?: string; author: Types.ObjectId; companyId?: Types.ObjectId } | null };
-
-/** Post a chat message on behalf of a recruiter, outside a socket connection. */
-const sendChat = async (from: string, to: string, content: string) => {
-  const conversation = await conversationService.createConversationService([to, from], from);
-  if (!conversation) throw new AppError("The conversation could not be opened", 409);
-  const conversationId = String(conversation._id);
-  const message = await messageService.createMessageService({ conversationId, senderId: from, receiverId: to, content });
-  await invalidateMessages(conversationId);
-  for (const user of [from, to]) {
-    emitToUser(user, "message:new", { message });
-    emitToUser(user, "conversations:loaded", { conversations: await conversationService.getUserConversationsService(user) });
-  }
-  return conversationId;
-};
 
 /** Move and/or message several candidates. Each one follows the same rules as a single action, and one
  * failure never stops the rest: the result says what happened to each application. */
@@ -50,7 +33,7 @@ export const bulkAction = async (actorId: string, { ids, status, message }: Bulk
     // A rejection carries its message in the email and on the application; there is no chat to continue.
     if (!text || status === "rejected") return;
     let conversationId: string;
-    try { conversationId = await sendChat(actorId, candidate, text); }
+    try { conversationId = await postChat(actorId, candidate, text); }
     catch (error) {
       if (status && error instanceof AppError)
         throw new AppError(`Stage changed, but the chat message was not sent: ${error.message}`, 409);

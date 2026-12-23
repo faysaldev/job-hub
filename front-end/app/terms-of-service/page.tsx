@@ -2,7 +2,7 @@ import TermsOfServicePage from "@/src/Page/TermsOfService/TermsOfServicePage";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | JobHub",
+  title: "Terms of Service",
   description:
     "Read the JobHub Terms of Service. Understand the rules, guidelines, and legal agreements for using our recruitment platform.",
   robots: { index: false, follow: false },

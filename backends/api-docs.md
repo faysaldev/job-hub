@@ -93,6 +93,33 @@ the rule. `country` is an ISO 3166 code such as `BD`; the front end needs it for
 Skills are saved under one shared name (`react.js` becomes `React`) on jobs and seeker profiles, and searches find
 every spelling. The list is in `src/lib/skills.ts` and at `GET /generals/skills`.
 
+## Matching
+
+| Method | Path | Who |
+|---|---|---|
+| `GET` | `/job-seekers/recommended-jobs` | seeker |
+| `GET` | `/job/matches?ids=a,b` | seeker, at most 50 open jobs |
+| `GET` | `/job/:jobId/candidates` | recruiter (owner, admin or recruiter in the team) |
+| `POST` | `/job-seekers/resume/parse` | seeker, 20 an hour |
+| `GET` | `/generals/salary-insights` | anyone |
+
+**Score.** A fixed formula in `src/domains/Matching/match.score.ts`, worked out on every request and never stored:
+skills 50, experience 20, location 15, expected pay 15. A part that cannot be compared (such as pay in another currency)
+is left out and the others count for more. Without skills on both sides `match` is `null`. A `match` holds `score`,
+`parts` (0-100 each), `matchedSkills` and `missingSkills`. Suggestions need a score of at least 40.
+
+**Privacy.** Suggested candidates are people with a public, searchable profile who have not applied. Anyone who blocked,
+or was blocked by, a member of the hiring team is left out. Recruiters never receive expected pay or preferences, and pay
+is not part of the score they see. `GET /applications/recruiter` adds `match` for applicants with a public profile only.
+
+**Resume suggestions.** `resume` is an uploaded `asset:<id>`; without it the resume on the profile is used. The answer has
+the same field names as the profile. Nothing is saved, and links to other sites are never fetched. A scan without text
+returns 422. PDFs are read in a separate thread with a memory and time limit.
+
+**Salary insights.** Filters: `q` (title), `category`, `subcategory`, `experienceLevel`, `country`, `currency`. Pay from
+jobs of the last 12 months as yearly amounts, in one currency. `overall` is `null` until there are 5 jobs from 3 companies;
+the same rule applies to each entry in `levels`.
+
 ## Templates
 
 | Method | Path | Who |
@@ -159,6 +186,10 @@ candidate as `employer_message`; otherwise it goes to the chat and by email.
 | `POST` | `/billing/admin/plans` | admin |
 | `PATCH` | `/billing/admin/plans/:id` | admin |
 
+Plan limits are `activeJobs`, `teamSeats`, `monthlyCredits`, `suggestedCandidates` (per job), and `skillTests`,
+`talentOffers` and `eventBooths` (per calendar month). The last four are optional: a plan saved without them gets defaults.
+`usage` on the dashboard counts what was used this month.
+
 ## Interviews
 
 | Method | Path | Who |
@@ -169,6 +200,16 @@ candidate as `employer_message`; otherwise it goes to the chat and by email.
 | `PUT` | `/interviews/:interviewId/status` | recruiter |
 | `PATCH` | `/interviews/:interviewId/scorecard` | recruiter |
 | `PATCH` | `/interviews/:interviewId/reschedule` | recruiter |
+| `GET` | `/interviews/invites` | seeker, recruiter |
+| `POST` | `/interviews/invites` | recruiter |
+| `POST` | `/interviews/invites/:inviteId/book` | seeker |
+| `DELETE` | `/interviews/invites/:inviteId` | recruiter |
+| `GET` | `/interviews/:interviewId/calendar.ics` | the people in the interview |
+
+- **Self-booking:** an invite holds up to 14 time windows (`windows: [{ date, start_time, end_time }]`, `timeZone`) and a
+  `durationMinutes`. The candidate books one start time with `{ startAt }`. Times that are taken or past are left out, and
+  two people can never book the same one.
+- `calendar.ics` is a calendar file that opens in Google Calendar, Outlook and Apple Calendar. There is no two-way sync.
 
 ## Conversations
 
@@ -188,6 +229,12 @@ candidate as `employer_message`; otherwise it goes to the chat and by email.
 | Method | Path | Who |
 |---|---|---|
 | `GET` | `/notifications/unread/count` | signed in |
+| `GET` | `/notifications/push/key` | signed in |
+| `POST` | `/notifications/push` | signed in |
+| `DELETE` | `/notifications/push` | signed in |
+
+Push notifications use the browser's own push service and need no paid key. The signing keys are made once and kept,
+encrypted, in the database, unless `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set. Signing out ends push on that device.
 
 ## File uploads
 
@@ -234,8 +281,80 @@ every 10 seconds.
 | `conversation:join`, `conversation:leave` | |
 | `message:send`, `message:edit`, `message:delete`, `message:read` | `message:new`, `message:read` and others |
 | `notification:read`, `notification:readAll` | `notification:new` |
+| `booth:join`, `booth:leave` with `{ boothId }` | `booth:joined`, `booth:message`, `booth:message-removed` |
 | | `socket:error`: why an event was refused |
 
 ## Health
 
 `GET /healthz` (process is up) and `GET /readyz` (database is reachable) are at the server root, not under `/api/v1`.
+
+## Reviews, reply times and startup profiles
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /reviews/company/:companyId?kind=review\|interview&sort=newest\|highest\|lowest&page=` | Anyone | Published reviews and a summary. Never says who the author is; dates are given by month |
+| `GET /reviews/mine` | Seeker | Own reviews with their status and any rejection reason |
+| `POST /reviews` | Seeker | One `review` and one `interview` per company. Starts as `pending` |
+| `PUT /reviews/:id`, `DELETE /reviews/:id` | Author | An edited review is checked again and loses the employer's reply |
+| `PUT /reviews/:id/reply`, `DELETE /reviews/:id/reply` | Owner, company admin | Public reply `{ text }` to a published review |
+| `GET /recruiter-company/:id/reply-time` | Anyone | `{ replies: { medianHours, replyPercent, replies } }`, or `null` below five answers in six months |
+| `PATCH /applications/:id` `{ action: "viewed" }` | Hiring team | Records the first time the application was opened. The candidate sees it |
+| `GET /recruiter-company/all?startup=any\|<stage>` | Anyone | Companies with a startup profile |
+
+- Staff check reviews with `GET /operations/records?kind=reviews` and the action `moderate-review` (`published`, `rejected`, `remove-reply`). The company rating (`reviewStats`) is recounted in the same transaction.
+- A startup profile is the `startup` object of `PUT /recruiter-company`; `null` removes it.
+
+## Skill tests and badges
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /skill-tests` | Anyone | Public tests, written by staff |
+| `GET /skill-tests/mine` | Seeker | Own attempts, badges and tests sent by employers |
+| `POST /skill-tests/:id/start`, `POST /skill-tests/attempts/:id/start` | Seeker | Start a public test, or one an employer sent |
+| `GET /skill-tests/attempts/:id`, `POST /skill-tests/attempts/:id/submit` | Seeker | The questions, and `{ answers }` (`null` for a skipped one) |
+| `GET /skill-tests/manage`, `GET /skill-tests/manage/:id` | Recruiter, admin | Own tests, with the right answers |
+| `POST /skill-tests`, `PUT /skill-tests/:id`, `PATCH /skill-tests/:id` | Recruiter, admin | Write, edit, and set `draft`, `published` or `archived` |
+| `POST /skill-tests/:id/send` | Recruiter | Send a company test to up to 50 applicants. Counts towards the plan |
+
+Right answers never leave the server while a test is open, and the server keeps the time. Only staff tests give a public
+badge, which also counts in match scores. Results of a company test stay with that company.
+
+## Referrals
+
+| Method and path | Who | What |
+|---|---|---|
+| `POST /referrals` `{ jobId }` | Seeker, recruiter | Own link for a job. Asking again gives the same one |
+| `GET /referrals/mine` | Seeker, recruiter | Visits, applications and hires from own links |
+| `GET /referrals/company` | Recruiter | Referrals to the company's jobs |
+| `POST /referrals/:code/visit` `{ jobId }` | Anyone | Counts a visit |
+
+An application names its referrer with `referral_code`. People cannot refer themselves.
+
+## Offers to talk (reverse hiring)
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /talent?jobId=&skill=&location=&experienceLevel=&page=` | Recruiter | People open to offers, without names. `jobId` adds a match score |
+| `POST /talent/offers` | Recruiter | `talentId`, `title`, `salaryMin`, `salaryMax`, `currency`, `period`, `message`, optional `jobId`. Counts towards the plan |
+| `GET /talent/offers`, `DELETE /talent/offers/:id` | Recruiter | Offers sent, and withdrawing one |
+| `GET /talent/offers/mine` | Seeker | Offers received |
+| `POST /talent/offers/:id/answer` `{ answer: "accept"\|"decline" }` | Seeker | Accepting shares the name and email and opens a chat |
+
+- People appear only with `privacy.openToOffers` on (off by default). Employers they work or worked for, and people they
+  blocked or who blocked them, never see them. A headline that names the person or an employer is left out.
+- An offer is open for 14 days. The same company can write to the same person again after 90 days.
+
+## Hiring events
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /events`, `GET /events/:id` | Anyone | Published events with their booths |
+| `POST /events/:id/register`, `DELETE /events/:id/register` | Seeker | Join or leave |
+| `PUT /events/:id/booth`, `DELETE /events/:id/booth` | Recruiter | Open, edit or close the company's booth. Counts towards the plan |
+| `GET /events/booths/:id/messages?before=` | Joined seekers, booth team, admin | Chat, newest page first |
+| `POST /events/booths/:id/messages` `{ text }` | Joined seekers, booth team | Only while the event is live |
+| `DELETE /events/messages/:id` | Author, booth team, admin | Remove a message for everyone |
+| `GET /events/manage`, `POST /events`, `PUT /events/:id`, `PATCH /events/:id` | Admin | Plan, edit, and set `published` or `cancelled` |
+
+Chat is text only and visible to everyone in the booth. Report a message with `POST /operations/reports` and
+`targetKind: "event-message"`.

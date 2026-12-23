@@ -6,6 +6,7 @@ import User from "../User/user.model";
 import { AppError } from "../../lib/errors";
 import { assertId } from "../../lib/query";
 import { companyForActor } from "../Company/company.access";
+import TalentOffer from "../Talent/talent.model";
 import Seeker from "../Seeker/seeker.model";
 import Message from "../Messages/message.model";
 
@@ -13,6 +14,9 @@ import Message from "../Messages/message.model";
 const SCREENED = ["under_review", "shortlisted", "interview", "offer", "hired"] as const;
 const companyJobIds = (company: { _id: Types.ObjectId; userId: Types.ObjectId }) =>
   Job.distinct("_id", { $or: [{ companyId: company._id }, { author: company.userId }] });
+
+/** The candidate accepted this company's offer to talk, which opens a chat without an application. */
+const acceptedOffer = (companyId: Types.ObjectId, userId: Types.ObjectId) => TalentOffer.exists({ companyId, userId, status: "accepted" });
 
 /** Checked on every send, because access can end after a thread was opened. */
 const assertCanMessage = async (senderId: string, receiverId: string) => {
@@ -31,8 +35,8 @@ const assertCanMessage = async (senderId: string, receiverId: string) => {
     if (error instanceof AppError && error.statusCode < 500) return null;
     throw error;
   });
-  if (!workspace || !(await Application.exists({ applicant: seeker._id, isWithdrawn: { $ne: true },
-    job_id: { $in: await companyJobIds(workspace.company) } })))
+  if (!workspace || (!(await Application.exists({ applicant: seeker._id, isWithdrawn: { $ne: true },
+    job_id: { $in: await companyJobIds(workspace.company) } })) && !(await acceptedOffer(workspace.company._id, seeker._id))))
     throw new AppError("This conversation is closed because there is no active application", 403);
 };
 
@@ -77,13 +81,13 @@ const createConversationService = async (ids: string[], currentUserId: string,
     // Team recruiters can contact candidates for applications belonging to their active workspace.
     // Revoked team members must not open new threads by knowing a candidate's user ID.
     const { company } = await companyForActor(String(recruiterId), "applications");
-    const jobs = await companyJobIds(company);
-    if (!(await Application.exists({ applicant: seekerId, job_id: { $in: jobs }, isWithdrawn: { $ne: true } }))) {
+    const jobs = await companyJobIds(company), offer = await acceptedOffer(company._id, seekerId);
+    if (!offer && !(await Application.exists({ applicant: seekerId, job_id: { $in: jobs }, isWithdrawn: { $ne: true } }))) {
       throw new AppError("Conversation requires an active application with your company", 403);
     }
     // A candidate whose application is being handled can be messaged by the whole hiring team, exactly
     // like the job's owner. Before that, the candidate's contact preference decides.
-    if (String(recruiterId) === currentUserId &&
+    if (!offer && String(recruiterId) === currentUserId &&
         !(await Application.exists({ applicant: seekerId, job_id: { $in: jobs }, isWithdrawn: { $ne: true }, status: { $in: SCREENED } })) &&
         !(await Seeker.exists({ userId: seekerId, "privacy.allowContact": true })))
       throw new AppError("Candidate does not allow direct contact", 403);

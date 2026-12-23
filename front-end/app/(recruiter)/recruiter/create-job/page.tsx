@@ -3,7 +3,7 @@ import { Metadata } from "next";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  title: "Create Job | JobHub",
+  title: "Create Job",
   description:
     "Create a new job opening with detailed information about the role, responsibilities, and qualifications. Attract top talent to your company.",
   keywords: [

@@ -1,6 +1,6 @@
 import { baseApi } from "@/src/redux/baseApi/baseApi";
 
-export interface PlanLimits { activeJobs: number; teamSeats: number; monthlyCredits: number }
+export interface PlanLimits { activeJobs: number; teamSeats: number; monthlyCredits: number; suggestedCandidates?: number; skillTests?: number; talentOffers?: number; eventBooths?: number }
 export interface BillingPlan {
   _id?: string; key: string; version: number; name: string; description: string;
   priceCents: number|null; currency: "usd"; limits: PlanLimits; features: string[];
@@ -10,7 +10,7 @@ export interface BillingDashboard {
   company: { id: string; name?: string }; teamRole: "owner"|"admin"|"recruiter"|"interviewer";
   plan: { key: string; version: number; name: string; limits: PlanLimits; priceCents: number; currency: "usd" };
   subscription: { status: string; paidThrough: string|null; paid: boolean; cancelAtPeriodEnd?: boolean; scheduledPlan?: { key: string; name: string } | null };
-  usage: { activeJobs: number; openJobs?: number; scheduledJobs?: number; publishedJobs?: number; quotaOverage?: number; teamSeats: number; creditBalance: number; limits: PlanLimits };
+  usage: { activeJobs: number; openJobs?: number; scheduledJobs?: number; publishedJobs?: number; quotaOverage?: number; teamSeats: number; creditBalance: number; skillTests?: number; talentOffers?: number; eventBooths?: number; limits: PlanLimits };
   invoices: { _id: string; amountPaidCents: number; currency: string; invoiceUrl?: string; paidAt: string; planKey: string; planVersion: number }[];
   promotions: { _id: string; jobId: string; durationDays: number; status: string; source: string; startsAt?: string; endsAt?: string }[];
 }

@@ -2,7 +2,7 @@ import { Schema, model } from "mongoose";
 
 const schema = new Schema({
   reporterId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
-  targetKind: { type: String, enum: ["job", "company", "user"], required: true, immutable: true },
+  targetKind: { type: String, enum: ["job", "company", "user", "review", "event-message"], required: true, immutable: true },
   targetId: { type: Schema.Types.ObjectId, required: true, immutable: true },
   category: { type: String, enum: ["spam", "fraud", "harassment", "misleading", "other"], required: true },
   description: { type: String, trim: true, required: true, maxlength: 2000 },

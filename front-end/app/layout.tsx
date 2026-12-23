@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import ReduxProvider from "@/src/Provider/ReduxProvider";
+import PushKeeper from "@/src/components/notifications/PushKeeper";
 import SocketProvider from "@/src/Provider/SocketProvider";
 import { Toaster } from "sonner";
 
@@ -18,5 +19,5 @@ export const metadata: Metadata = {
   category: "jobs",
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className={inter.variable}><body className="antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" richColors closeButton />{children}</SocketProvider></ReduxProvider></body></html>;
+  return <html lang="en" className={inter.variable}><body className="antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" richColors closeButton /><PushKeeper />{children}</SocketProvider></ReduxProvider></body></html>;
 }

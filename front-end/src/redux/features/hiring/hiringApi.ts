@@ -1,4 +1,5 @@
 import { baseApi } from "@/src/redux/baseApi/baseApi";
+import type { Match } from "@/src/lib/match";
 import type { ScreeningAnswer, ScreeningQuestion } from "@/src/lib/screening";
 export type TeamRole = "owner" | "admin" | "recruiter" | "interviewer";
 export interface TeamMember {
@@ -21,7 +22,11 @@ export interface ATSApplication {
   screeningAnswers?: ScreeningAnswer[];
   /** At least one must-have answer was missed. */
   screeningFlagged?: boolean;
-  resume_url: string; cover_letter?: string; createdAt: string;
+  /** Null when the candidate keeps their profile private or either side lists no skills. */
+  match?: Match | null;
+  tests?: Array<{ _id: string; title: string; status: "invited" | "active" | "submitted" | "expired"; score?: number; passed?: boolean }>;
+  referredBy?: string;
+  resume_url: string; cover_letter?: string; createdAt: string; viewedAt?: string;
   allowedTransitions?: Array<"under_review" | "shortlisted" | "interview" | "hired" | "rejected">;
   /** The previous offer lapsed, so a new one may be sent. */
   canSendOffer?: boolean;

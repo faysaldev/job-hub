@@ -16,8 +16,6 @@ import {
   Calendar,
   ShieldCheck,
   Target,
-  Users2,
-  Zap,
   Clock,
   DollarSign,
   Loader2,
@@ -35,6 +33,11 @@ import Header from "@/src/components/common/Header";
 import Footer from "@/src/components/common/Footer";
 import { toast } from "sonner";
 import gsap from "gsap";
+import CompanyReviews from "@/src/components/reviews/CompanyReviews";
+import StartupCard from "@/src/components/reviews/StartupCard";
+import { Stars } from "@/src/components/reviews/Stars";
+import { useGetReplyTimeQuery } from "@/src/redux/features/reviews/reviewsApi";
+import { waitingTime } from "@/src/lib/companyInsights";
 
 const CompanyDetailsPage = () => {
   const { id } = useParams();
@@ -56,6 +59,7 @@ const CompanyDetailsPage = () => {
     error,
   } = useGetSingleCompanyQuery(id as string);
   const company = response?.data;
+  const { data: replyTime } = useGetReplyTimeQuery(String(id), { skip: !company });
 
   useEffect(() => {
     if (!isLoading && company) {
@@ -208,6 +212,11 @@ const CompanyDetailsPage = () => {
                 <h1 className="text-4xl font-black tracking-tight text-white md:text-6xl">
                   {company.companyName}
                 </h1>
+                {(!!company.reviewStats?.reviews || replyTime) && <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-white lg:justify-start">
+                  {!!company.reviewStats?.reviews && <a href="#reviews" className="inline-flex items-center gap-2 underline-offset-4 hover:underline"><Stars value={company.reviewStats.average || 0} />
+                    {company.reviewStats.average?.toFixed(1)} · {company.reviewStats.reviews} {company.reviewStats.reviews === 1 ? "review" : "reviews"}</a>}
+                  {replyTime && <span className="inline-flex items-center gap-2"><Clock className="h-4 w-4 text-white/70" />Usually replies to applications in {waitingTime(replyTime.medianHours)}</span>}
+                </div>}
                 {isJobSeeker && <button type="button" onClick={() => void toggleFollow()}
                   disabled={followingLoading || updatingFollow}
                   aria-pressed={isFollowing} className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white px-4 py-2 text-sm font-semibold text-[#163B5C] disabled:opacity-60">
@@ -377,33 +386,8 @@ const CompanyDetailsPage = () => {
                 </Card>
               )}
 
-              {/* Mission & Culture */}
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <Card className="main-card rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-sm backdrop-blur">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#163B5C]/10">
-                    <Zap className="h-6 w-6 text-amber-500" />
-                  </div>
-                  <h4 className="mb-2 text-lg font-black text-[#163B5C]">
-                    Our Mission
-                  </h4>
-                  <p className="text-sm font-medium leading-relaxed text-[#516C83]">
-                    To innovate and lead in the {company.industries} sector
-                    through excellence and technology.
-                  </p>
-                </Card>
-                <Card className="main-card rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-sm backdrop-blur">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50">
-                    <Users2 className="h-6 w-6 text-emerald-500" />
-                  </div>
-                  <h4 className="mb-2 text-lg font-black text-[#163B5C]">
-                    Our Culture
-                  </h4>
-                  <p className="text-sm font-medium leading-relaxed text-[#516C83]">
-                    We foster a collaborative environment where every team
-                    member is empowered to grow.
-                  </p>
-                </Card>
-              </div>
+              {company.startup && <StartupCard startup={company.startup} />}
+              <CompanyReviews companyId={company._id} companyName={company.companyName} />
             </div>
           </div>
         </div>

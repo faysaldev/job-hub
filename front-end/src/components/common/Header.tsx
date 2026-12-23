@@ -10,6 +10,8 @@ import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsAp
 const siteLinks = [
   { href: "/job", label: "Finds Jobs" },
   { href: "/companies", label: "Company Reviews" },
+  { href: "/salaries", label: "Salaries" },
+  { href: "/events", label: "Events" },
   { href: "/candidates", label: "Find Resumes" },
   { href: "/about", label: "About Us" },
 ];

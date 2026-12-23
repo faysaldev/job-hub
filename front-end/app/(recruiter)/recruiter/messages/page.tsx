@@ -3,7 +3,7 @@ import { Metadata } from "next";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  title: "Recruiter Messages | JobHub",
+  title: "Recruiter Messages",
   description:
     "Manage candidate messages, track conversations, and coordinate interviews through the secure JobHub messaging system.",
   keywords: [

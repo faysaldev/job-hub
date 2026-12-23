@@ -2,6 +2,10 @@ import { z } from "zod";
 import { socialLink, webLink } from "../../lib/links";
 import { normalizeSkills } from "../../lib/skills";
 
+/** The form sends "" for a list left on "Select": that means not chosen, and clears an earlier choice. */
+const choice = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z.union([z.enum(values), z.literal("").transform(() => null), z.null()]).optional();
+
 const workExperienceSchema = z.object({
   position: z.string().optional(),
   durationFrom: z.string().optional(),
@@ -41,22 +45,19 @@ const socialProfilesSchema = z.object({
 export const createSeekerValidation = z.object({
   userLocation: z.string().optional(),
   privacy: z.object({ profileVisibility: z.enum(["private", "public"]), searchable: z.boolean(),
-    allowContact: z.boolean() }).partial().optional(),
+    allowContact: z.boolean(), openToOffers: z.boolean() }).partial().optional(),
   preferences: z.object({ jobTypes: z.array(z.enum(["full-time", "part-time", "contract", "internship", "freelance"])).max(5).optional(),
     locations: z.array(z.string().max(120)).max(12).optional(), expectedSalaryMin: z.number().finite().min(0).optional(),
-    expectedSalaryMax: z.number().finite().min(0).optional(), willingToRelocate: z.boolean().optional() }).optional(),
+    expectedSalaryMax: z.number().finite().min(0).optional(),
+    expectedSalaryCurrency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code").optional(), willingToRelocate: z.boolean().optional() }).optional(),
 
   designation: z.string().optional(),
   aboutMe: z.string().optional(),
   skills: z.array(z.string().max(100)).max(150).transform(normalizeSkills).optional(),
   totalExperience: z.string().optional(),
-  experienceLevel: z
-    .enum(["entry-level", "mid-level", "senior-level", "expert"])
-    .optional(),
-  availability: z
-    .enum(["immediately", "1-week", "2-weeks", "1-month"])
-    .optional(),
-  jobType: z.enum(["hybrid", "onsite", "remote"]).optional(),
+  experienceLevel: choice(["entry-level", "mid-level", "senior-level", "expert"]),
+  availability: choice(["immediately", "1-week", "2-weeks", "1-month"]),
+  jobType: choice(["hybrid", "onsite", "remote"]),
   recentProjects: z.array(projectSchema).optional(),
   workExperiences: z.array(workExperienceSchema).optional(),
   educations: z.array(educationSchema).optional(),
@@ -69,22 +70,19 @@ export const createSeekerValidation = z.object({
 export const updateSeekerValidation = z.object({
   userLocation: z.string().optional(),
   privacy: z.object({ profileVisibility: z.enum(["private", "public"]), searchable: z.boolean(),
-    allowContact: z.boolean() }).partial().optional(),
+    allowContact: z.boolean(), openToOffers: z.boolean() }).partial().optional(),
   preferences: z.object({ jobTypes: z.array(z.enum(["full-time", "part-time", "contract", "internship", "freelance"])).max(5).optional(),
     locations: z.array(z.string().max(120)).max(12).optional(), expectedSalaryMin: z.number().finite().min(0).optional(),
-    expectedSalaryMax: z.number().finite().min(0).optional(), willingToRelocate: z.boolean().optional() }).optional(),
+    expectedSalaryMax: z.number().finite().min(0).optional(),
+    expectedSalaryCurrency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code").optional(), willingToRelocate: z.boolean().optional() }).optional(),
 
   designation: z.string().optional(),
   aboutMe: z.string().optional(),
   skills: z.array(z.string().max(100)).max(150).transform(normalizeSkills).optional(),
   totalExperience: z.string().optional(),
-  experienceLevel: z
-    .enum(["entry-level", "mid-level", "senior-level", "expert"])
-    .optional(),
-  availability: z
-    .enum(["immediately", "1-week", "2-weeks", "1-month"])
-    .optional(),
-  jobType: z.enum(["hybrid", "onsite", "remote"]).optional(),
+  experienceLevel: choice(["entry-level", "mid-level", "senior-level", "expert"]),
+  availability: choice(["immediately", "1-week", "2-weeks", "1-month"]),
+  jobType: choice(["hybrid", "onsite", "remote"]),
   recentProjects: z.array(projectSchema).optional(),
   workExperiences: z.array(workExperienceSchema).optional(),
   educations: z.array(educationSchema).optional(),
@@ -92,6 +90,11 @@ export const updateSeekerValidation = z.object({
   portfolio: webLink.optional(),
   socialProfiles: socialProfilesSchema.optional(),
   // Profile strength is calculated by the server, not controlled by a client.
+});
+
+export const parseResumeValidation = z.object({
+  /** An uploaded file, e.g. one not saved to the profile yet. Defaults to the resume on the profile. */
+  resume: z.string().regex(/^asset:[a-f0-9]{24}$/i, "Upload a PDF or DOCX file first").optional(),
 });
 
 const seekerValidation = {

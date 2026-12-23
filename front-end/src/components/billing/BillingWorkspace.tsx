@@ -9,6 +9,7 @@ import { usePublicPlansQuery, useBillingDashboardQuery, useBillingActionMutation
 const primary = "rounded-lg bg-[#163B5C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#294e6d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "rounded-lg border border-[#cdd9e2] bg-white px-4 py-2.5 text-sm font-semibold text-[#163B5C] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50";
 const money = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents/100);
+const limitText = (value: number) => value >= 100000 ? "Unlimited" : value.toLocaleString("en-US");
 export default function BillingWorkspace() {
   const search = useSearchParams();
   const [busy, setBusy] = useState("");
@@ -63,9 +64,12 @@ export default function BillingWorkspace() {
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {[{ label:"Published + scheduled slots", value:profile.usage.activeJobs, max:profile.usage.limits.activeJobs },
           { label:"Reserved team seats", value:profile.usage.teamSeats, max:profile.usage.limits.teamSeats },
-          { label:"Available sponsor credits", value:profile.usage.creditBalance, max: null }].map(item =>
+          { label:"Available sponsor credits", value:profile.usage.creditBalance, max: null },
+          { label:"Skill tests sent this month", value:profile.usage.skillTests ?? 0, max:profile.usage.limits.skillTests ?? null },
+          { label:"Offers to talk this month", value:profile.usage.talentOffers ?? 0, max:profile.usage.limits.talentOffers ?? null },
+          { label:"Event booths this month", value:profile.usage.eventBooths ?? 0, max:profile.usage.limits.eventBooths ?? null }].map(item =>
           <div key={item.label} className="rounded-lg border border-[#e1e8ef] bg-[#f8fafc] p-4"><p className="text-xs text-slate-600">{item.label}</p>
-            <p className="mt-1 text-2xl font-semibold text-[#163B5C]">{item.value}{item.max !== null && <span className="text-sm font-normal text-slate-500"> / {item.max}</span>}</p></div>)}
+            <p className="mt-1 text-2xl font-semibold text-[#163B5C]">{item.value}{item.max !== null && <span className="text-sm font-normal text-slate-500"> / {limitText(item.max)}</span>}</p></div>)}
       </div>
       {(profile.usage.quotaOverage || 0) > 0 && <p role="status" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Your existing listings exceed the current plan by {profile.usage.quotaOverage}. They remain intact; new publishing is paused until capacity is available or the plan is upgraded.</p>}
       <p className="mt-3 text-xs text-slate-500">{profile.usage.openJobs ?? 0} open for applications · {profile.usage.scheduledJobs ?? 0} scheduled · {profile.usage.publishedJobs ?? 0} published in total (including expired)</p>
@@ -83,9 +87,11 @@ export default function BillingWorkspace() {
           <p className="mt-1 min-h-10 text-sm text-slate-600">{plan.description}</p>
           <p className="mt-3 text-3xl font-semibold text-[#163B5C]">{plan.enterprise ? "Custom" : money(plan.priceCents || 0)}{!plan.enterprise && <span className="ml-1 text-sm font-normal text-slate-500">/month</span>}</p>
           <div className="mt-5 space-y-2 text-sm text-slate-700">
-            <p><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{plan.limits.activeJobs} concurrent job postings</p>
-            <p><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{plan.limits.teamSeats} total seats</p>
+            <p><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{limitText(plan.limits.activeJobs)} concurrent job postings</p>
+            <p><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{limitText(plan.limits.teamSeats)} total seats</p>
             <p><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{plan.limits.monthlyCredits} 7-day sponsor credits / paid month</p>
+            {([["suggestedCandidates", "suggested candidates per job"], ["skillTests", "skill tests a month"], ["talentOffers", "offers to talk a month"], ["eventBooths", plan.limits.eventBooths === 1 ? "event booth a month" : "event booths a month"]] as const).map(([key, label]) => plan.limits[key] !== undefined &&
+              <p key={key}><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{limitText(plan.limits[key])} {label}</p>)}
             {plan.features.map((item,i)=><p key={i}><Check className="mr-2 inline h-4 w-4 text-[#315f81]"/>{item}</p>)}
           </div>
           <div className="mt-auto pt-6">{plan.enterprise ? <p className="text-xs text-slate-600">Contact the platform administrator for an enterprise contract.</p> :

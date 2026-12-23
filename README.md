@@ -41,7 +41,18 @@ A Next.js front end talks to one Express API over REST and Socket.IO.
 - Apply to jobs
 - Track application status
 - Answer employers' screening questions
-- Receive job recommendations
+- Fill a profile from a PDF or DOCX resume, without AI
+- See a match score and missing skills on every job
+- Get a list of jobs that fit their profile
+- Compare pay by role, country and level
+- Review companies and share interview experiences
+- See when an application was opened and how fast a company usually answers
+- Pick an interview time and add it to any calendar
+- Take skill tests and show the badges
+- Refer friends with a link and see who was hired
+- Get offers with the pay shown, and stay anonymous until they accept
+- Meet employers in live hiring events
+- Get phone and browser notifications
 
 ### For Employers
 - Post job listings
@@ -50,12 +61,18 @@ A Next.js front end talks to one Express API over REST and Socket.IO.
 - Ask screening questions and flag missed must-haves
 - Reuse message and job templates
 - Show open jobs in Google Jobs (set `NEXT_PUBLIC_SITE_URL`)
-- Search for candidates
-- Schedule interviews
+- Search for candidates and see suggestions for each job
+- Schedule interviews, or let candidates choose from offered times
+- Reply to reviews and show a startup profile (funding, team size, equity)
+- Write skill tests and send them to applicants
+- See which hires came from referrals
+- Send offers to talk to people who are open to them
+- Run a booth with live chat at hiring events
 
 ### For Administrators
 - User management
-- Content moderation
+- Content moderation, including reviews and event chat
+- Skill tests, hiring events and plan limits
 - Analytics and reporting
 - System monitoring
 

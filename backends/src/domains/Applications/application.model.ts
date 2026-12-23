@@ -52,6 +52,10 @@ const applicationSchema = new Schema(
       type: { type: String, required: true }, answer: { type: Schema.Types.Mixed, required: true },
       passed: { type: Boolean, select: false } }], default: undefined },
     screeningFlagged: { type: Boolean, select: false },
+    /** First time the hiring team opened it or acted on it. The candidate can see this. */
+    viewedAt: Date,
+    /** Whose link brought the candidate. The hiring team sees the name; the candidate and referrer see no IDs. */
+    referral: { type: { _id: false, linkId: { type: Types.ObjectId, ref: "ReferralLink" }, referrerId: { type: Types.ObjectId, ref: "User" } }, default: undefined, select: false },
     /** Sent with a rejection; the candidate can read it. */
     employer_message: { type: String, trim: true, maxlength: 4000 },
     rejection_note: {
@@ -69,6 +73,7 @@ applicationSchema.index({ job_id: 1, boostPriority: -1, createdAt: -1 });
 applicationSchema.index({ job_id: 1, status: 1, createdAt: -1 });
 applicationSchema.index({ job_id: 1, screeningFlagged: 1, createdAt: -1 });
 applicationSchema.index({ applicant: 1, status: 1, createdAt: -1 });
+applicationSchema.index({ "referral.referrerId": 1 }, { sparse: true });
 applicationSchema.index({ stripeCheckoutSessionId: 1 }, { sparse: true });
 const Application = mongoose.model("Application", applicationSchema);
 

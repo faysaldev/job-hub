@@ -6,6 +6,7 @@ import { ProtectedRequest } from "../../types/protected-request";
 import { addActivityLogService } from "../Seeker/seeker.services";
 import { createBoostSession } from "../Stripe/stripe.controller";
 import { AppError } from "../../lib/errors";
+import { notifyReferrer } from "../Referrals/referral.services";
 import { bulkAction } from "./application.bulk";
 
 const success = (res: Response, message: string, data: any, code = 200) => res.status(code).json(
@@ -15,6 +16,7 @@ const createApplication = asyncHandler(async (req: ProtectedRequest, res: Respon
   // Side effects must not turn an already-saved application into a client-visible failure.
   await Promise.allSettled([
     service.notifyNewApplication(job, req.user!._id),
+    notifyReferrer(application._id, "applied"),
     addActivityLogService(req.user!._id, `Applied for ${job.title}`),
   ]);
   let checkoutData = null;

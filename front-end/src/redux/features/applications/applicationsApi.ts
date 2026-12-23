@@ -4,6 +4,7 @@ import { Application, ApplicationStatus } from "@/src/types";
 import type { ATSApplication } from "@/src/redux/features/hiring/hiringApi";
 export type ATSAction =
  | { action: "stage"; status: "under_review" | "shortlisted" | "interview" | "hired" | "rejected"; note?: string }
+ | { action: "viewed" }
  | { action: "note"; text: string }
  | { action: "offer"; salary: number; currency: string; expiresAt: string; message?: string }
  | { action: "offer-response"; decision: "accepted" | "declined" };
@@ -17,6 +18,7 @@ const applicationsApi = baseApi.injectEndpoints({
         cover_letter: string;
         resume_url: string;
         boost?: boolean;
+        referral_code?: string;
         screening_answers?: Array<{ question_id: string; answer: string }>;
       }
     >({
@@ -74,6 +76,10 @@ const applicationsApi = baseApi.injectEndpoints({
       query: ({ applicationId, body }) => ({ url: `/applications/${applicationId}`, method: "PATCH", body }),
       invalidatesTags: ["applications"],
     }),
+    // Told to the candidate as "Viewed". No list reload: nothing the recruiter sees changes.
+    markApplicationViewed: builder.mutation<unknown, string>({
+      query: (applicationId) => ({ url: `/applications/${applicationId}`, method: "PATCH", body: { action: "viewed" } }),
+    }),
     // DELETE /applications/:applicationId - Withdraw/delete application
     deleteApplication: builder.mutation<{ success: boolean }, string>({
       query: (applicationId) => ({
@@ -87,6 +93,7 @@ const applicationsApi = baseApi.injectEndpoints({
 
 export const {
   useUpdateATSMutation,
+  useMarkApplicationViewedMutation,
   useApplyToJobMutation,
   useGetUserApplicationsQuery,
   useUpdateApplicationStatusMutation,

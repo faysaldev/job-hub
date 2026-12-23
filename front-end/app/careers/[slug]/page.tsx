@@ -15,7 +15,7 @@ const getCareers = async (slug: string): Promise<PageInfo | null> => {
 };
 export async function generateMetadata({params}: {params: Promise<{slug:string}>}): Promise<Metadata> {
   const {slug} = await params; const data = await getCareers(slug);
-  return { title: data ? `Careers at ${data.company.companyName || "Company"} | JobHub` : "Careers page unavailable | JobHub",
+  return { title: data ? `Careers at ${data.company.companyName || "Company"}` : "Careers page unavailable",
     description: data?.company.careersDescription?.slice(0,155) || "Explore current career opportunities.",
     robots: { index: Boolean(data), follow: true } };
 }

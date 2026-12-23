@@ -3,7 +3,7 @@ import { Metadata } from "next";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  title: "My Saved Jobs | JobHub",
+  title: "My Saved Jobs",
   description:
     "Access and manage your bookmarked job opportunities. Keep track of the positions you're interested in and never miss an application deadline on JobHub.",
   keywords: [

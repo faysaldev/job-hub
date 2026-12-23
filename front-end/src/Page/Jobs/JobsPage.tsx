@@ -27,6 +27,10 @@ import {
   ChevronRight,
 } from "lucide-react";
 import gsap from "gsap";
+import { useAuth } from "@/src/hooks/useAuth";
+import MatchBadge from "@/src/components/matching/MatchBadge";
+import type { Match } from "@/src/lib/match";
+import { useGetJobMatchesQuery } from "@/src/redux/features/matching/matchingApi";
 import { useSearchJobsQuery } from "@/src/redux/features/jobs/jobsApi";
 import { truncate, shouldTruncate } from "@/src/lib/truncate";
 import {
@@ -100,7 +104,7 @@ const LOCATION_COLORS: Record<string, string> = {
 
 // ─── Job Card ─────────────────────────────────────────────────────────────────
 
-const JobCard = memo(({ job }: { job: ApiJob }) => {
+const JobCard = memo(({ job, match }: { job: ApiJob; match?: Match | null }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const deadlineDate = useMemo(
@@ -161,6 +165,7 @@ const JobCard = memo(({ job }: { job: ApiJob }) => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 mt-3">
+              {match && <MatchBadge match={match} />}
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold capitalize ${TYPE_COLORS[job.type] || "bg-white text-[#163B5C] border-[#163B5C]/10"}`}
               >
@@ -456,6 +461,9 @@ const Jobs = () => {
     checked: sub.id === selectedSubcategory }));
   // All active filters are evaluated server-side before pagination.
   const filteredJobs = apiJobs;
+  const { user, isAuthenticated } = useAuth();
+  const jobIds = apiJobs.map((job) => job._id).slice(0, 50);
+  const { data: matchData } = useGetJobMatchesQuery(jobIds, { skip: !isAuthenticated || user?.role !== "seeker" || !jobIds.length, refetchOnMountOrArgChange: true });
 
   // ── URL helpers ───────────────────────────────────────────────────────────
   const updateURLParams = useCallback(
@@ -820,7 +828,7 @@ const Jobs = () => {
                 {!isFetching && !isError && filteredJobs.length > 0 && (
                   <div className="space-y-4">
                     {filteredJobs.map((job) => (
-                      <JobCard key={job._id} job={job} />
+                      <JobCard key={job._id} job={job} match={matchData?.matches[job._id]} />
                     ))}
                   </div>
                 )}

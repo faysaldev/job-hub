@@ -1,10 +1,11 @@
 "use client";
 
+import { useRemoveBoothMessageMutation } from "@/src/redux/features/events/eventsApi";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, BarChart3, Building2, CheckCircle2, CreditCard, FileClock, FileWarning,
-  LayoutDashboard, LifeBuoy, Loader2, RefreshCw, Search, ShieldCheck, Users, X, BriefcaseBusiness, LogOut } from "lucide-react";
+  LayoutDashboard, LifeBuoy, Loader2, RefreshCw, Search, ShieldCheck, Users, X, BriefcaseBusiness, LogOut, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useOperationsOverviewQuery, useOperationsRecordsQuery, useOperationsActionMutation,
@@ -16,6 +17,7 @@ const nav: { kind: RecordKind | "overview"; label: string; icon: typeof LayoutDa
   { kind: "jobs", label: "Job moderation", icon: BriefcaseBusiness },
   { kind: "users", label: "Accounts", icon: Users },
   { kind: "reports", label: "Abuse reports", icon: FileWarning },
+  { kind: "reviews", label: "Company reviews", icon: Star },
   { kind: "support", label: "Support", icon: LifeBuoy },
   { kind: "subscriptions", label: "Subscriptions", icon: CreditCard },
   { kind: "invoices", label: "Invoices", icon: CreditCard },
@@ -27,6 +29,7 @@ const options: Partial<Record<RecordKind, string[]>> = {
   jobs: ["draft", "scheduled", "published", "closed", "blocked"],
   users: ["seeker", "recruiter", "admin", "suspended"],
   reports: ["open", "reviewing", "resolved", "dismissed"],
+  reviews: ["pending", "published", "rejected"],
   support: ["open", "in_progress", "resolved"],
   subscriptions: ["active", "past_due", "unpaid", "canceled", "trialing", "incomplete"],
   "stripe-events": ["processing", "processed", "failed"],
@@ -37,6 +40,7 @@ const actions: Partial<Record<RecordKind, { value: string; label: string }[]>> =
   users: [{ value: "suspend", label: "Suspend account" }, { value: "restore", label: "Restore account" }],
   reports: [{ value: "reviewing", label: "Mark reviewing" }, { value: "resolved", label: "Resolve report" },
     { value: "dismissed", label: "Dismiss report" }],
+  reviews: [{ value: "published", label: "Publish" }, { value: "rejected", label: "Do not publish" }, { value: "remove-reply", label: "Remove the company's reply" }],
   support: [{ value: "in_progress", label: "Mark in progress" }, { value: "resolved", label: "Resolve request" },
     { value: "open", label: "Reopen request" }],
   invoices: [{ value: "reconcile", label: "Compare against Stripe" }],
@@ -53,6 +57,7 @@ const nameOf = (kind: RecordKind, row: OpsRecord): string => {
   if (kind === "jobs") return row.title || "Untitled listing";
   if (kind === "users") return row.name || row.email || "User";
   if (kind === "reports") return `${readable(row.category)} · ${readable(row.targetKind)}`;
+  if (kind === "reviews") return `${row.kind === "review" ? row.title : `${row.role} interview`} · ${(typeof row.companyId === "object" ? row.companyId?.companyName : "") || "Company"}`;
   if (kind === "support") return row.subject || "Support request";
   if (kind === "subscriptions") return (typeof row.companyId === "object" ? row.companyId?.companyName : undefined) || "Company subscription";
   if (kind === "invoices") return row.stripeInvoiceId || "Invoice";
@@ -72,6 +77,7 @@ const secondaryOf = (kind: RecordKind, row: OpsRecord) => {
   if (kind === "jobs") return `Posted by ${row.author?.name || "Recruiter"}`;
   if (kind === "users") return row.email || "";
   if (kind === "reports") return row.description || "";
+  if (kind === "reviews") return (row.kind === "review" ? row.pros : row.process) || "";
   if (kind === "support") return `${row.fullName || "Sender"} · ${row.email || ""}`;
   if (kind === "subscriptions") return row.snapshot?.name || "Plan not available";
   if (kind === "invoices") return (typeof row.companyId === "object" ? row.companyId?.companyName : "") || "Billing";
@@ -105,6 +111,7 @@ export default function AdminOperationsCenter() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState("");
+  const [removeMessage] = useRemoveBoothMessageMutation();
   const [selected, setSelected] = useState<OpsRecord | null>(null);
   const [decision, setDecision] = useState("");
   const [reason, setReason] = useState("");
@@ -139,13 +146,15 @@ export default function AdminOperationsCenter() {
         decision: decision as "suspend"|"restore", reason }; break;
       case "reports": payload = { action: "review-report", reportId: selected._id,
         decision: decision as "reviewing"|"resolved"|"dismissed", reason }; break;
+      case "reviews": payload = { action: "moderate-review", reviewId: selected._id,
+        decision: decision as "published"|"rejected"|"remove-reply", reason }; break;
       case "support": payload = { action: "support", contactId: selected._id,
         decision: decision as "open"|"in_progress"|"resolved", reason }; break;
       case "invoices": payload = { action: "reconcile-invoice", invoiceId: selected._id }; break;
       case "stripe-events": payload = { action: "retry-stripe-event", eventId: selected._id }; break;
       default: return;
     }
-    if (["blocked", "suspend", "rejected"].includes(decision) && reason.trim().length < 5) {
+    if (["blocked", "suspend", "rejected", "remove-reply"].includes(decision) && reason.trim().length < 5) {
       toast.error("Provide a reason of at least five characters."); return;
     }
     if (["blocked", "suspend", "rejected"].includes(decision) &&
@@ -167,7 +176,7 @@ export default function AdminOperationsCenter() {
     <header className="border-b border-[#dce5ec] bg-white"><div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-5 py-4">
       <Link href="/admin" className="flex items-center gap-3 font-semibold text-[#163B5C]"><ShieldCheck className="h-6 w-6"/>JobHub <span className="border-l border-slate-200 pl-3 text-sm font-normal text-slate-500">Platform operations</span></Link>
       <div className="flex flex-wrap items-center gap-3"><span className="hidden text-sm text-slate-500 sm:inline">{user.email}</span>
-        <Link href="/admin/plans" className={btn}>Manage plans</Link><button onClick={logout} className={btn}><LogOut className="h-4 w-4"/>Sign out</button></div>
+        <Link href="/admin/plans" className={btn}>Manage plans</Link><Link href="/admin/tests" className={btn}>Skill tests</Link><Link href="/admin/events" className={btn}>Events</Link><button onClick={logout} className={btn}><LogOut className="h-4 w-4"/>Sign out</button></div>
     </div></header>
     <div className="mx-auto grid max-w-[1500px] gap-0 lg:grid-cols-[225px_minmax(0,1fr)]">
       <aside className="border-b border-[#dce5ec] bg-white p-3 lg:min-h-[calc(100vh-73px)] lg:border-b-0 lg:border-r lg:p-5" aria-label="Platform administration">
@@ -192,7 +201,7 @@ export default function AdminOperationsCenter() {
             <div className="grid gap-4 lg:grid-cols-[2fr_1fr]"><Trend rows={summary.applicationsPerDay}/>
               <section className="rounded-xl border border-[#dfe7ee] bg-white p-5"><h2 className="mb-4 font-semibold text-[#163B5C]">Needs attention</h2>
                 {([ ["Verification requests",summary.attention.pendingVerification,"companies"],
-                  ["Abuse reports",summary.attention.pendingReports,"reports"], ["Support requests",summary.attention.openSupport,"support"],
+                  ["Abuse reports",summary.attention.pendingReports,"reports"], ["Reviews to check",summary.attention.pendingReviews,"reviews"], ["Support requests",summary.attention.openSupport,"support"],
                   ["Failed Stripe events",summary.attention.failedStripeEvents,"stripe-events"], ["Past-due accounts",summary.attention.pastDue,"subscriptions"] ] as const).map(([label,count,kind]) =>
                   <button key={kind} onClick={() => selectTab(kind)} className="flex w-full items-center justify-between border-b border-slate-100 py-2.5 text-left text-sm hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700"><span>{label}</span><strong className="tabular-nums">{count}</strong></button>)}
               </section></div>
@@ -235,11 +244,20 @@ export default function AdminOperationsCenter() {
           {selected && <section className="rounded-xl border border-[#cbd9e6] bg-white p-5" aria-label="Review selected record"><div className="flex justify-between gap-2">
             <div><h2 className="text-lg font-semibold text-[#163B5C]">Review: {nameOf(activeKind,selected)}</h2><p className="mt-1 text-xs text-slate-500">ID: {selected._id}</p></div>
             <button className={btn} aria-label="Close review" onClick={() => setSelected(null)}><X className="h-4 w-4"/></button></div>
+            {activeKind === "reports" && selected.chatMessage && <div className="mt-4 max-w-2xl space-y-2 rounded-lg bg-slate-50 p-4 text-sm text-slate-700"><p><strong>{selected.chatMessage.name} wrote:</strong></p><p className="whitespace-pre-wrap break-words">{selected.chatMessage.text}</p>
+              {selected.chatMessage.removed ? <p className="font-medium">This message has been removed.</p> : <button type="button" className={btn} onClick={async () => { if (!confirm("Remove this message for everyone?")) return;
+                try { await removeMessage(selected.targetId!).unwrap(); toast.success("Message removed"); setSelected({ ...selected, chatMessage: { ...selected.chatMessage!, removed: true } }); } catch { toast.error("The message was not removed"); } }}>Remove message</button>}</div>}
+            {activeKind === "reviews" && <div className="mt-4 max-w-2xl space-y-2 rounded-lg bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+              <p className="font-medium text-[#163B5C]">{{ hired: "The author was hired by this company on JobHub.", interviewed: "The author had an interview with this company on JobHub.",
+                applied: "The author applied to this company on JobHub.", none: "JobHub has no record of the author with this company." }[selected.evidence || "none"]}</p>
+              {selected.rating && <p><strong>Rating:</strong> {selected.rating}/5</p>}
+              {([["Pros", selected.pros], ["Cons", selected.cons], ["Process", selected.process], ["Questions", selected.questions?.join("\n")], ["Company reply", selected.reply?.text]] as const).map(([label, value]) =>
+                value && <p key={label} className="whitespace-pre-wrap break-words"><strong>{label}:</strong> {value}</p>)}</div>}
             <form onSubmit={perform} className="mt-5 grid max-w-2xl gap-4"><div><label htmlFor="ops-action" className="mb-1 block text-sm font-medium">Action</label>
               <select id="ops-action" className={field} value={decision} onChange={e => setDecision(e.target.value)}>
                 {optionsForKind.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select></div>
-              {!(["invoices", "stripe-events"] as RecordKind[]).includes(activeKind) && <div><label htmlFor="ops-reason" className="mb-1 block text-sm font-medium">Internal reason</label>
+              {!(["invoices", "stripe-events"] as RecordKind[]).includes(activeKind) && <div><label htmlFor="ops-reason" className="mb-1 block text-sm font-medium">{activeKind === "reviews" ? "Reason (the author can read this)" : "Internal reason"}</label>
                 <textarea id="ops-reason" className={field} rows={3} maxLength={1000} placeholder="Describe the reason for this change" value={reason} onChange={e => setReason(e.target.value)}/></div>}
               <div className="flex items-center gap-3"><button type="submit" className={blue} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle2 className="h-4 w-4"/>}Confirm action</button>
                 <button type="button" className={btn} onClick={() => setSelected(null)}>Cancel</button></div>

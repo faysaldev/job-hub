@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 import connectionToDb from "../config/db";
 import applicationService from "../domains/Applications/application.services";
 import { purgeAssets } from "../domains/Asset/asset.services";
+import { expireInvites } from "../domains/Interviews/interview.invite.services";
+import { sendInterviewReminders } from "../domains/Interviews/interview.reminders";
+import { sendEventReminders } from "../domains/Events/event.services";
+import { expireOffers } from "../domains/Talent/talent.services";
+import { flushPush } from "../domains/Notifications/push.services";
+import { expireTests } from "../domains/SkillTests/skill-test.services";
 import jobService from "../domains/Jobs/job.services";
 import { runJobAlerts } from "../domains/SavedJobs/job-alerts.services";
 import { runCompanyFollowAlerts } from "../domains/SavedJobs/company-follow.services";
@@ -13,6 +19,11 @@ export const runScheduledTasks = async () => {
   const tasks: Record<string, () => Promise<unknown>> = {
     published: () => jobService.publishDueJobs(),
     expiredOffers: () => applicationService.expireOffers(),
+    interviewReminders: () => sendInterviewReminders(),
+    expiredInvites: () => expireInvites(),
+    expiredTests: () => expireTests(),
+    expiredTalentOffers: () => expireOffers(),
+    eventReminders: () => sendEventReminders(),
     alerts: () => runJobAlerts(),
     employerAlerts: () => runCompanyFollowAlerts(),
     erasedAccounts: () => eraseClosedAccounts(),
@@ -50,6 +61,7 @@ if (require.main === module) void (async () => {
     console.error("Phase 4 scheduler failed", error);
     process.exitCode = 1;
   } finally {
+    await flushPush();
     await mongoose.disconnect();
     process.exit();
   }

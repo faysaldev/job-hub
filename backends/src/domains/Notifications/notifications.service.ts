@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import Notification from "./notifications.model";
 import { INotification } from "./notifications.model";
 import { enqueueNoticeEmail } from "../../lib/mail.outbox";
+import { queuePush } from "./push.services";
 import { emitToUser, getIO } from "../../config/realtime";
 
 /** Push to the receiver's open tabs. The stored row is the source of truth, so a
@@ -29,6 +30,7 @@ export const createNotification = async (input: {
   try {
     const notification = await Notification.create(fields);
     void pushLive(notification);
+    queuePush(notification);
     if (email) {
       try {
         await enqueueNoticeEmail({ userId: input.receiver, purpose: email.purpose || "activity",

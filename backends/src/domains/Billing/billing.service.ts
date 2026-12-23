@@ -10,7 +10,7 @@ import Job from "../Jobs/job.model";
 import { companyForActor, jobForActor } from "../Company/company.access";
 import { AppError } from "../../lib/errors";
 import { assertId } from "../../lib/query";
-import { currentEntitlement, freeEntitlement, getUsage } from "./billing.entitlements";
+import { currentEntitlement, freeEntitlement, getUsage, withDefaults } from "./billing.entitlements";
 import { assertPaymentsEnabled } from "../Stripe/payment.policy";
 import { createNotification } from "../Notifications/notifications.service";
 
@@ -38,7 +38,7 @@ export const listPublicPlans = async () => {
     .sort({ priceCents: 1 }).lean();
   if (!plans.some(plan => plan.key === "free")) plans.unshift({ ...freeEntitlement(), _id: undefined,
     description: "Get started with your first vacancy", enterprise: false, features: [] } as any);
-  return plans;
+  return plans.map((plan) => ({ ...plan, limits: withDefaults(plan.limits, plan.key !== "free") }));
 };
 export const billingDashboard = async (actorId: string) => {
   const { company, teamRole } = await companyForActor(actorId, "view");

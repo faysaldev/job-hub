@@ -5,14 +5,14 @@ import WorkspaceShell from "@/src/components/layout/WorkspaceShell";
 import { useCreateSeekerProfileMutation, useGetSeekerProfileQuery, useUpdateSeekerProfileMutation } from "@/src/redux/features/seeker/seekerApi";
 import { Shield } from "lucide-react";
 
-type Privacy = { profileVisibility: "private"|"public"; searchable: boolean; allowContact: boolean };
+type Privacy = { profileVisibility: "private"|"public"; searchable: boolean; allowContact: boolean; openToOffers: boolean };
 export default function CandidatePrivacy() {
   const {data, isLoading, isError, error, refetch} = useGetSeekerProfileQuery();
   const [update,{isLoading:saving}] = useUpdateSeekerProfileMutation();
   const [create] = useCreateSeekerProfileMutation();
   const profile = (data as unknown as {data?: {privacy?: Partial<Privacy>}})?.data;
-  const [privacy,setPrivacy] = useState<Privacy>({profileVisibility:"private",searchable:false,allowContact:false});
-  useEffect(()=>{if(profile?.privacy) setPrivacy({profileVisibility:profile.privacy.profileVisibility||"private",searchable:!!profile.privacy.searchable,allowContact:!!profile.privacy.allowContact});},[profile]);
+  const [privacy,setPrivacy] = useState<Privacy>({profileVisibility:"private",searchable:false,allowContact:false,openToOffers:false});
+  useEffect(()=>{if(profile?.privacy) setPrivacy({profileVisibility:profile.privacy.profileVisibility||"private",searchable:!!profile.privacy.searchable,allowContact:!!profile.privacy.allowContact,openToOffers:!!profile.privacy.openToOffers});},[profile]);
   const notFound = (error as {status?:number})?.status===404;
   const save = async (e:React.FormEvent)=>{e.preventDefault();try {
     if (notFound) await create({privacy} as any).unwrap(); else await update({privacy} as any).unwrap();
@@ -36,6 +36,8 @@ export default function CandidatePrivacy() {
         <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#163B5C]" disabled={privacy.profileVisibility!=="public"} checked={privacy.searchable && privacy.profileVisibility==="public"} onChange={e=>setPrivacy({...privacy,searchable:e.target.checked})}/></label>
       <label className="flex items-center justify-between gap-4 border-t border-slate-100 pt-5 text-sm"><span><strong className="block text-[#163B5C]">Allow recruiter contact requests</strong><span className="text-slate-500">Does not expose your personal email or phone number.</span></span>
         <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#163B5C]" checked={privacy.allowContact} onChange={e=>setPrivacy({...privacy,allowContact:e.target.checked})}/></label>
+      <label className="flex items-center justify-between gap-4 border-t border-slate-100 pt-5 text-sm"><span><strong className="block text-[#163B5C]">Let employers send me offers to talk</strong><span className="text-slate-500">Works with a private profile too. Employers see your headline, skills, level, location, availability, badges and expected pay, but not your name, photo or past employers. Companies you worked for or blocked cannot see you. If your profile is public, someone could still recognise you by the same skills.</span></span>
+        <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#163B5C]" checked={privacy.openToOffers} onChange={e=>setPrivacy({...privacy,openToOffers:e.target.checked})}/></label>
       <button disabled={saving} className="rounded-lg bg-[#163B5C] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Save privacy preferences</button>
     </form>}
   </div></WorkspaceShell>;

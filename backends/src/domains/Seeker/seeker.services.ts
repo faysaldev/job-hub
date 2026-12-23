@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { Types } from "mongoose";
 import { knownSkillPatterns, skillPatterns } from "../../lib/skills";
 import Seeker, { ISeeker } from "./seeker.model";
@@ -14,6 +15,9 @@ const assertSalaryRange = (preferences?: ISeeker["preferences"]) => {
     [{ field: "preferences.expectedSalaryMin", message: "Minimum expected salary cannot exceed the maximum" }]);
 };
 
+/** A new one each time offers are switched on, so what an employer noted earlier leads nowhere. */
+const newTalentId = () => randomBytes(12).toString("base64url");
+
 export const createSeekerService = async (
   seekerData: Partial<ISeeker>,
 ): Promise<ISeeker> => {
@@ -21,7 +25,7 @@ export const createSeekerService = async (
   if (existing) throw new AppError("Seeker profile already exists", 409);
   assertSalaryRange(seekerData.preferences);
   if (seekerData.resume?.resumeLink) await assertOwnedResume(seekerData.resume.resumeLink, String(seekerData.userId));
-  const seeker = new Seeker(seekerData);
+  const seeker = new Seeker({ ...seekerData, ...(seekerData.privacy?.openToOffers ? { talentId: newTalentId() } : {}) });
   return await seeker.save();
 };
 
@@ -29,7 +33,7 @@ export const getSeekerService = async (id: string): Promise<ISeeker | null> => {
   assertId(id);
   // Public candidate pages do not reveal email, phone or resume URLs.
   const seeker = await Seeker.findOne({ _id: id, "privacy.profileVisibility": "public" })
-    .select("-resume -profileStrength -preferences")
+    .select("-resume -profileStrength -preferences -badges.score -privacy.openToOffers")
     .populate({ path: "userId", select: "name image role",
       match: { isDeleted: { $ne: true }, suspendedAt: { $exists: false }, isEmailVerified: true, role: "seeker" } });
   if (!seeker?.userId) return null;
@@ -114,6 +118,7 @@ export const updateSeekerByUserIdService = async (
 ): Promise<ISeeker | null> => {
   if (seekerData.resume?.resumeLink) await assertOwnedResume(seekerData.resume.resumeLink, userId);
   const { privacy, preferences, ...fields } = seekerData;
+  if (privacy?.openToOffers) await Seeker.updateOne({ userId: new Types.ObjectId(userId), "privacy.openToOffers": { $ne: true } }, { $set: { talentId: newTalentId() } }, { timestamps: false });
   if (preferences) {
     const saved = await Seeker.findOne({ userId: new Types.ObjectId(userId) }).select("preferences").lean();
     assertSalaryRange({ ...saved?.preferences, ...preferences });

@@ -187,3 +187,8 @@ export const skillPatterns = (value: string) => {
 };
 /** Only for terms on the list; other searches already match by text. */
 export const knownSkillPatterns = (value: string) => known.has(keyOf(value)) ? skillPatterns(value) : [];
+
+/** Equal for every spelling of the same skill. */
+export const skillKey = (value: string) => keyOf(skillName(value));
+/** The shared name when the text is a known spelling, otherwise undefined. */
+export const knownSkill = (value: string) => known.get(keyOf(value))?.[0];

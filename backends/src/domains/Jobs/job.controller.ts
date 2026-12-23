@@ -6,6 +6,7 @@ import httpStatus from "http-status";
 import { response } from "../../lib/response";
 import { ProtectedRequest } from "../../types/protected-request";
 import jobService from "./job.services";
+import { jobMatches, parseIds, suggestedCandidates } from "../Matching/match.services";
 
 // Get all jobs with optional filters and pagination
 const getAllJobs = asyncHandler(async (req: Request, res: Response) => {
@@ -150,7 +151,17 @@ const getWorkspaceJobs = asyncHandler(async (req: ProtectedRequest, res: Respons
 const getSitemapJobs = asyncHandler(async (_req: Request, res: Response) => {
   res.json(response({ message: "Open jobs retrieved", status: "OK", statusCode: 200, data: await jobService.getSitemapJobs() }));
 });
+const getMatches = asyncHandler(async (req: ProtectedRequest, res: Response) => {
+  res.json(response({ message: "Match scores retrieved", status: "OK", statusCode: 200,
+    data: await jobMatches(req.user!._id, parseIds(req.query.ids)) }));
+});
+const getSuggestedCandidates = asyncHandler(async (req: ProtectedRequest, res: Response) => {
+  res.json(response({ message: "Suggested candidates retrieved", status: "OK", statusCode: 200,
+    data: await suggestedCandidates(req.params.jobId, req.user!._id, req.query) }));
+});
 const jobController = {
+  getMatches,
+  getSuggestedCandidates,
   getSitemapJobs,
   getWorkspaceJobs,
   getAllJobs,

@@ -10,6 +10,8 @@ export const adminActions = z.discriminatedUnion("action", [
     decision: z.enum(["suspend", "restore"]), reason: z.string().trim().max(1000).default("") }).strict(),
   z.object({ action: z.literal("review-report"), reportId: objectId,
     decision: z.enum(["reviewing", "resolved", "dismissed"]), reason: z.string().trim().max(1000).default("") }).strict(),
+  z.object({ action: z.literal("moderate-review"), reviewId: objectId,
+    decision: z.enum(["published", "rejected", "remove-reply"]), reason: z.string().trim().max(1000).default("") }).strict(),
   z.object({ action: z.literal("support"), contactId: objectId,
     decision: z.enum(["open", "in_progress", "resolved"]), reason: z.string().trim().max(1000).default("") }).strict(),
   z.object({ action: z.literal("reconcile-invoice"), invoiceId: objectId }).strict(),
@@ -17,12 +19,12 @@ export const adminActions = z.discriminatedUnion("action", [
 ]);
 export type AdminAction = z.infer<typeof adminActions>;
 export const reportInput = z.object({
-  targetKind: z.enum(["job", "company", "user"]), targetId: objectId,
+  targetKind: z.enum(["job", "company", "user", "review", "event-message"]), targetId: objectId,
   category: z.enum(["spam", "fraud", "harassment", "misleading", "other"]),
   description: z.string().trim().min(15).max(2000),
 }).strict();
 export const recordQuery = z.object({
-  kind: z.enum(["companies", "jobs", "users", "reports", "support", "subscriptions", "invoices", "stripe-events", "audit"]),
+  kind: z.enum(["companies", "jobs", "users", "reports", "reviews", "support", "subscriptions", "invoices", "stripe-events", "audit"]),
   status: z.string().max(30).optional(), search: z.string().trim().max(80).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),

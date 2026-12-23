@@ -15,6 +15,9 @@ import BillingInvoice from "../Billing/billing.invoice.model";
 import StripeEvent from "../Billing/billing.webhook.model";
 import JobPromotion from "../Billing/billing.promotion.model";
 import { processStripeEvent } from "../Billing/billing.webhook";
+import { EventMessage } from "../Events/event.model";
+import Review from "../Reviews/review.model";
+import { authorEvidence, notifyReviewDecision, refreshCompanyRating } from "../Reviews/review.services";
 import Contact from "../Generals/contact.model";
 import Audit from "./operations.audit.model";
 import Report from "./operations.report.model";
@@ -64,12 +67,14 @@ export async function reviewCompanyVerification(companyId: string, actorId: stri
 }
 
 export async function submitReport(actorId: string, body: {
-  targetKind: "job"|"company"|"user"; targetId: string;
+  targetKind: "job"|"company"|"user"|"review"|"event-message"; targetId: string;
   category: "spam"|"fraud"|"harassment"|"misleading"|"other"; description: string;
 }) {
   if (body.targetKind === "user" && body.targetId === actorId) throw new AppError("Cannot report your own account", 400);
   const exists = body.targetKind === "job" ? await Job.exists({ _id: id(body.targetId), isDeleted: { $ne: true } }) :
     body.targetKind === "company" ? await Company.exists({ _id: id(body.targetId) }) :
+    body.targetKind === "review" ? await Review.exists({ _id: id(body.targetId), status: "published" }) :
+      body.targetKind === "event-message" ? await EventMessage.exists({ _id: id(body.targetId), hiddenBy: { $exists: false } }) :
       await User.exists({ _id: id(body.targetId), isDeleted: { $ne: true } });
   if (!exists) throw new AppError("Reported item not found", 404);
   const previous = await Report.exists({ reporterId: id(actorId), targetKind: body.targetKind,
@@ -82,7 +87,7 @@ export async function submitReport(actorId: string, body: {
 export async function adminOverview() {
   const date = monthAgo();
   const [users, companies, jobs, applications, pendingVerification, pendingReports, openSupport,
-    failedStripeEvents, pastDue, sponsoredJobs, newUsers, newApplications, trend, paidInvoices] = await Promise.all([
+    failedStripeEvents, pastDue, sponsoredJobs, newUsers, newApplications, trend, paidInvoices, pendingReviews] = await Promise.all([
     User.countDocuments({ isDeleted: { $ne: true } }), Company.countDocuments(),
     Job.countDocuments({ isDeleted: { $ne: true } }), Application.countDocuments(),
     Company.countDocuments({ "verification.status": "pending" }),
@@ -99,9 +104,10 @@ export async function adminOverview() {
     BillingInvoice.aggregate([{ $match: { paidAt: { $gte: date }, reversedAt: { $exists: false } } },
       { $group: { _id: null, usdCents: { $sum: { $cond: [{ $eq: ["$currency", "usd"] }, "$amountPaidCents", 0] } },
         invoices: { $sum: 1 } } }]),
+    Review.countDocuments({ status: "pending" }),
   ]);
   return { generatedAt: new Date().toISOString(), totals: { users, companies, jobs, applications },
-    attention: { pendingVerification, pendingReports, openSupport, failedStripeEvents, pastDue },
+    attention: { pendingVerification, pendingReports, pendingReviews, openSupport, failedStripeEvents, pastDue },
     last30Days: { newUsers, newApplications, paidUsdCents: paidInvoices[0]?.usdCents || 0,
       paidInvoices: paidInvoices[0]?.invoices || 0, sponsoredJobs },
     applicationsPerDay: trend.map((x: { _id: string; value: number }) => ({ day: x._id, count: x.value })) };
@@ -154,11 +160,28 @@ export async function adminRecords(query: RecordsQuery) {
     }
     case "reports": {
       requireStatus(["open", "reviewing", "resolved", "dismissed"], "status");
-      [rows, total] = await Promise.all([
+      const [reports, count] = await Promise.all([
         Report.find(filters).select("reporterId targetKind targetId category description status resolutionNote createdAt reviewedAt")
           .sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
         Report.countDocuments(filters),
-      ]); break;
+      ]);
+      // A chat message has no page of its own, so its text is shown with the report.
+      const ids = reports.flatMap((row) => row.targetKind === "event-message" ? [row.targetId] : []);
+      const messages = new Map((ids.length ? await EventMessage.find({ _id: { $in: ids } }).select("text name eventId hiddenBy").lean() : []).map((message) => [String(message._id), message]));
+      total = count;
+      rows = reports.map((row) => { const message = messages.get(String(row.targetId)); return message ? { ...row, chatMessage: { text: message.text, name: message.name, eventId: message.eventId, removed: !!message.hiddenBy } } : row; });
+      break;
+    }
+    case "reviews": {
+      requireStatus(["pending", "published", "rejected"], "status");
+      if (like) filters.$or = [{ title: like }, { role: like }, { pros: like }, { cons: like }, { process: like }];
+      const [reviews, count] = await Promise.all([
+        Review.find(filters).select("+authorId").populate("companyId", "companyName").sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
+        Review.countDocuments(filters),
+      ]);
+      const evidence = await authorEvidence(reviews.map((row) => ({ companyId: (row.companyId as any)?._id, authorId: row.authorId })));
+      // Staff judge the text and what JobHub knows about the author, not the person's name.
+      rows = reviews.map(({ authorId: _author, ...row }, index) => ({ ...row, evidence: evidence[index] })); total = count; break;
     }
     case "support": {
       requireStatus(["open", "in_progress", "resolved"], "status");
@@ -300,6 +323,24 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
         before: before.status, after: action.decision, reason: action.reason, requestId }, session);
       return { reportId: next._id, status: next.status };
     }
+    if (action.action === "moderate-review") {
+      const review = await Review.findById(id(action.reviewId)).session(session);
+      if (!review) throw new AppError("Review not found", 404);
+      if (action.decision !== "published" && action.reason.trim().length < 5) throw new AppError("Explain the decision", 400);
+      if (action.decision === "remove-reply" ? !review.reply : review.status === action.decision)
+        throw new AppError("This decision was already applied; refresh and retry", 409);
+      const before = action.decision === "remove-reply" ? "reply" : review.status;
+      // Matching on the update time: an author's edit made meanwhile must be read before it is published.
+      const next = await Review.findOneAndUpdate({ _id: review._id, updatedAt: review.updatedAt }, action.decision === "remove-reply" ?
+        { $unset: { reply: "" } } : { $set: { status: action.decision, moderation: { reason: action.reason, reviewedBy: id(actorId), reviewedAt: stamp },
+          ...(action.decision === "published" ? { publishedAt: stamp } : {}) }, ...(action.decision === "rejected" ? { $unset: { publishedAt: "" } } : {}) },
+        { returnDocument: "after", runValidators: true, session });
+      if (!next) throw new AppError("Review changed; refresh and retry", 409);
+      await refreshCompanyRating(review.companyId, session);
+      await recordAudit({ actorId, action: "review.moderation", targetKind: "review", targetId: action.reviewId, before, after: action.decision,
+        reason: action.reason, requestId }, session);
+      return { reviewId: next._id, status: next.status };
+    }
     if (action.action === "support") {
       const previous = await Contact.findById(id(action.contactId)).session(session);
       if (!previous) throw new AppError("Support request not found", 404);
@@ -313,6 +354,7 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
     throw new AppError("Unknown administration action", 400);
   }).then(async result => {
     if (["moderate-job", "user-access"].includes(action.action)) await jobService.clearJobCache();
+    if (action.action === "moderate-review" && action.decision !== "remove-reply") await notifyReviewDecision(action.reviewId, action.decision, action.reason);
     if (action.action === "user-access" && action.decision === "suspend") {
       // Revoke active sockets immediately across instances when the Redis adapter is enabled.
       // The packet middleware independently checks revoked tokens on every event.

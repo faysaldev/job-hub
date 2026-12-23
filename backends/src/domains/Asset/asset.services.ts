@@ -105,6 +105,13 @@ export const assertOwnedResume = async (value: unknown, ownerId: string) => {
     throw new AppError("Resume is not available to this account", 403);
   }
 };
+/** Contents of the owner's own uploaded resume. Links to other sites are never fetched. */
+export const readOwnedResume = async (reference: unknown, ownerId: string) => {
+  const id = assetIdFromReference(reference);
+  const asset = id && await Asset.findOne({ _id: id, owner: ownerId, status: "ready", kind: "resume" }).select("+bucket +key");
+  if (!asset || asset.purgeAt) throw new AppError("Upload a PDF or DOCX resume first", 404);
+  return { bytes: await readObject(asset.bucket, asset.key), mimeType: asset.mimeType };
+};
 export const assertOwnedPublicImage = async (url: unknown, ownerId: string, kind: "avatar" | "company-logo") => {
   if (typeof url !== "string" || !url) return;
   // Only enforce ownership for managed R2 URLs; legacy Cloudinary images continue working.

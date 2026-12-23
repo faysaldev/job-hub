@@ -2,7 +2,7 @@ import PrivacyPolicyPage from "@/src/Page/PrivacyPolicy/PrivacyPolicyPage";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | JobHub",
+  title: "Privacy Policy",
   description:
     "Read the JobHub Privacy Policy to learn how we collect, use, disclose, and safeguard your personal data on our recruitment platform.",
   robots: { index: false, follow: false },

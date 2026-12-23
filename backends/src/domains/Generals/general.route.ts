@@ -1,7 +1,9 @@
-import { Router } from "express";
+import { Request, Response, Router } from "express";
+import { asyncHandler } from "../../lib/errorsHandle";
+import { salaryInsights } from "../Jobs/job.salary";
 import generalController from "./general.controller";
 import { authMiddleware, requireRoles } from "../../middlewares/auth.middleware";
-import validate from "../../middlewares/validation.middleware";
+import validate, { validateQuery } from "../../middlewares/validation.middleware";
 import { rateLimit } from "../../middlewares/rateLimit.middleware";
 import generalValidation from "./general.validation";
 import { response } from "../../lib/response";
@@ -20,6 +22,12 @@ router.get("/skills", (_req, res) => {
   res.set("Cache-Control", "public, max-age=3600")
     .json(response({ message: "Skills retrieved", status: "OK", statusCode: 200, data: SKILL_NAMES }));
 });
+
+// Pay advertised on this site; figures appear once a role has enough jobs.
+router.get("/salary-insights", validateQuery(generalValidation.salaryInsights), asyncHandler(async (req: Request, res: Response) => {
+  res.set("Cache-Control", "public, max-age=600")
+    .json(response({ message: "Salary insights retrieved", status: "OK", statusCode: 200, data: await salaryInsights(generalValidation.salaryInsights.parse(req.query)) }));
+}));
 
 // Get job category statistics
 router.get("/category-stats", generalController.getCategoryStats);

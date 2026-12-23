@@ -9,6 +9,9 @@ import { ExternalLink, Mail, Briefcase, Upload } from "lucide-react";
 import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
 import { assetErrorMessage, validateAssetFile } from "@/src/lib/assetUpload";
 import { useOpenAsset } from "@/src/components/assets/SecureAssetLink";
+import { apiErrorMessage } from "@/src/lib/apiErrors";
+import { mergeResume } from "@/src/lib/resumeAutofill";
+import { useParseResumeMutation } from "@/src/redux/features/matching/matchingApi";
 import { toast } from "sonner";
 import { ProfileFormValues } from "@/src/types";
 
@@ -19,7 +22,7 @@ interface ResumePortfolioSectionProps {
 
 const ResumePortfolioSection = memo(
   ({ editing, profileData }: ResumePortfolioSectionProps) => {
-    const { register, setValue, watch } = useFormContext<ProfileFormValues>();
+    const { register, setValue, getValues, watch } = useFormContext<ProfileFormValues>();
     const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
     const { openAsset } = useOpenAsset();
     const selectedResume = watch("resume");
@@ -34,6 +37,18 @@ const ResumePortfolioSection = memo(
         setUploadedName(result.data.fileName || file.name);
         toast.success("Resume stored securely. Save your profile to attach it.");
       } catch (error: any) { toast.error(assetErrorMessage(error, "Resume upload failed")); }
+    };
+
+    const [parseResume, { isLoading: isReading }] = useParseResumeMutation();
+    const [filled, setFilled] = useState<string[] | null>(null);
+    const fillFromResume = async () => {
+      try {
+        const found = await parseResume(selectedResume).unwrap();
+        const result = mergeResume(getValues(), found, () => crypto.randomUUID());
+        for (const [key, value] of Object.entries(result.changes))
+          setValue(key as keyof ProfileFormValues, value, { shouldDirty: true });
+        setFilled(result.filled);
+      } catch (error) { toast.error(apiErrorMessage(error, "Your resume could not be read")); }
     };
 
     return (
@@ -60,6 +75,13 @@ const ResumePortfolioSection = memo(
                   onChange={(event) => { void uploadResume(event.target.files?.[0]); event.target.value = ""; }} />
               </label>
               {selectedResume?.startsWith("asset:") && <p className="text-xs text-[#516C83]">Private document ready to save{uploadedName ? `: ${uploadedName}` : ""}</p>}
+              {selectedResume?.startsWith("asset:") && <div className="rounded-xl border border-[#163B5C]/15 bg-[#F6F8FB] p-4">
+                <Button type="button" variant="outline" disabled={isReading || isUploading} onClick={() => void fillFromResume()} className="border-[#163B5C] bg-white font-bold text-[#163B5C]">
+                  {isReading ? "Reading your resume…" : "Fill my profile from this resume"}
+                </Button>
+                <p role="status" className="mt-2 text-xs leading-5 text-[#516C83]">{!filled ? "Fills empty fields only. Nothing is saved until you save your profile." :
+                  filled.length ? `Added: ${filled.join(", ")}. Check each part before you save; dates and job titles are the most likely to be wrong.` : "Nothing new was found in this resume."}</p>
+              </div>}
               <label className="text-xs text-[#516C83]">Or keep an existing HTTPS resume link</label>
               <Input
                 {...register("resume")}

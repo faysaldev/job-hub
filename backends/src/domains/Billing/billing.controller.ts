@@ -6,10 +6,12 @@ import { ProtectedRequest } from "../../types/protected-request";
 import { AppError } from "../../lib/errors";
 import * as billing from "./billing.service";
 import * as admin from "./billing.admin";
+import { EXTRA_LIMITS } from "./billing.plan.model";
 
 const ok = (res: Response, data: unknown, message = "OK") => res.status(200).json(response({ message, data: data as object, status: "OK", statusCode: 200 }));
 const limits = z.object({ activeJobs: z.number().int().min(0).max(100000),
-  teamSeats: z.number().int().min(1).max(100000), monthlyCredits: z.number().int().min(0).max(10000) });
+  teamSeats: z.number().int().min(1).max(100000), monthlyCredits: z.number().int().min(0).max(10000),
+  ...Object.fromEntries(EXTRA_LIMITS.map((name) => [name, z.number().int().min(0).max(100000).optional()])) as Record<typeof EXTRA_LIMITS[number], z.ZodOptional<z.ZodNumber>> });
 export const planInput = z.object({
   key: z.string().regex(/^[a-z][a-z0-9-]{1,39}$/), name: z.string().min(2).max(80),
   description: z.string().max(500).default(""), priceCents: z.number().int().min(0).max(10000000).nullable(),

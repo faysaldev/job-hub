@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { useBulkApplicationsMutation, type BulkStage } from "@/src/redux/features/hiring/hiringApi";
 import MessageField from "./MessageField";
+import SendTest from "@/src/components/skill-tests/SendTest";
 
 const stages: Array<{ value: BulkStage | ""; label: string }> = [{ value: "", label: "Keep current stage" }, { value: "under_review", label: "Move to screening" },
   { value: "shortlisted", label: "Shortlist" }, { value: "interview", label: "Move to interview" }, { value: "rejected", label: "Reject" }];
@@ -43,6 +44,7 @@ export default function BulkActions({ selected, onDone }: { selected: Array<{ id
       <button disabled={isLoading || (!status && !message.trim())} className="rounded-lg bg-[#163B5C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315c7b] disabled:opacity-50">
         {isLoading ? "Working…" : status === "rejected" ? `Reject ${people}` : `Apply to ${people}`}</button>
     </form>}
+    {count > 0 && <div className="mt-5 border-t border-slate-100 pt-4"><SendTest people={selected} /></div>}
     {failures.length > 0 && <div role="alert" className={`rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 ${count ? "mt-4" : ""}`}>
       <ul className="space-y-1">{failures.map((row, index) => <li key={index}><strong>{row.name}:</strong> {row.error}</li>)}</ul></div>}
   </section>;

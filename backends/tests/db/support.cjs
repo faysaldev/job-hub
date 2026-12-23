@@ -40,14 +40,22 @@ class FakeStripe {
     this.refunds = { create: async (data) => { stripe.refunds.push(data); return { id: 're_1' }; } };
   }
 }
-/** Files "stored" in R2; only deletions reach the network in these tests. */
-const storage = { removed: [], fail: false };
+/** Files "stored" in R2, by key. Nothing reaches the network in these tests. */
+const storage = { removed: [], fail: false, files: {} };
+/** Push notices "sent". A test may set `fail` to the status a push service answers with. */
+const push = { sent: [], fail: 0 };
 const load = Module._load;
 Module._load = function (request, ...rest) {
   if (request === 'stripe') return { __esModule: true, default: FakeStripe };
+  if (request === 'web-push') return { __esModule: true, default: { generateVAPIDKeys: () => ({ publicKey: 'public', privateKey: 'private' }),
+    sendNotification: async (target, payload) => {
+      if (push.fail) throw Object.assign(new Error('gone'), { statusCode: push.fail });
+      push.sent.push({ endpoint: target.endpoint, ...JSON.parse(payload) });
+    } } };
   const loaded = load.call(this, request, ...rest);
   if (request === './asset.storage' && !loaded.fake) return { ...loaded, fake: true,
-    remove: async (bucket, key) => { if (storage.fail) throw new Error('storage down'); storage.removed.push(key); } };
+    remove: async (bucket, key) => { if (storage.fail) throw new Error('storage down'); storage.removed.push(key); },
+    readObject: async (bucket, key) => storage.files[key] };
   return loaded;
 };
 const dist = (name) => require(`../../dist/${name}.js`);
@@ -62,6 +70,7 @@ const call = async (method, path, user, body, headers = {}) => {
     ...(user ? { authorization: `Bearer ${user.token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
     body: body ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined });
   const text = await response.text();
+  if (!response.headers.get('content-type')?.includes('json')) return { status: response.status, headers: response.headers, text };
   return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null, data: text ? JSON.parse(text).data : null };
 };
 const person = async (role) => {
@@ -120,5 +129,5 @@ const suite = () => {
   }
   return (name, run) => test(name, { skip: base ? false : 'TEST_DATABASE_URL is not set', timeout: 30_000 }, run);
 };
-module.exports = { suite, call, person, company, job, jobFields, teammate, apply, eventually, inDays, DAY, dist, stripe, storage,
+module.exports = { suite, call, person, company, job, jobFields, teammate, apply, eventually, inDays, DAY, dist, stripe, storage, push,
   model: (name) => name === 'Outbox' ? dist('lib/mail.outbox.model').default : model(name), api: () => api };

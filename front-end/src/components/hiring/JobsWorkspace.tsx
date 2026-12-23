@@ -99,6 +99,7 @@ export default function JobsWorkspace() {
             <td className="px-5 py-4 text-slate-600">{job.applicationDeadline ? new Date(job.applicationDeadline).toLocaleDateString() : "—"}</td>
             <td className="px-5 py-4 text-slate-600">{(job.viewCount ?? 0).toLocaleString()}</td>
             <td className="px-5 py-4 text-right"><div className="flex flex-wrap justify-end gap-2">
+              {job.status === "published" && !job.expired && <Link className={secondary} href={`/recruiter/jobs/${job._id}/candidates`}>Find candidates</Link>}
               <Link className={secondary} href={`/recruiter/jobs/${job._id}/edit`}>{job.hasDraftChanges ? "Review draft" : "Edit"}</Link>
               {job.status === "published" && !job.expired && <SponsorJobButton jobId={job._id} active={!job.sponsoredUntil || new Date(job.sponsoredUntil).getTime() < Date.now()}/>}
               {(job.status === "published" || (!job.status && job.isActive)) ? <button type="button" disabled={updating} className={secondary} onClick={() => void change(job._id, "closed")}>Close</button> :

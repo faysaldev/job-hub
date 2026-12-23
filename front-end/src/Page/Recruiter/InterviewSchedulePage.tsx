@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import CalendarButton from "@/src/components/interviews/CalendarButton";
+import OpenInvites from "@/src/components/interviews/OpenInvites";
 import { useToast } from "@/src/hooks/use-toast";
 import { useGetTeamQuery } from "@/src/redux/features/hiring/hiringApi";
 import {
@@ -95,6 +97,8 @@ export default function InterviewSchedulePage() {
             </div>
           </div>
         </section>
+
+        <OpenInvites />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
           {/* Sidebar Stats */}
@@ -486,7 +490,8 @@ function RecruiterInterviewCard({
               {interview.type} Interview
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {interview.status === "scheduled" && interview.startAt && <CalendarButton interviewId={interview._id} />}
             {interview.status === "scheduled" && (
               <Button
                 variant="outline"

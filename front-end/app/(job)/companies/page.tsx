@@ -2,7 +2,7 @@ import CompaniesPage from "@/src/Page/Companies/CompaniesPage";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Top Companies & Employers | JobHub",
+  title: "Top Companies & Employers",
   description:
     "Explore leading companies and organizations hiring on JobHub. Discover company cultures, sizes, and open positions at top employers worldwide.",
   keywords: [
