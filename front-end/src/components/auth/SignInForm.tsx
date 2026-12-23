@@ -1,17 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/src/components/ui/input";
-import { Label } from "@/src/components/ui/label";
-import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { Eye, EyeOff, ArrowRight } from "lucide-react";
 
 interface SignInFormProps {
   loading: boolean;
   handleSignIn: (e: React.FormEvent<HTMLFormElement>) => void;
   error?: string;
+  onSwitchToSignUp?: () => void;
 }
 
-const SignInForm = ({ loading, handleSignIn, error }: SignInFormProps) => {
+const SignInForm = ({
+  loading,
+  handleSignIn,
+  error,
+  onSwitchToSignUp,
+}: SignInFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -19,7 +24,7 @@ const SignInForm = ({ loading, handleSignIn, error }: SignInFormProps) => {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+          className="rounded-none border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
         >
           {error}
         </div>
@@ -27,42 +32,46 @@ const SignInForm = ({ loading, handleSignIn, error }: SignInFormProps) => {
 
       {/* Email Address */}
       <div className="space-y-1.5">
-        <Label
+        <label
           htmlFor="email"
-          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
+          className="block text-xs font-semibold text-neutral-700 tracking-wide"
         >
           Email Address
-        </Label>
-        <div className="relative">
-          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            placeholder="you@example.com"
-            required
-            className="h-11 pl-10 pr-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
-          />
-        </div>
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          placeholder="name@example.com"
+          required
+          className="h-11 px-3.5 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+        />
       </div>
 
       {/* Password */}
       <div className="space-y-1.5">
-        <Label
-          htmlFor="password"
-          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
-        >
-          Password
-        </Label>
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="password"
+            className="block text-xs font-semibold text-neutral-700 tracking-wide"
+          >
+            Password
+          </label>
+          <Link
+            href="/reset-password"
+            className="text-xs font-semibold text-[#0369a1] hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <div className="relative">
-          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <Input
+          <input
             id="password"
             name="password"
             type={showPassword ? "text" : "password"}
             placeholder="Enter your password"
             required
-            className="h-11 pl-10 pr-10 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
+            className="h-11 pl-3.5 pr-10 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
           />
           <button
             type="button"
@@ -108,6 +117,20 @@ const SignInForm = ({ loading, handleSignIn, error }: SignInFormProps) => {
           </span>
         )}
       </button>
+
+      {/* Switch to Create Account */}
+      {onSwitchToSignUp && (
+        <p className="pt-2 text-center text-xs text-neutral-600">
+          Don&apos;t have an account?{" "}
+          <button
+            type="button"
+            onClick={onSwitchToSignUp}
+            className="font-bold text-neutral-900 hover:underline cursor-pointer"
+          >
+            Create account
+          </button>
+        </p>
+      )}
     </form>
   );
 };

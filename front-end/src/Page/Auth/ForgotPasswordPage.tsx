@@ -161,7 +161,7 @@ export default function ForgotPasswordPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
-                className="h-11 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15"
+                className="h-11 rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none"
                 placeholder="you@example.com"
               />
             </div>
@@ -184,7 +184,7 @@ export default function ForgotPasswordPage() {
                     value={code}
                     onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                     required
-                    className="h-11 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 tracking-[.25em] focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15"
+                    className="h-11 rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 tracking-[.25em] focus:border-black focus:ring-0 focus:outline-none"
                     placeholder="000000"
                   />
                 </div>
@@ -205,7 +205,7 @@ export default function ForgotPasswordPage() {
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
-                    className="h-11 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15"
+                    className="h-11 rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 focus:border-black focus:ring-0 focus:outline-none"
                   />
                   <p className="text-[11px] text-neutral-500">
                     8–128 characters with at least one letter and one number.
@@ -228,7 +228,7 @@ export default function ForgotPasswordPage() {
                     value={confirm}
                     onChange={(event) => setConfirm(event.target.value)}
                     required
-                    className="h-11 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15"
+                    className="h-11 rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 focus:border-black focus:ring-0 focus:outline-none"
                   />
                 </div>
               </>

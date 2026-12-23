@@ -2,14 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Input } from "@/src/components/ui/input";
-import { Label } from "@/src/components/ui/label";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import {
-  User,
-  Mail,
-  Phone,
-  Lock,
   Eye,
   EyeOff,
   ArrowRight,
@@ -22,6 +16,7 @@ interface SignUpFormProps {
   handleSignUp: (e: React.FormEvent<HTMLFormElement>) => void;
   error?: string;
   fieldErrors?: Record<string, string>;
+  onSwitchToSignIn?: () => void;
 }
 
 const SignUpForm = ({
@@ -29,6 +24,7 @@ const SignUpForm = ({
   handleSignUp,
   error,
   fieldErrors = {},
+  onSwitchToSignIn,
 }: SignUpFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [userType, setUserType] = useState("seeker");
@@ -38,7 +34,7 @@ const SignUpForm = ({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+          className="rounded-none border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
         >
           {error}
         </div>
@@ -46,23 +42,20 @@ const SignUpForm = ({
 
       {/* Full Name */}
       <div className="space-y-1.5">
-        <Label
+        <label
           htmlFor="name"
-          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
+          className="block text-xs font-semibold text-neutral-700 tracking-wide"
         >
           Full Name
-        </Label>
-        <div className="relative">
-          <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <Input
-            id="name"
-            aria-invalid={!!fieldErrors.name}
-            name="name"
-            placeholder="John Doe"
-            required
-            className="h-11 pl-10 pr-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
-          />
-        </div>
+        </label>
+        <input
+          id="name"
+          aria-invalid={!!fieldErrors.name}
+          name="name"
+          placeholder="e.g. Sarah Jenkins"
+          required
+          className="h-11 px-3.5 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+        />
         {fieldErrors.name && (
           <p role="alert" className="text-xs text-red-700 font-medium">
             {fieldErrors.name}
@@ -72,24 +65,21 @@ const SignUpForm = ({
 
       {/* Email Address */}
       <div className="space-y-1.5">
-        <Label
+        <label
           htmlFor="signup-email"
-          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
+          className="block text-xs font-semibold text-neutral-700 tracking-wide"
         >
           Email Address
-        </Label>
-        <div className="relative">
-          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <Input
-            id="signup-email"
-            aria-invalid={!!fieldErrors.email}
-            name="signup-email"
-            type="email"
-            placeholder="you@example.com"
-            required
-            className="h-11 pl-10 pr-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
-          />
-        </div>
+        </label>
+        <input
+          id="signup-email"
+          aria-invalid={!!fieldErrors.email}
+          name="signup-email"
+          type="email"
+          placeholder="name@example.com"
+          required
+          className="h-11 px-3.5 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+        />
         {fieldErrors.email && (
           <p role="alert" className="text-xs text-red-700 font-medium">
             {fieldErrors.email}
@@ -99,24 +89,21 @@ const SignUpForm = ({
 
       {/* Phone Number */}
       <div className="space-y-1.5">
-        <Label
+        <label
           htmlFor="phone"
-          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
+          className="block text-xs font-semibold text-neutral-700 tracking-wide"
         >
           Phone Number
-        </Label>
-        <div className="relative">
-          <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <Input
-            id="phone"
-            aria-invalid={!!fieldErrors.phoneNumber}
-            name="phone"
-            type="tel"
-            placeholder="+1 (555) 000-0000"
-            required
-            className="h-11 pl-10 pr-3.5 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
-          />
-        </div>
+        </label>
+        <input
+          id="phone"
+          aria-invalid={!!fieldErrors.phoneNumber}
+          name="phone"
+          type="tel"
+          placeholder="+1 (555) 000-0000"
+          required
+          className="h-11 px-3.5 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+        />
         {fieldErrors.phoneNumber && (
           <p role="alert" className="text-xs text-red-700 font-medium">
             {fieldErrors.phoneNumber}
@@ -126,15 +113,14 @@ const SignUpForm = ({
 
       {/* Password */}
       <div className="space-y-1.5">
-        <Label
+        <label
           htmlFor="signup-password"
-          className="text-xs font-bold uppercase tracking-wider text-neutral-700"
+          className="block text-xs font-semibold text-neutral-700 tracking-wide"
         >
           Password
-        </Label>
+        </label>
         <div className="relative">
-          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <Input
+          <input
             id="signup-password"
             aria-invalid={!!fieldErrors.password}
             name="signup-password"
@@ -143,7 +129,7 @@ const SignUpForm = ({
             type={showPassword ? "text" : "password"}
             placeholder="At least 8 characters"
             required
-            className="h-11 pl-10 pr-10 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 shadow-2xs transition-all focus:border-[#0284c7] focus:ring-2 focus:ring-sky-500/15 focus:outline-none"
+            className="h-11 pl-3.5 pr-10 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
           />
           <button
             type="button"
@@ -161,11 +147,11 @@ const SignUpForm = ({
         )}
       </div>
 
-      {/* Role Selector (I am a Job Seeker vs Recruiter) */}
+      {/* Role Selector */}
       <div className="space-y-1.5 pt-1">
-        <Label className="text-xs font-bold uppercase tracking-wider text-neutral-700">
+        <label className="block text-xs font-semibold text-neutral-700 tracking-wide">
           I am registering as a
-        </Label>
+        </label>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -215,33 +201,33 @@ const SignUpForm = ({
       </div>
 
       {/* Terms Checkbox */}
-      <div className="flex items-start space-x-2.5 rounded-xl border border-neutral-100 bg-neutral-50 p-3">
+      <div className="flex items-start space-x-2.5 pt-1">
         <Checkbox
           id="terms"
           name="terms"
           required
-          className="mt-0.5 border-neutral-300 data-[state=checked]:bg-[#0369a1] data-[state=checked]:border-[#0369a1] rounded"
+          className="mt-0.5 border-neutral-300 data-[state=checked]:bg-black data-[state=checked]:border-black rounded-none"
         />
-        <Label
+        <label
           htmlFor="terms"
           className="text-xs leading-relaxed text-neutral-600 cursor-pointer font-normal"
         >
           I agree to the{" "}
           <Link
             href="/terms-of-service"
-            className="font-semibold text-neutral-900 hover:text-[#0369a1] hover:underline"
+            className="font-semibold text-neutral-900 hover:underline"
           >
             Terms of Service
           </Link>{" "}
           and{" "}
           <Link
             href="/privacy-policy"
-            className="font-semibold text-neutral-900 hover:text-[#0369a1] hover:underline"
+            className="font-semibold text-neutral-900 hover:underline"
           >
             Privacy Policy
           </Link>
           .
-        </Label>
+        </label>
       </div>
 
       {/* Submit Button */}
@@ -277,6 +263,20 @@ const SignUpForm = ({
           </span>
         )}
       </button>
+
+      {/* Switch to Sign In */}
+      {onSwitchToSignIn && (
+        <p className="pt-2 text-center text-xs text-neutral-600">
+          Already have an account?{" "}
+          <button
+            type="button"
+            onClick={onSwitchToSignIn}
+            className="font-bold text-neutral-900 hover:underline cursor-pointer"
+          >
+            Sign in
+          </button>
+        </p>
+      )}
     </form>
   );
 };
