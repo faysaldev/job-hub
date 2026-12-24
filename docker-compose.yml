@@ -1,0 +1,40 @@
+# Database and Redis for local development. Start: docker compose up -d
+# Then run "pnpm run dev" in backends/ and front-end/. The live server uses backends/docker-compose.yml.
+name: jobhub
+
+services:
+  mongo:
+    container_name: jobhub-mongo
+    image: mongo:8
+    restart: unless-stopped
+    # A replica set of one: billing and job limits use transactions, which need it.
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27018"]
+    ports: ["127.0.0.1:27018:27018"]
+    volumes: ["mongo:/data/db"]
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --port
+        - "27018"
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27018' }] }) } if (!db.hello().isWritablePrimary) quit(1)"
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  redis:
+    container_name: jobhub-redis
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:6382:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mongo:
+    name: jobhub_mongo
