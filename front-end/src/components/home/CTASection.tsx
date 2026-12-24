@@ -18,10 +18,10 @@ export default function CTASection() {
               id="cta-heading"
               className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl"
             >
-              Ready to Build Your Team?
+              Ready to get started?
             </h2>
             <p className="mt-4 text-sm text-sky-100 sm:text-base">
-              Join thousands of creators and businesses collaborating on amazing projects.
+              Post a job, or create a profile and start applying.
             </p>
           </div>
 
@@ -34,10 +34,10 @@ export default function CTASection() {
                   <Briefcase size={22} />
                 </div>
                 <h3 className="mt-4 text-lg font-bold text-neutral-900">
-                  I'm Hiring
+                  I'm hiring
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-                  Find vetted talent for full-time roles, contracts, or freelance projects.
+                  Publish full-time, part-time, contract or freelance jobs and manage every applicant.
                 </p>
               </div>
 
@@ -56,10 +56,10 @@ export default function CTASection() {
                   <UserCheck size={22} />
                 </div>
                 <h3 className="mt-4 text-lg font-bold text-neutral-900">
-                  I'm a Professional
+                  I'm looking for a job
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-                  Showcase your portfolio, discover top companies, and grow your career.
+                  Create a profile, apply for jobs and follow each application.
                 </p>
               </div>
 
@@ -67,7 +67,7 @@ export default function CTASection() {
                 href="/auth"
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-xs transition-colors hover:bg-black"
               >
-                Apply as Talent <ArrowRight size={14} />
+                Create a profile <ArrowRight size={14} />
               </Link>
             </div>
           </div>

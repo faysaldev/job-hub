@@ -129,7 +129,7 @@ export default function AuthPage() {
         {/* Center Display: Eyebrow + Headline + 2x2 JobHub Pillars Grid */}
         <div className="my-auto py-10 lg:py-0">
           <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-3 font-mono">
-            VERIFIED TALENT PLATFORM
+            JOBS AND HIRING
           </p>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-white leading-[1.18]">
@@ -147,12 +147,12 @@ export default function AuthPage() {
               <span className="text-xs font-medium text-neutral-200">Open Roles</span>
             </div>
 
-            {/* Pillar 2: Vetted Talent */}
+            {/* Pillar 2: Candidate profiles */}
             <div className="flex items-center gap-3 rounded-lg border border-neutral-800/80 bg-[#0d0d0d] px-3.5 py-3 transition-colors hover:border-neutral-700">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-emerald-500 text-white">
                 <UserCheck size={15} />
               </div>
-              <span className="text-xs font-medium text-neutral-200">Vetted Talent</span>
+              <span className="text-xs font-medium text-neutral-200">Candidate Profiles</span>
             </div>
 
             {/* Pillar 3: Direct Apply */}

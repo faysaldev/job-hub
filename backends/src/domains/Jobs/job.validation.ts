@@ -128,6 +128,7 @@ export const searchJobsValidation = z.object({
   currency: currency.optional(),
   salaryRanges: z.string().max(300).optional(), companySizes: z.string().max(200).optional(), applicantCounts: z.string().max(150).optional(),
   postedDate: z.enum(["today", "3days", "week", "2weeks", "month", "anytime"]).optional(),
+  sort: z.enum(["newest", "salary_high", "salary_low"]).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 }).refine(q => q.minSalary === undefined || q.maxSalary === undefined || q.minSalary <= q.maxSalary,

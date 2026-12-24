@@ -11,6 +11,7 @@ interface PaginationProps {
   currentPage: number;
   totalPages: number;
   totalJobs: number;
+  pageSize: number;
   onPageChange: (page: number) => void;
 }
 
@@ -18,6 +19,7 @@ const Pagination = ({
   currentPage,
   totalPages,
   totalJobs,
+  pageSize,
   onPageChange,
 }: PaginationProps) => {
   // Calculate the range of pages to show
@@ -53,7 +55,6 @@ const Pagination = ({
   };
 
   const pageNumbers = getPageNumbers();
-  const pageSize = Math.max(1, Math.ceil(totalJobs / totalPages));
   const startItem = Math.min((currentPage - 1) * pageSize + 1, totalJobs);
   const endItem = Math.min(currentPage * pageSize, totalJobs);
 
@@ -101,6 +102,7 @@ const Pagination = ({
         <nav className="flex items-center gap-1" aria-label="Pagination">
           {/* First page */}
           <Button
+            aria-label="First page"
             onClick={() => onPageChange(1)}
             disabled={currentPage === 1}
             variant="ghost"
@@ -112,6 +114,7 @@ const Pagination = ({
 
           {/* Previous page */}
           <Button
+            aria-label="Previous page"
             onClick={() => onPageChange(currentPage - 1)}
             disabled={currentPage === 1}
             variant="ghost"
@@ -126,6 +129,8 @@ const Pagination = ({
             {pageNumbers.map((page, index) => (
               <Button
                 key={index}
+                aria-label={page === -1 ? "More pages" : `Page ${page}`}
+                aria-current={currentPage === page ? "page" : undefined}
                 onClick={() => page > 0 && onPageChange(page)}
                 disabled={page === -1}
                 variant={currentPage === page ? "default" : "ghost"}
@@ -145,6 +150,7 @@ const Pagination = ({
 
           {/* Next page */}
           <Button
+            aria-label="Next page"
             onClick={() => onPageChange(currentPage + 1)}
             disabled={currentPage === totalPages}
             variant="ghost"
@@ -156,6 +162,7 @@ const Pagination = ({
 
           {/* Last page */}
           <Button
+            aria-label="Last page"
             onClick={() => onPageChange(totalPages)}
             disabled={currentPage === totalPages}
             variant="ghost"

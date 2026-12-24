@@ -9,7 +9,7 @@ import { assertPublishableJob } from "./job.validation";
 import { assertCompanyBanner } from "../Asset/asset.services";
 import { AppError } from "../../lib/errors";
 import { requireJobSlot, withCompanyQuotaLock, currentEntitlement, getUsage } from "../Billing/billing.entitlements";
-import { jobOwnerFilter, postedAtField, publicJobFilter, reservesJobSlot, yearlySalaryFilter } from "./job.lifecycle";
+import { jobOwnerFilter, postedAtField, publicJobFilter, reservesJobSlot, YEARLY_PAY_FACTORS, yearlySalaryFilter } from "./job.lifecycle";
 
 const currentSearchVersion = async () => {
   try { return (await redis.get("jobhub:search:version")) || "1"; }
@@ -192,6 +192,7 @@ interface SearchJobsParams {
   locationType?: string; minSalary?: number; maxSalary?: number; currency?: string;
   page?: number; limit?: number; salaryRanges?: string;
   companySizes?: string; postedDate?: string; applicantCounts?: string;
+  sort?: "newest" | "salary_high" | "salary_low";
 }
 const searchJobs = async (options: SearchJobsParams = {}) => {
   const page = Math.min(Math.max(Number(options.page) || 1, 1), 10000);
@@ -216,10 +217,7 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
     conditions.push({ $or: ["title", "category", "subcategory", "description", "requirements", "skills"].map(field => ({ [field]: regex }) as Record<string, unknown>)
       .concat({ skills: { $in: knownSkillPatterns(options.searchTerm) } }) });
   }
-  if (options.type) conditions.push({ type: { $in: options.type.split(",").map(v => v.trim()).filter(Boolean) } });
-  if (options.experienceLevel) conditions.push({ experienceLevel: { $in: options.experienceLevel.split(",").map(v => v.trim()).filter(Boolean) } });
   const locationType = options.locationType || (/^remote$/i.test(options.location?.trim() || "") ? "remote" : undefined);
-  if (locationType) conditions.push({ locationType });
   if (options.location?.trim() && !/^remote$/i.test(options.location.trim()))
     conditions.push({ location: { $regex: escapeRegex(options.location.trim()), $options: "i" } });
   // Salary filters are yearly amounts in one currency (US dollars unless the client asks otherwise).
@@ -261,9 +259,31 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
     const recruiters = await companies.distinct("userId", { companySize: { $in: sizes } });
     conditions.push({ author: { $in: recruiters } });
   }
-  const subset = { ...(options.category ? { category: options.category } : {}),
-    ...(options.subcategory ? { subcategory: options.subcategory } : {}) };
-  const selectedCategory = options.category ? { category: options.category } : {};
+  const oneOf = (value: string) => ({ $in: value.split(",").map(v => v.trim()).filter(Boolean) });
+  const subset: Record<string, unknown> = { ...(options.category ? { category: options.category } : {}),
+    ...(options.subcategory ? { subcategory: options.subcategory } : {}),
+    ...(options.type ? { type: oneOf(options.type) } : {}),
+    ...(options.experienceLevel ? { experienceLevel: oneOf(options.experienceLevel) } : {}),
+    ...(locationType ? { locationType } : {}) };
+  // The number beside a choice is what ticking it would show, so each list ignores its own selection.
+  const countBy = (field: string, ...ignored: string[]): any[] => [
+    { $match: Object.fromEntries(Object.entries(subset).filter(([key]) => key !== field && !ignored.includes(key))) },
+    { $match: { [field]: { $type: "string", $ne: "" } } },
+    { $group: { _id: `$${field}`, count: { $sum: 1 } } },
+    { $project: { _id: 0, [field]: "$_id", count: 1 } },
+  ];
+  // Pay is compared per year. Amounts in another currency cannot be ranked against it, so those come after.
+  const yearly = (amount: string) => ({ $multiply: [amount, { $switch: {
+    branches: Object.entries(YEARLY_PAY_FACTORS).map(([period, factor]) => ({ case: { $eq: ["$salaryPeriod", period] }, then: factor })), default: 1 } }] });
+  const byPay = options.sort === "salary_high" || options.sort === "salary_low";
+  const payField = byPay ? {
+    payRank: { $cond: [{ $not: [{ $gt: ["$salaryMax", 0] }] }, 2,
+      { $cond: [{ $eq: [{ $ifNull: ["$salaryCurrency", "USD"] }, options.currency || "USD"] }, 0, 1] }] },
+    yearlyPay: yearly(options.sort === "salary_high" ? "$salaryMax" : "$salaryMin"),
+  } : {};
+  const order: Record<string, 1 | -1> = byPay
+    ? { payRank: 1, yearlyPay: options.sort === "salary_high" ? -1 : 1, postedAt: -1, _id: -1 }
+    : { isSponsored: -1, postedAt: -1, _id: -1 };
   // One indexed MongoDB read produces rows, total and accurate filters. No new API.
   const applicantRanges: Record<string, [number, number]> = {
     "0-10": [0, 9], "10-50": [10, 49], "50-100": [50, 99], "100+": [100, Infinity],
@@ -284,8 +304,8 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
   ] : [];
   const [facet] = await Job.aggregate([{ $match: { $and: conditions } },
     ...applicantFilterPipeline, { $facet: {
-    jobs: [ { $match: subset }, { $addFields: { isSponsored: { $gt: ["$sponsoredUntil", now] }, ...postedAtField } },
-      { $sort: { isSponsored: -1, postedAt: -1, _id: -1 } },
+    jobs: [ { $match: subset }, { $addFields: { isSponsored: { $gt: ["$sponsoredUntil", now] }, ...postedAtField, ...payField } },
+      { $sort: order },
       { $skip: (page - 1) * limit }, { $limit: limit },
       { $project: { _id: 1, author: 1, title: 1, category: 1, subcategory: 1,
         type: 1, location: 1, locationType: 1, salaryMin: 1, salaryMax: 1,
@@ -297,19 +317,19 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
       { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
     ],
     total: [{ $match: subset }, { $count: "count" }],
-    categories: [{ $match: { category: { $type: "string", $ne: "" } } },
-      { $group: { _id: "$category", count: { $sum: 1 } } },
-      { $project: { _id: 0, category: "$_id", count: 1 } } ],
-    subcategories: [{ $match: { ...selectedCategory, subcategory: { $type: "string", $ne: "" } } },
-      { $group: { _id: "$subcategory", count: { $sum: 1 } } },
-      { $project: { _id: 0, subcategory: "$_id", count: 1 } } ],
+    categories: countBy("category", "subcategory"),
+    subcategories: countBy("subcategory"),
+    types: countBy("type"),
+    experienceLevels: countBy("experienceLevel"),
+    locationTypes: countBy("locationType"),
   } }]).allowDiskUse(true);
   const jobs = facet?.jobs || [];
   const total = facet?.total?.[0]?.count || 0;
   const totalPages = Math.ceil(total / limit);
   const result = { jobs, pagination: { currentPage: page, totalPages, totalJobs: total,
     hasNext: page < totalPages, hasPrev: page > 1 },
-    facets: { categories: facet?.categories || [], subcategories: facet?.subcategories || [] } };
+    facets: { categories: facet?.categories || [], subcategories: facet?.subcategories || [],
+      types: facet?.types || [], experienceLevels: facet?.experienceLevels || [], locationTypes: facet?.locationTypes || [] } };
   try {
     const earliest = Math.min(...jobs.map((job: any) => Math.min(new Date(job.applicationDeadline).getTime(),
       job.isSponsored && job.sponsoredUntil ? new Date(job.sponsoredUntil).getTime() : Infinity)));

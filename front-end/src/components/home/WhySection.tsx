@@ -1,111 +1,41 @@
-"use client";
+import { BadgeCheck, CalendarCheck, CircleDollarSign, Flag, ShieldCheck } from "lucide-react";
 
-import {
-  ShieldCheck,
-  CreditCard,
-  FileCheck2,
-  Headphones,
-} from "lucide-react";
-
+// Each of these is something JobHub does today. Do not add promises or figures the product cannot back up.
 const features = [
-  {
-    icon: ShieldCheck,
-    title: "Verified Professionals",
-    description:
-      "Every creative is vetted for skill, verified experience, and professional reliability.",
-    color: "bg-sky-50 text-[#0284c7] border-sky-100",
-  },
-  {
-    icon: CreditCard,
-    title: "Secure Payments",
-    description:
-      "Funds are held safely in escrow and only released once you approve the completed work.",
-    color: "bg-cyan-50 text-cyan-600 border-cyan-100",
-  },
-  {
-    icon: FileCheck2,
-    title: "Clear Contracts",
-    description:
-      "Standardized agreements with built-in intellectual property transfer and NDA protection.",
-    color: "bg-purple-50 text-purple-600 border-purple-100",
-  },
-  {
-    icon: Headphones,
-    title: "24/7 Support",
-    description:
-      "Dedicated support team ready around the clock to keep your projects running smoothly.",
-    color: "bg-emerald-50 text-emerald-600 border-emerald-100",
-  },
+  { icon: BadgeCheck, title: "Verified employers", description: "Companies marked as verified had their details checked by our team." },
+  { icon: CircleDollarSign, title: "Pay shown up front", description: "Employers enter a pay range before a job can be published." },
+  { icon: CalendarCheck, title: "Everything in one place", description: "Applications, messages, interviews and job offers stay together." },
+  { icon: Flag, title: "Report a problem", description: "Report a job listing that looks wrong, and our team reviews it." },
 ];
 
-const stats = [
-  { value: "$12M+", label: "Paid to Talent" },
-  { value: "98%", label: "Satisfaction Rate" },
-  { value: "<24h", label: "Average Response Time" },
-];
-
-export default function WhySection() {
+export default function WhySection({ jobs = 0, companies = 0 }: { jobs?: number; companies?: number }) {
   return (
-    <section className="bg-neutral-50/70 py-16 sm:py-20 lg:py-24 border-t border-neutral-200/60" aria-labelledby="trust-safety-heading">
+    <section className="border-t border-neutral-200/60 bg-neutral-50/70 py-16 sm:py-20 lg:py-24" aria-labelledby="trust-safety-heading">
       <div className="jh-container">
-        {/* Centered Heading */}
-        <div className="mx-auto max-w-2xl text-center mb-14">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white px-3.5 py-1 text-xs font-semibold text-[#0369a1] shadow-2xs">
-            <ShieldCheck size={14} className="text-[#0369a1]" />
-            <span>Trusted by 10,000+ Creatives</span>
-          </div>
-
-          <h2
-            id="trust-safety-heading"
-            className="mt-4 text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl md:text-4xl"
-          >
-            Trust & Safety First
-          </h2>
-          <p className="mt-3 text-sm text-neutral-500 sm:text-base">
-            Built for transparent and secure collaboration from first contact to final payout
-          </p>
+        <div className="mx-auto mb-14 max-w-2xl text-center">
+          <ShieldCheck size={28} className="mx-auto text-[#0369a1]" aria-hidden="true" />
+          <h2 id="trust-safety-heading" className="mt-4 text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl md:text-4xl">Hiring you can follow</h2>
+          <p className="mt-3 text-sm text-neutral-600 sm:text-base">Clear information for candidates and employers, from first contact to offer</p>
         </div>
-
-        {/* 4 Feature Cards */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="flex flex-col items-start rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs transition-all hover:border-neutral-300 hover:shadow-md"
-              >
-                <div
-                  className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl border ${item.color}`}
-                >
-                  <Icon size={22} />
-                </div>
-                <h3 className="text-base font-bold text-neutral-900">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-                  {item.description}
-                </p>
-              </div>
-            );
-          })}
+          {features.map(({ icon: Icon, title, description }) => (
+            <div key={title} className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs">
+              <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-sky-100 bg-sky-50 text-[#0369a1]"><Icon size={22} aria-hidden="true" /></span>
+              <h3 className="text-base font-bold text-neutral-900">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-600">{description}</p>
+            </div>
+          ))}
         </div>
-
-        {/* 3 Metrics Row */}
-        <div className="mt-14 rounded-2xl border border-neutral-200/80 bg-white p-8 shadow-xs">
-          <div className="grid grid-cols-1 divide-y divide-neutral-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 text-center">
-            {stats.map((s, idx) => (
-              <div key={s.label} className={idx > 0 ? "pt-6 sm:pt-0" : ""}>
-                <p className="text-3xl font-extrabold text-[#0284c7] sm:text-4xl lg:text-5xl">
-                  {s.value}
-                </p>
-                <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                  {s.label}
-                </p>
+        {jobs > 0 && (
+          <dl className="mx-auto mt-14 grid max-w-2xl grid-cols-2 divide-x divide-neutral-100 rounded-2xl border border-neutral-200/80 bg-white p-8 text-center shadow-xs">
+            {[[jobs, jobs === 1 ? "open job" : "open jobs"], [companies, companies === 1 ? "company hiring" : "companies hiring"]].map(([value, label]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="mt-2 text-sm font-medium text-neutral-600">{label}</dt>
+                <dd className="text-3xl font-extrabold text-[#0369a1] sm:text-4xl">{value.toLocaleString("en-US")}</dd>
               </div>
             ))}
-          </div>
-        </div>
+          </dl>
+        )}
       </div>
     </section>
   );

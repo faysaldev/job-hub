@@ -28,6 +28,8 @@ import { useSocket } from "@/src/hooks/useSocket";
 import Link from "next/link";
 import { safeNotificationHref } from "@/src/lib/notificationLinks";
 import { toast } from "sonner";
+import { useAppDispatch } from "@/src/redux/hooks";
+import { generalsApi } from "@/src/redux/features/generals/generalsApi";
 
 interface NotifSender {
   _id: string;
@@ -53,6 +55,13 @@ interface Meta {
 const NotificationsPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const socket = useSocket();
+  const dispatch = useAppDispatch();
+  // Keeps the bell in the page header in step with this list.
+  const changeUnread = useCallback((change: (count: number) => number) => {
+    dispatch(generalsApi.util.updateQueryData("getHeaderStats", undefined, (stats) => {
+      stats.unreadNotificationsCount = Math.max(0, change(stats.unreadNotificationsCount));
+    }));
+  }, [dispatch]);
 
   const [notifications, setNotifications] = useState<Notif[]>([]);
   const [meta, setMeta] = useState<Meta>({
@@ -102,6 +111,7 @@ const NotificationsPage = () => {
       ({ notification }: { notification: Notif }) => {
         setNotifications((prev) => [notification, ...prev]);
         setMeta((m) => ({ ...m, total: m.total + 1 }));
+        changeUnread((count) => count + 1);
         toast.info(notification.title);
       },
     );
@@ -152,7 +162,7 @@ const NotificationsPage = () => {
       socket.off("socket:error");
       socket.off("connect_error");
     };
-  }, [socket, currentPage]);
+  }, [socket, currentPage, changeUnread]);
 
   // ── GSAP animations ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -181,21 +191,28 @@ const NotificationsPage = () => {
 
   // ── Actions ────────────────────────────────────────────────────────────────
   const handleMarkRead = useCallback(
-    (id: string) => {
-      socket?.emit("notification:read", { notificationId: id });
+    (item: Notif) => {
+      if (!socket || item.isRead) return;
+      socket.emit("notification:read", { notificationId: item._id });
+      // Opening a notification leaves this page before the server answers, so show it as read now.
+      setNotifications((prev) => prev.map((n) => (n._id === item._id ? { ...n, isRead: true } : n)));
+      changeUnread((count) => count - 1);
     },
-    [socket],
+    [socket, changeUnread],
   );
 
   const handleMarkAllRead = useCallback(() => {
     socket?.emit("notification:readAll");
-  }, [socket]);
+    changeUnread(() => 0);
+  }, [socket, changeUnread]);
 
   const handleDelete = useCallback(
-    (id: string) => {
-      socket?.emit("notification:delete", { notificationId: id });
+    (item: Notif) => {
+      if (!socket) return;
+      socket.emit("notification:delete", { notificationId: item._id });
+      if (!item.isRead) changeUnread((count) => count - 1);
     },
-    [socket],
+    [socket, changeUnread],
   );
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -349,7 +366,7 @@ const NotificationsPage = () => {
                           )}
                         >
                           {n.link ? (
-                            <Link href={safeNotificationHref(n.link)} className="hover:underline">
+                            <Link href={safeNotificationHref(n.link)} onClick={() => handleMarkRead(n)} className="hover:underline">
                               {n.title}
                             </Link>
                           ) : (
@@ -369,7 +386,7 @@ const NotificationsPage = () => {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleMarkRead(n._id)}
+                            onClick={() => handleMarkRead(n)}
                             disabled={n.isRead}
                             className={cn(
                               "h-10 w-10 rounded-xl transition-all",
@@ -388,7 +405,7 @@ const NotificationsPage = () => {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleDelete(n._id)}
+                            onClick={() => handleDelete(n)}
                             className="h-10 w-10 rounded-xl text-red-400 hover:bg-red-50 hover:text-red-600"
                             title="Delete notification"
                           >

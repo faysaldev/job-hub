@@ -22,9 +22,8 @@ test('review displays responsibilities, benefits and separate skill chips',()=>{
 });
 test('job search uses a structured remote filter and server-driven facets',()=>{
   const content=src('Page/Jobs/JobsPage.tsx');
-  assert.match(content,/locationType: \/\^remote\$\/i\.test/);
+  assert.match(src('lib/jobSearch.ts'),/locationType: \(search\.work/);
   assert.match(content,/searchJobsData\?\.data\?\.facets/);
-  assert.match(content,/salaryRanges\.filter/);
   assert.doesNotMatch(src('lib/jobCategories.ts'), /count: [1-9]\d{2,}/);
 });
 test('workspace actions use existing job endpoints and invalidate dependent cache tags',()=>{

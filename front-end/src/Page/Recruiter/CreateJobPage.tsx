@@ -50,6 +50,8 @@ import { useRouter } from "next/navigation";
 import { jobCategories } from "@/src/lib/jobCategories";
 import { useCreateJobMutation, useUpdateJobMutation, useGetJobByIdQuery } from "@/src/redux/features/jobs/jobsApi";
 import { toast } from "sonner";
+import { confirmAction } from "@/src/lib/confirm";
+import { draftKey, dropDraft, hasContent, keepDraft, readDraft } from "@/src/lib/jobDraft";
 import { Job } from "@/src/types";
 import { apiFieldErrors, apiErrorMessage } from "@/src/lib/apiErrors";
 import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
@@ -916,6 +918,56 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
   register("requirements", { validate: (items) => !!items?.length || "Add a requirement" });
   register("skills", { validate: (items) => !!items?.length || "Add a skill" });
   register("screeningQuestions", { validate: (questions) => questionProblem(questions) || true });
+  // ── Unsaved details are kept in this browser until they are saved or cleared ──
+  const userId = user?._id;
+  const formKey = userId ? draftKey(userId, jobId) : "";
+  const [restoredAt, setRestoredAt] = useState(0);
+  const unsaved = useRef(false);
+  const kept = useRef(false);
+  const open = useRef(false);
+  const stepRef = useRef(currentStep);
+  useEffect(() => { stepRef.current = currentStep; }, [currentStep]);
+  const restore = useCallback((serverSavedAt?: string) => {
+    const draft = formKey ? readDraft<CreateJobFormValues>(formKey, serverSavedAt) : null;
+    if (!draft) return;
+    methods.reset({ ...methods.getValues(), ...draft.values }, { keepDefaultValues: true });
+    setCurrentStep(Math.min(Math.max(Number(draft.step) || 1, 1), 4));
+    setRestoredAt(draft.savedAt);
+    unsaved.current = true;
+    kept.current = true;
+  }, [formKey, methods]);
+  const forget = useCallback(() => { unsaved.current = false; setRestoredAt(0); if (formKey) dropDraft(formKey); }, [formKey]);
+  useEffect(() => {
+    if (!formKey) return;
+    open.current = true;
+    if (!jobId) restore();
+    // "name" is only set when a person changes something, not when saved values are loaded.
+    const watching = methods.watch((_, { name }) => {
+      if (!name) return;
+      const values = methods.getValues();
+      unsaved.current = !!jobId || hasContent(values);
+      if (unsaved.current) kept.current = keepDraft(formKey, values, stepRef.current); else dropDraft(formKey);
+    });
+    const warn = (event: BeforeUnloadEvent) => { if (unsaved.current) event.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      watching.unsubscribe();
+      window.removeEventListener("beforeunload", warn);
+      open.current = false;
+      const tell = unsaved.current && kept.current;
+      unsaved.current = false;
+      // Waits a moment: during development React closes and reopens every page once.
+      if (tell) setTimeout(() => { if (!open.current) toast.info("Your job details are not saved yet. We kept them on this device, so you can carry on later."); });
+    };
+  }, [formKey, jobId, methods, restore]);
+  const startOver = async () => {
+    if (!await confirmAction({ title: jobId ? "Discard your unsaved changes?" : "Start with an empty form?", description: "The details we kept on this device will be removed.",
+      confirmLabel: jobId ? "Discard changes" : "Start over", danger: true })) return;
+    forget();
+    methods.reset();
+    setPublishError("");
+    setCurrentStep(1);
+  };
   useEffect(() => {
     if (!jobId || !editResponse?.data) return;
     const saved = editResponse.data as unknown as Record<string, any>;
@@ -929,9 +981,9 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       const date = new Date(saved.publishAt);
       setPublishAt(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0,16));
     }
-  }, [editResponse, jobId, methods]);
+    restore(saved.updatedAt);
+  }, [editResponse, jobId, methods, restore]);
 
-  const { isDirty } = methods.formState;
   const { data: jobTemplates = [] } = useGetTemplatesQuery("job", { skip: !user });
   const [saveTemplate, { isLoading: savingTemplate }] = useSaveTemplateMutation();
   const applyTemplate = useCallback((id: string) => {
@@ -941,17 +993,23 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     const { applicationDeadline, bannerUrl, location, country, salaryMin, salaryMax } = methods.getValues();
     const next = formValues(chosen.job);
     methods.reset({ ...next, applicationDeadline, bannerUrl, location: next.location || location, country: next.country || country,
-      salaryMin: next.salaryMin || salaryMin, salaryMax: next.salaryMax || salaryMax });
+      salaryMin: next.salaryMin || salaryMin, salaryMax: next.salaryMax || salaryMax }, { keepDefaultValues: true });
+    unsaved.current = true;
+    if (formKey) kept.current = keepDraft(formKey, methods.getValues(), stepRef.current);
     toast.success(`"${chosen.name}" applied. Check the details before publishing.`);
-  }, [jobTemplates, methods]);
+  }, [formKey, jobTemplates, methods]);
+  const chooseTemplate = useCallback(async (id: string) => {
+    if (unsaved.current && !await confirmAction({ title: "Use this template?", description: "It replaces the details you have entered.", confirmLabel: "Use template" })) return;
+    applyTemplate(id);
+  }, [applyTemplate]);
   const linkedTemplate = useRef(false);
   useEffect(() => {
     // Arriving from "Use" on the templates page.
     const id = new URLSearchParams(window.location.search).get("template");
     if (jobId || !id || linkedTemplate.current || !jobTemplates.length) return;
     linkedTemplate.current = true;
-    applyTemplate(id);
-  }, [applyTemplate, jobId, jobTemplates]);
+    void chooseTemplate(id);
+  }, [chooseTemplate, jobId, jobTemplates]);
   const storeTemplate = async () => {
     const current = methods.getValues();
     const name = window.prompt("Name this template", current.title)?.trim();
@@ -986,7 +1044,9 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     const current = methods.getValues();
     if (!current.title.trim()) { toast.error("Enter a title before saving a draft"); return; }
     try {
-      const body = { ...current, title: current.title.trim(), status: "draft", screeningQuestions: cleanQuestions(current.screeningQuestions),
+      // A draft may be incomplete, but the server refuses blank text, so empty fields are left out.
+      const filled = Object.fromEntries(Object.entries(current).filter(([field, value]) => value !== "" || (jobId && field === "bannerUrl")));
+      const body = { ...filled, title: current.title.trim(), status: "draft", screeningQuestions: cleanQuestions(current.screeningQuestions),
         salaryMin: current.salaryMin.trim() ? Number(current.salaryMin) : undefined,
         salaryMax: current.salaryMax.trim() ? Number(current.salaryMax) : undefined,
         positions: current.positions.trim() ? Number(current.positions) : undefined,
@@ -994,6 +1054,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       } as unknown as Partial<Job>;
       if (jobId) await updateJob({ jobId, body }).unwrap();
       else await createJob(body).unwrap();
+      forget();
       toast.success(jobId ? "Draft changes saved — publish when ready" : "Draft saved"); router.push("/recruiter/jobs");
     } catch (error: unknown) { showApiErrors(error); }
   };
@@ -1033,6 +1094,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
         positions: Number(data.positions), status: publication,
         ...(publication === "scheduled" ? { publishAt: new Date(publishAt).toISOString() } : {}) } as unknown as Partial<Job>;
       if (jobId) await updateJob({jobId,body}).unwrap(); else await createJob(body).unwrap();
+      forget();
       toast.success(publication === "scheduled" ? "Job scheduled successfully" : "Job published successfully");
       router.push("/recruiter/jobs");
     } catch (error: unknown) { showApiErrors(error); }
@@ -1130,12 +1192,15 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
         </div>
 
         {hasStagedDraft && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">You have private draft changes. The existing public listing remains unchanged until you publish these edits.</p>}
+        {restoredAt > 0 && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+          <span>We brought back the details you entered on {new Date(restoredAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. They are not saved yet.</span>
+          <button type="button" onClick={() => void startOver()} className="font-semibold underline">{jobId ? "Discard changes" : "Start over"}</button></div>}
         {publishError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{publishError}</div>}
         {jobLoadError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to load this job for editing. Check your company permissions.</p>}
         {isLoadingJob && <div className="h-20 animate-pulse rounded-lg bg-slate-100" aria-label="Loading job"/>}
         <div className="flex flex-wrap items-center gap-3">
           {!jobId && <select aria-label="Start from a job template" value="" className="h-11 w-full rounded-xl sm:w-72 border border-[#163B5C]/20 bg-white px-4 text-sm font-medium text-[#163B5C]"
-            onChange={(event) => { if (!isDirty || confirm("Replace the details you have entered with this template?")) applyTemplate(event.target.value); }}>
+            onChange={(event) => { if (event.target.value) void chooseTemplate(event.target.value); }}>
             <option value="">Start from a template…</option>
             {jobTemplates.map((row) => <option key={row._id} value={row._id}>{row.name}{row.builtIn ? "" : " (your team)"}</option>)}</select>}
           <Button type="button" variant="outline" disabled={savingTemplate} onClick={() => void storeTemplate()} className="h-11 rounded-xl border-[#163B5C]/20 font-semibold text-[#163B5C]">Save as template</Button>

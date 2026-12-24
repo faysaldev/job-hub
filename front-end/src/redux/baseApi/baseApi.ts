@@ -21,7 +21,9 @@ const withRefresh: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError>
   let result = await rawQuery(args, api, extra);
   if (result.error?.status !== 401 || url.startsWith("/auth/")) return result;
 
-  const updatedToken = (api.getState() as RootState).auth.token;
+  const { token: updatedToken, sessionChecked } = (api.getState() as RootState).auth;
+  // Signed out (now, or while this was loading): a refusal is expected, not an expired session.
+  if (sessionChecked && !updatedToken) return result;
   if (updatedToken && updatedToken !== before) {
     return rawQuery(args, api, extra); // Another request already refreshed the session.
   }

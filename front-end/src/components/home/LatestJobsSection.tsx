@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Building2, MapPin, DollarSign } from "lucide-react";
+import { ArrowRight, Building2, MapPin } from "lucide-react";
+import { formatJobSalary } from "@/src/lib/jobPresentation";
 import type { DiscoveryJob } from "@/src/redux/features/generals/generalsApi";
 
 export default function LatestJobsSection({ jobs }: { jobs: DiscoveryJob[] }) {
@@ -17,10 +18,10 @@ export default function LatestJobsSection({ jobs }: { jobs: DiscoveryJob[] }) {
               id="latest-jobs-heading"
               className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl md:text-4xl"
             >
-              Featured Opportunities
+              Latest jobs
             </h2>
             <p className="mt-2 text-sm text-neutral-500 sm:text-base">
-              Explore open positions from verified companies hiring now
+              The newest open jobs on JobHub
             </p>
           </div>
           <Link
@@ -57,7 +58,7 @@ export default function LatestJobsSection({ jobs }: { jobs: DiscoveryJob[] }) {
                       {job.title}
                     </h3>
                     <p className="mt-0.5 truncate text-xs font-medium text-neutral-500">
-                      {job.company?.companyName || "Technology Partner"}
+                      {job.company?.companyName || "Company name not given"}
                     </p>
                   </div>
                 </div>
@@ -74,10 +75,9 @@ export default function LatestJobsSection({ jobs }: { jobs: DiscoveryJob[] }) {
                       {job.locationType}
                     </span>
                   )}
-                  {job.salaryMin && job.salaryMax && (
-                    <span className="flex items-center gap-0.5 rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                      <DollarSign size={11} />
-                      ${(job.salaryMin / 1000).toFixed(0)}k - ${(job.salaryMax / 1000).toFixed(0)}k
+                  {(job.salaryMin || job.salaryMax) && (
+                    <span className="rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}
                     </span>
                   )}
                 </div>

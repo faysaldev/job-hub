@@ -3,7 +3,7 @@
 import {
   FileText,
   MessageSquare,
-  ShieldCheck,
+  CalendarCheck,
   CheckCircle,
 } from "lucide-react";
 
@@ -11,30 +11,30 @@ const steps = [
   {
     step: 1,
     icon: FileText,
-    title: "Post a Job or Browse",
+    title: "Post or search",
     description:
-      "Share your project requirements or explore our curated directory of vetted talent.",
+      "Employers publish a job with its pay range. Candidates search, filter and save the ones they like.",
   },
   {
     step: 2,
     icon: MessageSquare,
-    title: "Connect & Discuss",
+    title: "Apply and talk",
     description:
-      "Review portfolios, chat directly in real-time, and align on scope, milestones, and budget.",
+      "Candidates apply with a resume. Both sides can then message each other directly.",
   },
   {
     step: 3,
-    icon: ShieldCheck,
-    title: "Hire with Confidence",
+    icon: CalendarCheck,
+    title: "Interview",
     description:
-      "Set milestone-based escrow payments and collaborate under transparent, secure agreements.",
+      "Schedule interviews, share the details and keep every candidate up to date.",
   },
   {
     step: 4,
     icon: CheckCircle,
-    title: "Collaborate & Deliver",
+    title: "Send an offer",
     description:
-      "Track progress, give feedback, and release payment only when you are 100% satisfied.",
+      "Employers send a job offer, and candidates accept or decline it on JobHub.",
   },
 ];
 
@@ -48,10 +48,10 @@ export default function StepsSection() {
             id="collaboration-heading"
             className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl md:text-4xl"
           >
-            How Collaboration Works
+            How it works
           </h2>
           <p className="mt-3 text-sm text-neutral-500 sm:text-base">
-            From posting to final delivery, work seamlessly every step of the way
+            From the first search to the job offer
           </p>
         </div>
 

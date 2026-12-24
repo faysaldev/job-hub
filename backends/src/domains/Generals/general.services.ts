@@ -45,6 +45,19 @@ const getSubcategoryStats = async () => Job.aggregate([
   { $sort: { count: -1 } },
 ]);
 
+/** Real figures for the home page, and the places that have open jobs ("Dhaka, Bangladesh" counts for Bangladesh). */
+const getDiscoveryTotals = async () => {
+  const [row] = await Job.aggregate([{ $match: publicJobFilter() }, { $facet: {
+    totals: [{ $group: { _id: null, jobs: { $sum: 1 }, authors: { $addToSet: "$author" } } },
+      { $project: { _id: 0, jobs: 1, companies: { $size: "$authors" } } }],
+    locations: [{ $match: { location: { $type: "string", $ne: "" } } },
+      { $group: { _id: { $trim: { input: { $arrayElemAt: [{ $split: ["$location", ","] }, -1] } } }, count: { $sum: 1 } } },
+      { $match: { _id: { $nin: ["", "Remote", "remote"] } } },
+      { $sort: { count: -1, _id: 1 } }, { $limit: 30 }, { $project: { _id: 0, name: "$_id", count: 1 } }],
+  } }]);
+  return { totals: row?.totals?.[0] || { jobs: 0, companies: 0 }, locations: row?.locations || [] };
+};
+
 /** Homepage: same first six jobs and sponsored ordering as /job. */
 const getDiscoveryJobs = async () => {
   const now = new Date();
@@ -179,6 +192,7 @@ export default {
   getSubcategoryStats,
   getTopJobs,
   getDiscoveryJobs,
+  getDiscoveryTotals,
   getSeekerDashboardStats,
   getAppliedJobIds,
   submitContactForm,

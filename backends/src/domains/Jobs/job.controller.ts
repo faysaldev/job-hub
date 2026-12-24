@@ -25,6 +25,7 @@ const getAllJobs = asyncHandler(async (req: Request, res: Response) => {
     companySizes,
     applicantCounts,
     postedDate,
+    sort,
     page,
     limit,
   } = req.query;
@@ -44,6 +45,7 @@ const getAllJobs = asyncHandler(async (req: Request, res: Response) => {
     companySizes: companySizes as string,
     applicantCounts: applicantCounts as string,
     postedDate: postedDate as string,
+    sort: sort as "newest" | "salary_high" | "salary_low" | undefined,
     page: Number(page) || 1,
     limit: Number(limit) || 10,
   });

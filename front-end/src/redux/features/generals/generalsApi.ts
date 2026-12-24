@@ -20,6 +20,8 @@ export interface DiscoveryJob {
 export interface DiscoveryPayload {
   topJobs: DiscoveryJob[];
   categoryStats: CategoryStat[];
+  totals: { jobs: number; companies: number };
+  locations: Array<{ name: string; count: number }>;
 }
 
 export interface HeaderStats {
@@ -76,7 +78,7 @@ export interface RecruiterDashboardStats {
   interviews: { total: number };
 }
 
-const generalsApi = baseApi.injectEndpoints({
+export const generalsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // GET /generals/skills - Shared skill names for suggestions
     getSkills: builder.query<string[], void>({

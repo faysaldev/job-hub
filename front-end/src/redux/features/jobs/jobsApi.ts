@@ -5,7 +5,9 @@ export interface SearchJobsData {
   jobs: Job[];
   pagination: { currentPage: number; totalPages: number; totalJobs: number; hasNext: boolean; hasPrev: boolean };
   facets: { categories: Array<{ category: string; count: number }>;
-    subcategories: Array<{ subcategory: string; count: number }> };
+    subcategories: Array<{ subcategory: string; count: number }>;
+    types?: Array<{ type: string; count: number }>; experienceLevels?: Array<{ experienceLevel: string; count: number }>;
+    locationTypes?: Array<{ locationType: string; count: number }> };
 }
 export interface WorkspaceJob {
   viewCount?: number;

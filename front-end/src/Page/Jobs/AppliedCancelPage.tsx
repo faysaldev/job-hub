@@ -39,7 +39,7 @@ const CancelContent = () => {
 
   const highlights = [
     { icon: ShieldAlert, label: "Safety", value: "Standard", bg: "bg-rose-50", color: "text-rose-600" },
-    { icon: HelpCircle, label: "Support", value: "24/7 Available", bg: "bg-blue-50", color: "text-blue-600" },
+    { icon: HelpCircle, label: "Support", value: "Contact us", bg: "bg-blue-50", color: "text-blue-600" },
     { icon: AlertCircle, label: "Status", value: "Standard Application", bg: "bg-amber-50", color: "text-amber-600" },
   ];
 

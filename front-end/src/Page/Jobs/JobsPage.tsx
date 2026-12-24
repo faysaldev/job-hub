@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo, memo } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Header from "@/src/components/common/Header";
 import Link from "next/link";
 import { formatJobSalary } from "@/src/lib/jobPresentation";
@@ -12,8 +12,8 @@ import Footer from "@/src/components/common/Footer";
 import SearchSection from "@/src/components/jobs/SearchSection";
 import JobFilters from "@/src/components/jobs/JobFilters";
 import Pagination from "@/src/components/jobs/Pagination";
+import { PAGE_SIZE, SORTS, activeFilters, changeSearch, readSearch, searchPath, searchRequest, showingText, type SearchChange } from "@/src/lib/jobSearch";
 import { Card } from "@/src/components/ui/card";
-import { Badge } from "@/src/components/ui/badge";
 import {
   Briefcase,
   Sparkles,
@@ -23,8 +23,9 @@ import {
   DollarSign,
   Users,
   Building2,
-  Loader2,
   ChevronRight,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import gsap from "gsap";
 import { useAuth } from "@/src/hooks/useAuth";
@@ -33,12 +34,7 @@ import type { Match } from "@/src/lib/match";
 import { useGetJobMatchesQuery } from "@/src/redux/features/matching/matchingApi";
 import { useSearchJobsQuery } from "@/src/redux/features/jobs/jobsApi";
 import { truncate, shouldTruncate } from "@/src/lib/truncate";
-import {
-  jobCategories,
-  companySizes,
-  postedDateOptions,
-  applicantsOptions,
-} from "@/src/lib/jobCategories";
+import { jobCategories } from "@/src/lib/jobCategories";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -256,249 +252,58 @@ JobCard.displayName = "JobCard";
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
-const EmptyState = memo(() => (
+const EmptyState = ({ filtered, onReset }: { filtered: boolean; onReset: () => void }) => (
   <Card className="rounded-3xl border border-dashed border-[#163B5C]/20 bg-white/80 p-12 text-center shadow-sm">
     <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#163B5C]/10">
       <Briefcase className="h-8 w-8 text-[#163B5C]" />
     </div>
-    <h3 className="mb-2 text-2xl font-black text-[#163B5C]">No Jobs Found</h3>
-    <p className="text-[#516C83] max-w-md mx-auto">
-      We couldn't find any jobs matching your criteria. Try adjusting your
-      filters or search terms.
+    <h2 className="mb-2 text-2xl font-black text-[#163B5C]">No jobs found</h2>
+    <p className="mx-auto max-w-md text-[#516C83]">
+      {filtered ? "No open job matches everything you chose. Remove a filter to see more." : "There are no open jobs right now. Please check again soon."}
     </p>
+    {filtered && <button type="button" onClick={onReset} className="mx-auto mt-5 rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800">Clear all filters</button>}
   </Card>
-));
-EmptyState.displayName = "EmptyState";
-
-// ─── Filter state initializers (stable, outside component) ───────────────────
-
-const initJobTypes = () => [
-  { id: "full-time", label: "Full-time", checked: true },
-  { id: "part-time", label: "Part-time", checked: true },
-  { id: "freelance", label: "Freelance", checked: true },
-  { id: "contract", label: "Contract", checked: true },
-  { id: "internship", label: "Internship", checked: true },
-];
-
-const initExperienceLevels = () => [
-  { id: "entry", label: "Entry Level", checked: true },
-  { id: "junior", label: "Junior", checked: true },
-  { id: "mid", label: "Mid Level", checked: true },
-  { id: "senior", label: "Senior Level", checked: true },
-  { id: "lead", label: "Lead", checked: true },
-];
-
-const initSalaryRanges = () => [
-  { id: "0-30k", label: "$0 - $30k", checked: false, min: 0, max: 30000 },
-  {
-    id: "30k-50k",
-    label: "$30k - $50k",
-    checked: false,
-    min: 30000,
-    max: 50000,
-  },
-  {
-    id: "50k-75k",
-    label: "$50k - $75k",
-    checked: false,
-    min: 50000,
-    max: 75000,
-  },
-  {
-    id: "75k-100k",
-    label: "$75k - $100k",
-    checked: false,
-    min: 75000,
-    max: 100000,
-  },
-  {
-    id: "100k-150k",
-    label: "$100k - $150k",
-    checked: false,
-    min: 100000,
-    max: 150000,
-  },
-  { id: "150k+", label: "$150k+", checked: false, min: 150000, max: Infinity },
-];
+);
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 const Jobs = () => {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const search = useMemo(() => readSearch(searchParams), [searchParams]);
 
-  // Search
-  const [searchTerm, setSearchTerm] = useState(
-    () => searchParams.get("s") || "",
-  );
-  const [locationTerm, setLocationTerm] = useState(
-    () => searchParams.get("location") || "",
-  );
+  // Only the address is changed here; the page then follows it. The live address is read so that quick clicks add up.
+  const update = useCallback((change: SearchChange) => {
+    const next = searchPath(changeSearch(readSearch(new URLSearchParams(window.location.search)), change));
+    if (next !== window.location.pathname + window.location.search) window.history.pushState(null, "", next);
+  }, []);
+  const reset = useCallback(() => window.history.pushState(null, "", "/job"), []);
 
-  // Typing inputs
-  const [searchInput, setSearchInput] = useState(
-    () => searchParams.get("s") || "",
-  );
-  const [locationInput, setLocationInput] = useState(
-    () => searchParams.get("location") || "",
-  );
-  const [currentPage, setCurrentPage] = useState(() =>
-    parseInt(searchParams.get("page") || "1", 10),
-  );
+  const { data: searchJobsData, isFetching, isError, refetch } = useSearchJobsQuery(searchRequest(search));
+  const apiJobs: ApiJob[] = useMemo(() => (searchJobsData as any)?.data?.jobs ?? [], [searchJobsData]);
+  const { totalJobs = 0, totalPages = 0 } = searchJobsData?.data?.pagination ?? {};
+  const facets = searchJobsData?.data?.facets;
 
-  // Category
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(() =>
-    searchParams.get("category"),
-  );
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(
-    () => searchParams.get("subcategory"),
-  );
+  // An old link may name a page that no longer exists.
+  useEffect(() => {
+    if (!isFetching && !isError && totalPages > 0 && search.page > totalPages)
+      window.history.replaceState(null, "", searchPath({ ...search, page: totalPages }));
+  }, [isError, isFetching, search, totalPages]);
 
-  // Filters
-  const [jobTypes, setJobTypes] = useState(initJobTypes);
-  const [experienceLevels, setExperienceLevels] =
-    useState(initExperienceLevels);
-  const [salaryRanges, setSalaryRanges] = useState(initSalaryRanges);
-  const [categoryFilters, setCategoryFilters] = useState(() =>
-    jobCategories.map((cat) => ({
-      id: cat.id,
-      label: cat.name,
-      checked: cat.id === searchParams.get("category"),
-      count: 0,
-    })),
-  );
-  const [subcategoryFilters, setSubcategoryFilters] = useState<
-    Array<{ id: string; label: string; checked: boolean; count?: number }>
-  >([]);
-  const [companySizeFilters, setCompanySizeFilters] = useState(() =>
-    companySizes.map((s) => ({
-      id: s.id,
-      label: s.label,
-      checked: false,
-      min: s.min,
-      max: s.max,
-    })),
-  );
-  const [postedDateFilters, setPostedDateFilters] = useState(() =>
-    postedDateOptions.map((d) => ({
-      id: d.id,
-      label: d.label,
-      checked: false,
-      days: d.days,
-    })),
-  );
-  const [applicantCountFilters, setApplicantCountFilters] = useState(() =>
-    applicantsOptions.map((o) => ({
-      id: o.id,
-      label: o.label,
-      checked: false,
-      min: o.min,
-      max: o.max,
-    })),
-  );
-
-  // ── Active Filters for API ────────────────────────────────────────────────
-  const activeJobTypes = useMemo(
-    () => jobTypes.filter((t) => t.checked).map((t) => t.id).join(","),
-    [jobTypes],
-  );
-  const activeExperienceLevels = useMemo(
-    () => experienceLevels.filter((e) => e.checked).map((e) => e.id).join(","),
-    [experienceLevels],
-  );
-  const activeSalaryRanges = useMemo(
-    () => salaryRanges.filter((s) => s.checked).map((s) => s.id).join(","),
-    [salaryRanges],
-  );
-  const activeCompanySizes = useMemo(
-    () => companySizeFilters.filter((c) => c.checked).map((c) => c.id).join(","),
-    [companySizeFilters],
-  );
-  const activePostedDate = useMemo(() => {
-    const checked = postedDateFilters.find((d) => d.checked);
-    return checked && checked.id !== "anytime" ? checked.id : undefined;
-  }, [postedDateFilters]);
-
-  // ── API Query (server-side search + pagination) ───────────────────────────
-  const { data: searchJobsData, isFetching, isError, refetch } = useSearchJobsQuery({
-    search: searchTerm,
-    location: /^remote$/i.test(locationTerm.trim()) ? undefined : locationTerm || undefined,
-    locationType: /^remote$/i.test(locationTerm.trim()) ? "remote" : undefined,
-    applicantCounts: applicantCountFilters.filter(option => option.checked).map(option => option.id).join(",") || undefined,
-    category: selectedCategory || undefined,
-    subcategory: selectedSubcategory || undefined,
-    type: activeJobTypes || undefined,
-    experienceLevel: activeExperienceLevels || undefined,
-    salaryRanges: activeSalaryRanges || undefined,
-    companySizes: activeCompanySizes || undefined,
-    postedDate: activePostedDate || undefined,
-    page: currentPage,
-    limit: 10,
-  });
-
-  const apiJobs: ApiJob[] = useMemo(
-    () => (searchJobsData as any)?.data?.jobs ?? [],
-    [searchJobsData],
-  );
-  const paginationMeta = useMemo(
-    () =>
-      (searchJobsData as any)?.data?.pagination ?? {
-        currentPage: 1,
-        totalPages: 1,
-        totalJobs: 0,
-      },
-    [searchJobsData],
-  );
-
-  const categoryCounts = searchJobsData?.data?.facets?.categories ?? [];
-  const subcategoryCounts = searchJobsData?.data?.facets?.subcategories ?? [];
-  const categoriesForDisplay = categoryFilters.map(category => ({ ...category,
-    count: categoryCounts.find(value => value.category === category.id)?.count ?? 0,
-    checked: category.id === selectedCategory }));
-  const subcategoriesForDisplay = subcategoryFilters.map(sub => ({ ...sub,
-    count: subcategoryCounts.find(value => value.subcategory === sub.id)?.count ?? 0,
-    checked: sub.id === selectedSubcategory }));
-  // All active filters are evaluated server-side before pagination.
-  const filteredJobs = apiJobs;
   const { user, isAuthenticated } = useAuth();
   const jobIds = apiJobs.map((job) => job._id).slice(0, 50);
   const { data: matchData } = useGetJobMatchesQuery(jobIds, { skip: !isAuthenticated || user?.role !== "seeker" || !jobIds.length, refetchOnMountOrArgChange: true });
 
-  // ── URL helpers ───────────────────────────────────────────────────────────
-  const updateURLParams = useCallback(
-    (updates: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
-      Object.entries(updates).forEach(([key, value]) => {
-        if (value == null || value === "") params.delete(key);
-        else params.set(key, value);
-      });
-      const qs = params.toString();
-      router.push(qs ? `/job?${qs}` : "/job", { scroll: false });
-    },
-    [searchParams, router],
-  );
+  const category = jobCategories.find(({ id }) => id === search.category);
+  const subcategory = category?.subcategories.find(({ id }) => id === search.subcategory);
+  const active = activeFilters(search, category?.name, subcategory?.name);
 
-  // ── Subcategory sync ──────────────────────────────────────────────────────
-  useEffect(() => {
-    if (selectedCategory) {
-      const cat = jobCategories.find((c) => c.id === selectedCategory);
-      if (cat) {
-        setSubcategoryFilters(
-          cat.subcategories.map((sub) => ({
-            id: sub.id,
-            label: sub.name,
-            checked: sub.id === selectedSubcategory,
-            count: 0,
-          })),
-        );
-      }
-    } else {
-      setSubcategoryFilters([]);
-    }
-  }, [selectedCategory, selectedSubcategory]);
+  const changePage = useCallback((page: number) => {
+    update({ page });
+    document.querySelector(".job-listings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [update]);
 
-  // ── GSAP page animation ───────────────────────────────────────────────────
   useEffect(() => {
     const ctx = gsap.context(() => {
       gsap.fromTo(
@@ -508,229 +313,26 @@ const Jobs = () => {
       );
     }, containerRef);
     return () => ctx.revert();
-  }, [currentPage, filteredJobs.length]);
+  }, [apiJobs]);
 
-  // ── Active filter count ───────────────────────────────────────────────────
-  const activeFilterCount = useMemo(
-    () =>
-      (selectedCategory ? 1 : 0) +
-      (selectedSubcategory ? 1 : 0) +
-      jobTypes.filter((t) => t.checked).length +
-      experienceLevels.filter((e) => e.checked).length +
-      salaryRanges.filter((s) => s.checked).length +
-      companySizeFilters.filter((c) => c.checked).length +
-      postedDateFilters.filter((d) => d.checked).length +
-      applicantCountFilters.filter((a) => a.checked).length,
-    [
-      categoryFilters,
-      subcategoryFilters,
-      jobTypes,
-      experienceLevels,
-      salaryRanges,
-      companySizeFilters,
-      postedDateFilters,
-      applicantCountFilters,
-      selectedCategory,
-      selectedSubcategory,
-    ],
-  );
-
-  // ── Handlers ──────────────────────────────────────────────────────────────
-  const handleSearch = useCallback(() => {
-    setCurrentPage(1);
-    setSearchTerm(searchInput);
-    setLocationTerm(locationInput);
-    updateURLParams({
-      s: searchInput || null,
-      location: locationInput || null,
-      page: null,
-    });
-  }, [searchInput, locationInput, updateURLParams]);
-
-  const handleSearchKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter") handleSearch();
-    },
-    [handleSearch],
-  );
-
-  const handlePageChange = useCallback(
-    (page: number) => {
-      setCurrentPage(page);
-      updateURLParams({ page: page > 1 ? String(page) : null });
-      document
-        .querySelector(".job-listings")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    },
-    [updateURLParams],
-  );
-
-  const handleJobTypeChange = useCallback((id: string) => {
-    setJobTypes((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, checked: !t.checked } : t)),
-    );
-  }, []);
-
-  const handleExperienceChange = useCallback((id: string) => {
-    setExperienceLevels((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, checked: !e.checked } : e)),
-    );
-  }, []);
-
-  const handleSalaryChange = useCallback((id: string) => {
-    setSalaryRanges((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, checked: !r.checked } : r)),
-    );
-  }, []);
-
-  const handleCategoryChange = useCallback(
-    (id: string) => {
-      const isChecked = categoryFilters.find((c) => c.id === id)?.checked;
-      setCategoryFilters((prev) =>
-        prev.map((c) => ({ ...c, checked: !isChecked && c.id === id })),
-      );
-      if (!isChecked) {
-        setSelectedCategory(id);
-        setSelectedSubcategory(null);
-        updateURLParams({ category: id, subcategory: null, page: null });
-      } else if (selectedCategory === id) {
-        setSelectedCategory(null);
-        setSelectedSubcategory(null);
-        setSubcategoryFilters([]);
-        updateURLParams({ category: null, subcategory: null, page: null });
-      }
-    },
-    [categoryFilters, selectedCategory, updateURLParams],
-  );
-
-  const handleSubcategoryChange = useCallback(
-    (id: string) => {
-      const isChecked = subcategoryFilters.find((s) => s.id === id)?.checked;
-      setSubcategoryFilters((prev) =>
-        prev.map((s) => ({ ...s, checked: !isChecked && s.id === id })),
-      );
-      if (!isChecked) {
-        setSelectedSubcategory(id);
-        updateURLParams({ subcategory: id, page: null });
-      } else if (selectedSubcategory === id) {
-        setSelectedSubcategory(null);
-        updateURLParams({ subcategory: null, page: null });
-      }
-    },
-    [subcategoryFilters, selectedSubcategory, updateURLParams],
-  );
-
-  const handleCompanySizeChange = useCallback((id: string) => {
-    setCompanySizeFilters((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, checked: !s.checked } : s)),
-    );
-  }, []);
-
-  const handlePostedDateChange = useCallback((id: string) => {
-    setPostedDateFilters((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, checked: !d.checked } : d)),
-    );
-  }, []);
-
-  const handleApplicantCountChange = useCallback((id: string) => {
-    setApplicantCountFilters((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, checked: !a.checked } : a)),
-    );
-  }, []);
-
-  const handleClearCategory = useCallback(() => {
-    setSelectedCategory(null);
-    setSelectedSubcategory(null);
-    setCategoryFilters((prev) => prev.map((c) => ({ ...c, checked: false })));
-    setSubcategoryFilters([]);
-    updateURLParams({ category: null, subcategory: null, page: null });
-  }, [updateURLParams]);
-
-  const handleClearSubcategory = useCallback(() => {
-    setSelectedSubcategory(null);
-    setSubcategoryFilters((prev) =>
-      prev.map((s) => ({ ...s, checked: false })),
-    );
-    updateURLParams({ subcategory: null, page: null });
-  }, [updateURLParams]);
-
-  const handleResetAllFilters = useCallback(() => {
-    setSearchInput("");
-    setLocationInput("");
-    setSearchTerm("");
-    setLocationTerm("");
-    setSelectedCategory(null);
-    setSelectedSubcategory(null);
-    setCategoryFilters((prev) => prev.map((c) => ({ ...c, checked: false })));
-    setSubcategoryFilters([]);
-    setJobTypes(initJobTypes());
-    setExperienceLevels(initExperienceLevels());
-    setSalaryRanges(initSalaryRanges());
-    setCompanySizeFilters((prev) =>
-      prev.map((s) => ({ ...s, checked: false })),
-    );
-    setPostedDateFilters((prev) => prev.map((d) => ({ ...d, checked: false })));
-    setApplicantCountFilters((prev) =>
-      prev.map((a) => ({ ...a, checked: false })),
-    );
-    setCurrentPage(1);
-    router.push("/job");
-  }, [router]);
-
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div ref={containerRef} className="min-h-screen flex flex-col jobhub-page-bg">
       <Header />
       <main id="main-content" className="flex-1 w-full">
-         <SearchSection
-          searchTerm={searchInput}
-          locationTerm={locationInput}
-          onSearchChange={(e) => setSearchInput(e.target.value)}
-          onLocationChange={(e) => setLocationInput(e.target.value)}
-          onSearch={handleSearch}
-          onSearchKeyDown={handleSearchKeyDown}
-          onTrendingClick={(term) => {
-            setSearchInput(term);
-            setSearchTerm(term);
-            setCurrentPage(1);
-            updateURLParams({
-              s: term || null,
-              location: locationInput || null,
-              page: null,
-            });
-          }}
-        />
+        <SearchSection search={search} onChange={update} />
 
         <section className="py-8 md:py-12">
           <div className="container mx-auto px-4">
             <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
-              {/* Sidebar */}
-              <div className="filters-section lg:w-80 flex-shrink-0">
-                <div className="sticky top-24 space-y-5">
-                  <JobFilters
-                    jobTypes={jobTypes}
-                    experienceLevels={experienceLevels}
-                    salaryRanges={salaryRanges}
-                    onJobTypeChange={handleJobTypeChange}
-                    onExperienceChange={handleExperienceChange}
-                    onSalaryChange={handleSalaryChange}
-                    categories={categoriesForDisplay}
-                    subcategories={subcategoriesForDisplay}
-                    companySizeFilters={companySizeFilters}
-                    postedDateFilters={postedDateFilters}
-                    applicantCountFilters={applicantCountFilters}
-                    onCategoryChange={handleCategoryChange}
-                    onSubcategoryChange={handleSubcategoryChange}
-                    onCompanySizeChange={handleCompanySizeChange}
-                    onPostedDateChange={handlePostedDateChange}
-                    onApplicantCountChange={handleApplicantCountChange}
-                    selectedCategory={selectedCategory || undefined}
-                    selectedSubcategory={selectedSubcategory || undefined}
-                    onClearCategory={handleClearCategory}
-                    onClearSubcategory={handleClearSubcategory}
-                    onResetAllFilters={handleResetAllFilters}
-                    activeFilterCount={activeFilterCount}
-                  />
+              <aside className="filters-section flex-shrink-0 lg:w-80" aria-label="Job filters">
+                <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white text-sm font-semibold text-[#111827] lg:hidden">
+                  <SlidersHorizontal size={16} aria-hidden="true" /> {showFilters ? "Hide filters" : `Filters${active.length ? ` (${active.length})` : ""}`}
+                </button>
+                <div className={`space-y-5 max-lg:mt-4 ${showFilters ? "" : "max-lg:hidden"}`}>
+                  <div className="rounded-3xl border border-[#163B5C]/10 bg-white p-5 shadow-sm">
+                    <JobFilters search={search} facets={facets} onChange={update} onReset={reset} canReset={active.length > 0} />
+                  </div>
 
                   {/* Tips */}
                   <Card className="overflow-hidden rounded-3xl border-none bg-gradient-to-br from-[#163B5C] to-[#516C83] p-5 text-white shadow-xl shadow-[#163B5C]/15">
@@ -752,98 +354,62 @@ const Jobs = () => {
                     </ul>
                   </Card>
                 </div>
-              </div>
+              </aside>
 
               {/* Job Listings */}
-              <div className="flex-1 job-listings">
-                {/* Results header */}
+              <div className="job-listings min-w-0 flex-1 scroll-mt-20">
                 <Card className="mb-6 overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/90 p-5 shadow-sm backdrop-blur">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h1 className="mb-1 text-2xl font-black tracking-tight text-neutral-900">
-                        {selectedCategory
-                          ? `${jobCategories.find((c) => c.id === selectedCategory)?.name ?? "Category"} Jobs`
-                          : "Available Positions"}
-                        {selectedSubcategory && selectedCategory && (
-                          <span className="ml-2 text-base font-semibold text-[#516C83]">
-                            /{" "}
-                            {
-                              jobCategories
-                                .find((c) => c.id === selectedCategory)
-                                ?.subcategories.find(
-                                  (s) => s.id === selectedSubcategory,
-                                )?.name
-                            }
-                          </span>
-                        )}
+                        {category ? `${category.name} jobs` : "Open jobs"}
+                        {subcategory && <span className="ml-2 text-base font-semibold text-[#516C83]">/ {subcategory.name}</span>}
                       </h1>
                       <p aria-live="polite" className="text-sm font-medium text-[#516C83]">
-                        {isFetching ? (
-                          "Loading..."
-                        ) : (
-                          <>
-                            <span className="font-semibold text-[#163B5C]">
-                              {filteredJobs.length}
-                            </span>{" "}
-                            job{filteredJobs.length !== 1 ? "s" : ""} of{" "}
-                            <span className="font-semibold text-[#163B5C]">
-                              {paginationMeta.totalJobs}
-                            </span>{" "}
-                            total
-                            {activeFilterCount > 0 && (
-                              <span className="text-[#516C83]/70 ml-1">
-                                ({activeFilterCount} filter
-                                {activeFilterCount !== 1 ? "s" : ""})
-                              </span>
-                            )}
-                          </>
-                        )}
+                        {isFetching ? "Loading…" : isError ? "Jobs could not be loaded" : showingText(search.page, apiJobs.length, totalJobs)}
                       </p>
                     </div>
-                    <div className="flex gap-2 flex-wrap">
-                      <Badge className="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
-                        <span className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse inline-block" />
-                        {paginationMeta.totalJobs} Active
-                      </Badge>
-                      {selectedCategory && (
-                        <Badge className="rounded-full bg-[#163B5C]/10 text-[#163B5C] border border-[#163B5C]/10">
-                          {
-                            jobCategories.find((c) => c.id === selectedCategory)
-                              ?.name
-                          }
-                        </Badge>
-                      )}
-                    </div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-[#516C83]">Sort by
+                      <select value={search.sort} onChange={(event) => update({ sort: event.target.value })}
+                        className="rounded-lg border border-[#d0d5dd] bg-white px-2 py-2 text-sm text-[#111827]">
+                        {SORTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                      </select>
+                    </label>
                   </div>
+                  {active.length > 0 && (
+                    <ul aria-label="Active filters" className="mt-4 flex flex-wrap gap-2">
+                      {active.map(({ key, label, remove }) => (
+                        <li key={key}>
+                          <button type="button" onClick={() => update(remove)} aria-label={`Remove filter ${label}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#163B5C]/15 bg-[#163B5C]/5 px-3 py-1 text-xs font-semibold text-[#163B5C] hover:bg-[#163B5C]/10">
+                            {label} <X size={12} aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                      <li><button type="button" onClick={reset} className="px-2 py-1 text-xs font-semibold text-[#0369a1] underline">Clear all</button></li>
+                    </ul>
+                  )}
                 </Card>
 
-                {/* Loading skeleton */}
                 {isFetching && <TableLoading rows={5} />}
 
                 {!isFetching && isError && (
                   <ErrorState description="Job listings could not be loaded. Check your connection and try again." onRetry={() => void refetch()} />
                 )}
 
-                {/* Jobs list */}
-                {!isFetching && !isError && filteredJobs.length > 0 && (
+                {!isFetching && !isError && apiJobs.length > 0 && (
                   <div className="space-y-4">
-                    {filteredJobs.map((job) => (
+                    {apiJobs.map((job) => (
                       <JobCard key={job._id} job={job} match={matchData?.matches[job._id]} />
                     ))}
                   </div>
                 )}
 
-                {!isFetching && !isError && filteredJobs.length === 0 && <EmptyState />}
+                {!isFetching && !isError && apiJobs.length === 0 && <EmptyState filtered={active.length > 0} onReset={reset} />}
 
-                {/* Pagination — driven by API meta */}
-                {!isFetching && !isError && paginationMeta.totalPages > 1 && (
+                {!isFetching && !isError && totalPages > 1 && (
                   <div className="mt-8">
-                    <Pagination
-                      currentPage={paginationMeta.currentPage}
-                      totalPages={paginationMeta.totalPages}
-                      totalJobs={paginationMeta.totalJobs}
-                      onPageChange={handlePageChange}
-                    />
+                    <Pagination currentPage={search.page} totalPages={totalPages} totalJobs={totalJobs} pageSize={PAGE_SIZE} onPageChange={changePage} />
                   </div>
                 )}
               </div>

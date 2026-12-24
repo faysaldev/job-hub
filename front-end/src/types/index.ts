@@ -412,6 +412,9 @@ export interface JobFilters {
   salaryRanges?: string;
   companySizes?: string;
   postedDate?: string;
+  minSalary?: number;
+  maxSalary?: number;
+  sort?: string;
   skills?: string[];
   postedWithin?: "24h" | "7d" | "30d" | "90d";
   sortBy?: "relevance" | "newest" | "salary_high" | "salary_low";
