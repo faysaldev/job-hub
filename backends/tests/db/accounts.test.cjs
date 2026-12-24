@@ -144,10 +144,10 @@ test('a profile saved without a resume holds no resume record, and removing a re
   const seeker = await person('seeker'), empty = { resumeName: 'Resume', resumeLink: '' };
   const link = 'https://example.com/cv.pdf';
   const stored = () => model('Seeker/seeker').findOne({ userId: seeker.id }).lean();
-  const created = await call('POST', '/job-seekers/create', seeker, { designation: 'Developer', resume: empty });
+  const created = await call('POST', '/job-seekers', seeker, { designation: 'Developer', resume: empty });
   assert.equal(created.status, 201, JSON.stringify(created.body));
   assert.equal((await stored()).resume, undefined);
-  const save = async (body) => { const saved = await call('PUT', '/job-seekers/update', seeker, body); assert.equal(saved.status, 200, JSON.stringify(saved.body)); };
+  const save = async (body) => { const saved = await call('PUT', '/job-seekers', seeker, body); assert.equal(saved.status, 200, JSON.stringify(saved.body)); };
   await save({ resume: { resumeName: 'CV', resumeLink: link } });
   assert.equal((await stored()).resume.resumeLink, link);
   await save({ designation: 'Engineer' });
