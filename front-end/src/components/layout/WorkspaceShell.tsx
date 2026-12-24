@@ -6,6 +6,7 @@ import Link from "next/link";
 import { BadgeCheck, Bell, BriefcaseBusiness, Building2, CalendarDays, FileText, Gift, HandCoins, Radio, LayoutDashboard, Menu, MessageSquare, Plus, UserRound, Users, CreditCard, Settings, Star, Target, X } from "lucide-react";
 import Header from "@/src/components/common/Header";
 import { useAuth } from "@/src/hooks/useAuth";
+import { homeFor } from "@/src/lib/roles";
 import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
 
 type WorkspaceRole = "recruiter" | "seeker";
@@ -55,7 +56,7 @@ export default function WorkspaceShell({ role, children }: { role: WorkspaceRole
   useEffect(() => { setMobileOpen(false); }, [pathname]);
   useEffect(() => {
     if (!sessionChecked) return;
-    if (user && user.role !== role) router.replace(user.role === "recruiter" ? "/recruiter" : user.role === "seeker" ? "/job-seeker" : "/");
+    if (user && user.role !== role) router.replace(homeFor(user.role));
     else if (!isAuthenticated) router.replace("/auth");
   }, [isAuthenticated, sessionChecked, role, router, user]);
   useEffect(() => {

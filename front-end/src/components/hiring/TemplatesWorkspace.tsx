@@ -4,6 +4,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
 import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
+import { confirmAction } from "@/src/lib/confirm";
 import { useDeleteTemplateMutation, useGetTemplatesQuery, useSaveTemplateMutation, type HiringTemplate } from "@/src/redux/features/hiring/hiringApi";
 import MessageField from "./MessageField";
 
@@ -23,7 +24,7 @@ export default function TemplatesWorkspace() {
     catch (error: unknown) { toast.error(Object.values(apiFieldErrors(error))[0] || apiErrorMessage(error, "Unable to save the template")); }
   };
   const drop = async (row: HiringTemplate) => {
-    if (!confirm(`Delete the template "${row.name}"?`)) return;
+    if (!await confirmAction({ title: `Delete "${row.name}"?`, description: "Your whole hiring team will lose this template.", confirmLabel: "Delete", danger: true })) return;
     try { await remove(row._id).unwrap(); if (draft?.id === row._id) setDraft(null); toast.success("Template deleted"); }
     catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to delete the template")); }
   };

@@ -18,6 +18,9 @@ const assertSalaryRange = (preferences?: ISeeker["preferences"]) => {
 /** A new one each time offers are switched on, so what an employer noted earlier leads nowhere. */
 const newTalentId = () => randomBytes(12).toString("base64url");
 
+/** A resume record without a link is no resume. Stored, it looks like one to whatever reads the profile. */
+const hasResume = (resume?: { resumeLink?: string }) => !!resume?.resumeLink;
+
 export const createSeekerService = async (
   seekerData: Partial<ISeeker>,
 ): Promise<ISeeker> => {
@@ -25,7 +28,7 @@ export const createSeekerService = async (
   if (existing) throw new AppError("Seeker profile already exists", 409);
   assertSalaryRange(seekerData.preferences);
   if (seekerData.resume?.resumeLink) await assertOwnedResume(seekerData.resume.resumeLink, String(seekerData.userId));
-  const seeker = new Seeker({ ...seekerData, ...(seekerData.privacy?.openToOffers ? { talentId: newTalentId() } : {}) });
+  const seeker = new Seeker({ ...seekerData, ...(hasResume(seekerData.resume) ? {} : { resume: undefined }), ...(seekerData.privacy?.openToOffers ? { talentId: newTalentId() } : {}) });
   return await seeker.save();
 };
 
@@ -125,11 +128,13 @@ export const updateSeekerByUserIdService = async (
   }
   // Set nested settings one by one: a client that sends a single switch must not reset the others.
   const changes: Record<string, unknown> = { ...fields };
+  const removeResume = !!fields.resume && !hasResume(fields.resume);
+  if (removeResume) delete changes.resume;
   for (const [group, values] of Object.entries({ privacy, preferences }))
     for (const [key, value] of Object.entries(values || {})) changes[`${group}.${key}`] = value;
   return await Seeker.findOneAndUpdate(
     { userId: new Types.ObjectId(userId) },
-    { $set: changes },
+    { $set: changes, ...(removeResume ? { $unset: { resume: 1 } } : {}) },
     { returnDocument: "after", runValidators: true },
   );
 };

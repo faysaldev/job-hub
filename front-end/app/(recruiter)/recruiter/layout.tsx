@@ -1,5 +1,6 @@
 "use client";
 
+import { homeFor } from "@/src/lib/roles";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/src/hooks/useAuth";
@@ -13,7 +14,7 @@ export default function RecruiterGuardLayout({ children }: { children: React.Rea
   useEffect(() => {
     if (!ready || permitted) return;
     if (!isAuthenticated) router.replace("/auth");
-    else router.replace(user?.role === "seeker" ? "/job-seeker" : "/");
+    else router.replace(homeFor(user?.role));
   }, [ready, permitted, isAuthenticated, user?.role, router]);
   if (!ready || !permitted) return <WorkspaceLoading />;
   return <>{children}</>;

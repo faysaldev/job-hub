@@ -16,6 +16,7 @@ import { useLoginMutation, useRegisterMutation } from "@/src/redux/features/auth
 import { setUser } from "@/src/redux/features/auth/authSlice";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { useAuth } from "@/src/hooks/useAuth";
+import { homeFor } from "@/src/lib/roles";
 import { invalidatePendingRefresh } from "@/src/lib/authSession";
 import { apiErrorMessage, apiFieldErrors, type FormErrors } from "@/src/lib/apiErrors";
 import SignInForm from "@/src/components/auth/SignInForm";
@@ -38,13 +39,7 @@ export default function AuthPage() {
 
   useEffect(() => {
     if (sessionChecked && isAuthenticated && user) {
-      router.replace(
-        user.role === "recruiter"
-          ? "/recruiter"
-          : user.role === "seeker"
-          ? "/job-seeker"
-          : "/"
-      );
+      router.replace(homeFor(user.role));
     }
   }, [sessionChecked, isAuthenticated, user, router]);
 

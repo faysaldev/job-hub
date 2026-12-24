@@ -87,8 +87,9 @@ export default function ApplyJobModal({
 
   const router = useRouter();
   const profile = (profileResponse as any)?.data;
-  const currentResumeUrl = profile?.resume?.resumeLink || profile?.resume || "";
-  const currentResumeName = profile?.resume?.resumeName || "My_Resume.pdf";
+  // A profile saved without a resume still has a resume record, with an empty link.
+  const currentResumeUrl: string = profile?.resume?.resumeLink || "";
+  const currentResumeName = profile?.resume?.resumeName || "Resume";
 
   // Initialize resume URL from profile
   useEffect(() => {
@@ -220,7 +221,7 @@ export default function ApplyJobModal({
                             {uploadedResumeName || currentResumeName}
                           </p>
                           <p className="text-[10px] font-bold text-green-700/70 uppercase tracking-wider truncate">
-                            Current resume on file
+                            {uploadedResumeName ? "New resume, ready to send" : "From your profile"}
                           </p>
                         </div>
                       </div>

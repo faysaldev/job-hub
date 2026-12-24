@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
 import { useAuth } from "@/src/hooks/useAuth";
+import { homeFor, roleLabel } from "@/src/lib/roles";
 import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsApi";
 
 const siteLinks = [
@@ -22,7 +23,8 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const { data: stats } = useGetHeaderStatsQuery(undefined, { skip: !isAuthenticated });
-  const dashboard = user?.role === "recruiter" ? "/recruiter" : user?.role === "seeker" ? "/job-seeker" : "/";
+  const dashboard = homeFor(user?.role);
+  const dashboardLabel = user?.role === "admin" ? "Admin portal" : "Dashboard";
   const unread = stats?.unreadNotificationsCount ?? 0;
 
   useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [pathname]);
@@ -39,12 +41,6 @@ export default function Header() {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [profileOpen]);
-
-  const userRoleDisplay = user?.role === "recruiter"
-    ? "Recruiter"
-    : user?.role === "seeker"
-    ? "Candidate"
-    : "Member";
 
   return (
     <header className="jh-site-header">
@@ -119,7 +115,7 @@ export default function Header() {
                       {user?.name || "My Account"}
                     </p>
                     <p className="truncate text-[10px] text-neutral-400 leading-tight">
-                      {userRoleDisplay}
+                      {roleLabel(user?.role)}
                     </p>
                   </div>
                   <ChevronDown size={14} className="text-neutral-400" />
@@ -139,7 +135,7 @@ export default function Header() {
                       className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white"
                       role="menuitem"
                     >
-                      <LayoutDashboard size={14} /> Dashboard
+                      <LayoutDashboard size={14} /> {dashboardLabel}
                     </Link>
                     <Link
                       href="/notifications"
@@ -208,7 +204,7 @@ export default function Header() {
             ))}
             {isAuthenticated ? (
               <div className="pt-3 border-t border-neutral-800 space-y-1">
-                <Link href={dashboard} className="jh-nav-link"><LayoutDashboard size={16} /> Dashboard</Link>
+                <Link href={dashboard} className="jh-nav-link"><LayoutDashboard size={16} /> {dashboardLabel}</Link>
                 <Link href="/notifications" className="jh-nav-link"><Bell size={16} /> Notifications {unread > 0 ? `(${unread})` : ""}</Link>
                 {user?.role === "recruiter" && <Link href="/recruiter/create-job" className="jh-nav-link"><Plus size={16} /> Post a job</Link>}
                 <button type="button" className="jh-nav-link text-red-400" onClick={logout}><LogOut size={16} /> Sign out</button>

@@ -139,3 +139,20 @@ test('erasing an employer closes its jobs and team but not the teammate account'
   assert.equal(await model('Company/company.member').countDocuments({ companyId: employer._id }), 0);
   assert.equal((await model('User/user').findById(mate.id)).isDeleted, false);
 });
+
+test('a profile saved without a resume holds no resume record, and removing a resume clears it', async () => {
+  const seeker = await person('seeker'), empty = { resumeName: 'Resume', resumeLink: '' };
+  const link = 'https://example.com/cv.pdf';
+  const stored = () => model('Seeker/seeker').findOne({ userId: seeker.id }).lean();
+  const created = await call('POST', '/job-seekers/create', seeker, { designation: 'Developer', resume: empty });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal((await stored()).resume, undefined);
+  const save = async (body) => { const saved = await call('PUT', '/job-seekers/update', seeker, body); assert.equal(saved.status, 200, JSON.stringify(saved.body)); };
+  await save({ resume: { resumeName: 'CV', resumeLink: link } });
+  assert.equal((await stored()).resume.resumeLink, link);
+  await save({ designation: 'Engineer' });
+  assert.equal((await stored()).resume.resumeLink, link, 'other changes keep the resume');
+  await save({ designation: 'Lead', resume: empty });
+  assert.equal((await stored()).resume, undefined);
+  assert.equal((await stored()).designation, 'Lead');
+});

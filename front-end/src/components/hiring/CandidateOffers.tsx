@@ -1,6 +1,7 @@
 "use client";
 import { useGetUserApplicationsQuery, useUpdateATSMutation } from "@/src/redux/features/applications/applicationsApi";
 import { type ATSApplication } from "@/src/redux/features/hiring/hiringApi";
+import { confirmAction } from "@/src/lib/confirm";
 import { toast } from "sonner";
 import { MailCheck } from "lucide-react";
 export default function CandidateOffers() {
@@ -19,7 +20,7 @@ export default function CandidateOffers() {
         {app.offer?.status==="sent" && new Date(app.offer.expiresAt).getTime()>Date.now() ? <div className="flex gap-2"><button className="rounded-lg bg-[#163B5C] px-4 py-2 text-sm font-semibold text-white" disabled={saving}
           onClick={async()=>{try{await respond({applicationId:app._id,body:{action:"offer-response",decision:"accepted"}}).unwrap();toast.success("Offer accepted; the recruiter has been notified");}catch(error:any){toast.error(error?.data?.message||"Unable to accept offer");}}}>Accept</button>
           <button className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-700" disabled={saving}
-          onClick={async()=>{if(!confirm("Decline this offer?")) return;try{await respond({applicationId:app._id,body:{action:"offer-response",decision:"declined"}}).unwrap();toast.success("Offer declined");}catch(error:any){toast.error(error?.data?.message||"Unable to decline offer");}}}>Decline</button></div>
+          onClick={async()=>{if(!await confirmAction({ title: "Decline this job offer?", description: "The employer will be told, and you cannot undo this.", confirmLabel: "Decline", danger: true })) return;try{await respond({applicationId:app._id,body:{action:"offer-response",decision:"declined"}}).unwrap();toast.success("Offer declined");}catch(error:any){toast.error(error?.data?.message||"Unable to decline offer");}}}>Decline</button></div>
           : <span className="rounded-full bg-slate-100 px-3 py-1 text-xs capitalize">{new Date(app.offer?.expiresAt || 0).getTime()<=Date.now() && app.offer?.status==="sent"?"Expired":app.offer?.status}</span>}
       </div>
     </div>)}</div>

@@ -11,6 +11,7 @@ import SendTest from "@/src/components/skill-tests/SendTest";
 import OfferTimes from "@/src/components/interviews/OfferTimes";
 import { useGetWorkspaceJobsQuery } from "@/src/redux/features/jobs/jobsApi";
 import { useGetATSApplicationsQuery, useGetTeamQuery, type ATSFilters, type ApplicationStage } from "@/src/redux/features/hiring/hiringApi";
+import { confirmAction } from "@/src/lib/confirm";
 import { toast } from "sonner";
 import { FileText, Users, ClipboardList, CalendarDays } from "lucide-react";
 const stages: Array<{value: ApplicationStage | "all"; label: string}> = [
@@ -127,7 +128,7 @@ export default function ATSWorkspace() {
           {current.cover_letter && <div><h3 className="mb-2 text-sm font-semibold">Cover letter</h3><p className="max-h-32 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-slate-600">{current.cover_letter}</p></div>}
           {!(["hired","rejected"].includes(current.status)) && <div><h3 className="mb-2 text-sm font-semibold text-[#163B5C]">Advance application</h3>
             <div className="flex flex-wrap gap-2">{(current.allowedTransitions || []).map(next=><button key={next} className={secondary} disabled={saving}
-              onClick={() => { if (next === "rejected" && !confirm("Reject this application?")) return; void action(current._id,{action:"stage",status:next}); }}>{statusText(next)}</button>)}</div>
+              onClick={async () => { if (next === "rejected" && !await confirmAction({ title: "Reject this application?", description: "The candidate will be told.", confirmLabel: "Reject", danger: true })) return; void action(current._id,{action:"stage",status:next}); }}>{statusText(next)}</button>)}</div>
             {!current.allowedTransitions?.length && <p className="mt-2 text-xs text-slate-500">No further stage changes are permitted for this application.</p>}
           </div>}
           <div><h3 className="mb-2 text-sm font-semibold text-[#163B5C]">Private hiring notes</h3>

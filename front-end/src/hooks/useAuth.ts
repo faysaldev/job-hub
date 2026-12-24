@@ -6,6 +6,7 @@ import { useCallback } from "react";
 import { selectCurrentUser, selectToken, selectSessionChecked, logout, AuthUser } from "@/src/redux/features/auth/authSlice";
 import { useAppDispatch } from "@/src/redux/hooks";
 import { baseApi } from "@/src/redux/baseApi/baseApi";
+import { homeFor } from "@/src/lib/roles";
 import { invalidatePendingRefresh } from "@/src/lib/authSession";
 
 interface UseAuthReturn {
@@ -46,7 +47,7 @@ export const useAuth = (): UseAuthReturn => {
       if (!sessionChecked) return false;
       if (!user || !token) { router.replace("/auth"); return false; }
       if (allowedRoles && !allowedRoles.includes(user.role)) {
-        router.replace(user.role === "recruiter" ? "/recruiter" : user.role === "seeker" ? "/job-seeker" : "/");
+        router.replace(homeFor(user.role));
         return false;
       }
       return true;

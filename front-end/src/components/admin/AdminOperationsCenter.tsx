@@ -175,7 +175,7 @@ export default function AdminOperationsCenter() {
     <a href="#admin-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
     <header className="border-b border-[#dce5ec] bg-white"><div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 px-5 py-4">
       <Link href="/admin" className="flex items-center gap-3 font-semibold text-[#163B5C]"><ShieldCheck className="h-6 w-6"/>JobHub <span className="border-l border-slate-200 pl-3 text-sm font-normal text-slate-500">Platform operations</span></Link>
-      <div className="flex flex-wrap items-center gap-3"><span className="hidden text-sm text-slate-500 sm:inline">{user.email}</span>
+      <div className="flex flex-wrap items-center gap-3"><span className="hidden text-sm text-slate-500 sm:inline"><strong className="font-semibold text-[#163B5C]">{user.name}</strong> · {user.email}</span>
         <Link href="/admin/plans" className={btn}>Manage plans</Link><Link href="/admin/tests" className={btn}>Skill tests</Link><Link href="/admin/events" className={btn}>Events</Link><button onClick={logout} className={btn}><LogOut className="h-4 w-4"/>Sign out</button></div>
     </div></header>
     <div className="mx-auto grid max-w-[1500px] gap-0 lg:grid-cols-[225px_minmax(0,1fr)]">
@@ -186,7 +186,7 @@ export default function AdminOperationsCenter() {
             <Icon className="h-4 w-4" aria-hidden="true" />{label}</button>)}</nav>
       </aside>
       <main id="admin-content" tabIndex={-1} className="min-w-0 space-y-6 px-4 py-7 md:px-8">
-        <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-widest text-[#58748c]">Super Admin</p>
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-widest text-[#58748c]">Administrator</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#163B5C] md:text-3xl">{nav.find(n => n.kind === tab)?.label}</h1>
           <p className="mt-2 text-sm text-slate-600">{tab === "overview" ? "Platform health, adoption and tasks requiring attention." : "Manage safely with scoped actions and an audit record."}</p></div>
           <button className={btn} onClick={() => tab === "overview" ? overview.refetch() : list.refetch()}><RefreshCw className="h-4 w-4"/>Refresh</button>

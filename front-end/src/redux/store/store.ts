@@ -44,4 +44,7 @@ export type RootState = ReturnType<typeof store.getState>;
 
 export type AppDispatch = typeof store.dispatch;
 
+/** What the server rendered with. The session check can finish before the browser takes over the page, so React needs this to match it. */
+export const serverState = store.getState();
+
 export const persistor = persistStore(store);

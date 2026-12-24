@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import JobSeekerLayout from "@/src/components/JobSeeker/JobSeekerLayout";
 import { Empty, ListState, PageHeader, ui } from "@/src/components/layout/workspaceUi";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
+import { confirmAction } from "@/src/lib/confirm";
 import { daysLeft, payText } from "@/src/lib/offers";
 import { useAnswerOfferMutation, useGetMyOffersQuery, type ReceivedOffer } from "@/src/redux/features/talent/talentApi";
 import { useGetSeekerProfileQuery } from "@/src/redux/features/seeker/seekerApi";
@@ -16,7 +17,8 @@ export default function MyOffers() {
   const [answer, { isLoading: saving }] = useAnswerOfferMutation();
   const respond = async (offer: ReceivedOffer, choice: "accept" | "decline") => {
     const company = offer.companyId?.companyName || "this company";
-    if (!confirm(choice === "accept" ? `Accept, and share your name and email with ${company}?` : `Decline? ${company} will not learn who you are.`)) return;
+    if (!await confirmAction(choice === "accept" ? { title: "Accept this offer to talk?", description: `${company} will see your name and email, and a chat will open.`, confirmLabel: "Accept and share" } :
+      { title: "Decline this offer?", description: `${company} will not learn who you are.`, confirmLabel: "Decline", danger: true })) return;
     try { await answer({ id: offer._id, answer: choice }).unwrap(); toast.success(choice === "accept" ? "Accepted. A chat with the company is open." : "Declined"); }
     catch (error: unknown) { toast.error(apiErrorMessage(error, "Your answer was not saved")); }
   };

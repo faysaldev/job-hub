@@ -12,6 +12,7 @@ import {
   FormProvider,
   useWatch,
   useFormContext,
+  type FieldErrors,
 } from "react-hook-form";
 import { useAuth } from "@/src/hooks/useAuth";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
@@ -316,8 +317,9 @@ const StepBasicInfo = memo(() => {
           <Select
             value={watch("category") || undefined}
             onValueChange={(val) => {
-              setValue("category", val, { shouldValidate: true });
-              setValue("subcategory", "", { shouldValidate: true });
+              if (!val) return; // A select reports an empty value while its choices load.
+              setValue("category", val, { shouldValidate: true, shouldDirty: true });
+              setValue("subcategory", "");
             }}
           >
             <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
@@ -364,7 +366,7 @@ const StepBasicInfo = memo(() => {
           </label>
           <Select
             value={watch("locationType") || "onsite"}
-            onValueChange={(val) => setValue("locationType", val, { shouldValidate: true })}
+            onValueChange={(val) => { if (val) setValue("locationType", val, { shouldValidate: true, shouldDirty: true }); }}
           >
             <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
               <SelectValue />
@@ -389,7 +391,7 @@ const StepBasicInfo = memo(() => {
           </label>
           <Select
             value={watch("type") || "full-time"}
-            onValueChange={(val) => setValue("type", val, { shouldValidate: true })}
+            onValueChange={(val) => { if (val) setValue("type", val, { shouldValidate: true, shouldDirty: true }); }}
           >
             <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
               <SelectValue />
@@ -427,6 +429,7 @@ const StepBasicInfo = memo(() => {
             className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
           />
         </div>
+        {errors.location && <p role="alert" className="text-xs text-red-600">{errors.location.message}</p>}
       </div>
       <div className="space-y-2">
         <label htmlFor="job-country" className="text-sm font-black text-[#163B5C]">Country</label>
@@ -453,7 +456,7 @@ const StepDetails = memo(() => {
           </label>
           <Select
             value={watch("experienceLevel") || "entry"}
-            onValueChange={(val) => setValue("experienceLevel", val, { shouldValidate: true })}
+            onValueChange={(val) => { if (val) setValue("experienceLevel", val, { shouldValidate: true, shouldDirty: true }); }}
           >
             <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
               <SelectValue />
@@ -503,7 +506,7 @@ const StepDetails = memo(() => {
             <DollarSign className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
             <Input
               type="number"
-              {...register("salaryMin", { required: true })}
+              {...register("salaryMin", { required: "Enter a minimum salary" })}
               placeholder="Min"
               className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
             />
@@ -512,14 +515,14 @@ const StepDetails = memo(() => {
             <DollarSign className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
             <Input
               type="number"
-              {...register("salaryMax", { required: true })}
+              {...register("salaryMax", { required: "Enter a maximum salary" })}
               placeholder="Max"
               className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
             />
           </div>
           <Select
             value={watch("salaryPeriod") || "yearly"}
-            onValueChange={(val) => setValue("salaryPeriod", val, { shouldValidate: true })}
+            onValueChange={(val) => { if (val) setValue("salaryPeriod", val, { shouldValidate: true, shouldDirty: true }); }}
           >
             <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
               <SelectValue />
@@ -567,7 +570,7 @@ const StepDetails = memo(() => {
           <Clock className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
           <Input
             type="date"
-            {...register("applicationDeadline", { required: true })}
+            {...register("applicationDeadline", { required: "Choose an application deadline" })}
             className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
           />
         </div>
@@ -580,7 +583,7 @@ const StepDetails = memo(() => {
           Role Description *
         </label>
         <Textarea
-          {...register("description", { required: true })}
+          {...register("description", { required: "Describe the role" })}
           placeholder="Paint a picture of the ideal candidate and the impact they'll make..."
           className="min-h-[250px] resize-none rounded-3xl border-[#163B5C]/10 bg-[#F6F8FB] p-8 font-medium leading-relaxed"
         />
@@ -906,7 +909,13 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     },
   });
 
-  const { handleSubmit } = methods;
+  const { handleSubmit, register } = methods;
+  // These have no plain input. Registering them lets their errors clear once fixed; a leftover error silently blocks publishing.
+  register("category", { required: "Select a category" });
+  register("subcategory", { required: "Select a subcategory" });
+  register("requirements", { validate: (items) => !!items?.length || "Add a requirement" });
+  register("skills", { validate: (items) => !!items?.length || "Add a skill" });
+  register("screeningQuestions", { validate: (questions) => questionProblem(questions) || true });
   useEffect(() => {
     if (!jobId || !editResponse?.data) return;
     const saved = editResponse.data as unknown as Record<string, any>;
@@ -991,23 +1000,11 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
 
   const nextStep = async () => {
     const fieldGroups: Record<number, Array<keyof CreateJobFormValues>> = {
-      1: ["title", "location"],
+      1: ["title", "category", "subcategory", "location"],
       2: ["salaryMin", "salaryMax", "applicationDeadline", "description", "positions"],
-      3: ["requirements", "skills"],
+      3: ["requirements", "skills", "screeningQuestions"],
     };
-    let valid = await methods.trigger(fieldGroups[currentStep] || []);
-    if (currentStep === 1 && (!methods.getValues("category") || !methods.getValues("subcategory"))) {
-      if (!methods.getValues("category")) methods.setError("category", { message: "Select a category" });
-      if (!methods.getValues("subcategory")) methods.setError("subcategory", { message: "Select a subcategory" });
-      valid = false;
-    }
-    if (currentStep === 3 && (!methods.getValues("requirements")?.length || !methods.getValues("skills")?.length)) {
-      if (!methods.getValues("requirements")?.length) methods.setError("requirements", { message: "Add a requirement" });
-      if (!methods.getValues("skills")?.length) methods.setError("skills", { message: "Add a skill" });
-      valid = false;
-    }
-    const problem = currentStep === 3 ? questionProblem(methods.getValues("screeningQuestions")) : "";
-    if (problem) { methods.setError("screeningQuestions", { message: problem }); toast.error(problem); return; }
+    const valid = await methods.trigger(fieldGroups[currentStep] || []);
     if (valid) setCurrentStep(step => Math.min(step + 1, 4));
     else toast.error("Complete the required fields before continuing");
   };
@@ -1031,11 +1028,6 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
         methods.setError("salaryMax", { type: "validate", message: "Maximum salary must be at least the minimum" });
         setCurrentStep(2); return;
       }
-      if (!data.category || !data.subcategory || !data.requirements?.length || !data.skills?.length) {
-        setPublishError("Category, subcategory, requirements and skills are required.");
-        setCurrentStep(!data.category || !data.subcategory ? 1 : 3); return;
-      }
-      if (!data.applicationDeadline) { methods.setError("applicationDeadline", { message: "Choose a deadline" }); setCurrentStep(2); return; }
       const body = { ...data, screeningQuestions: cleanQuestions(data.screeningQuestions), applicationDeadline: localDeadlineToISO(data.applicationDeadline),
         salaryMin: Number(data.salaryMin), salaryMax: Number(data.salaryMax),
         positions: Number(data.positions), status: publication,
@@ -1044,6 +1036,16 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       toast.success(publication === "scheduled" ? "Job scheduled successfully" : "Job published successfully");
       router.push("/recruiter/jobs");
     } catch (error: unknown) { showApiErrors(error); }
+  };
+
+  /** Never fail in silence: open the step with the first problem and say what it is. */
+  const onInvalid = (errors: FieldErrors<CreateJobFormValues>) => {
+    const problems = Object.entries(errors).map(([field, error]) => ({ step: FIELD_STEPS[field] || 4, message: String(error?.message || `Check ${field}`) }))
+      .sort((a, b) => a.step - b.step);
+    if (!problems.length) return;
+    setCurrentStep(problems[0].step);
+    setPublishError(problems.map(({ message }) => message).join(". "));
+    toast.error(`Not published. ${problems[0].message}`);
   };
 
   if (!user) return null;
@@ -1141,7 +1143,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
         <ProgressBar currentStep={currentStep} />
 
         <FormProvider {...methods}>
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={(event) => { methods.clearErrors(); void handleSubmit(onSubmit, onInvalid)(event); }}>
             <Card className="relative overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-2xl shadow-[#163B5C]/10 backdrop-blur md:p-10 lg:p-12">
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#163B5C] to-[#516C83]" />
 
@@ -1182,7 +1184,9 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
 
                 <Button type="button" variant="outline" disabled={isLoading || isUpdating || isLoadingJob || jobLoadError || bannerUploading} onClick={() => void saveDraft()} className="h-12 rounded-xl border-[#163B5C]/20 px-5 text-[#163B5C]">Save draft</Button>
                 {currentStep < 4 ? (
+                  // Separate keys: reusing one button would turn this same click into "publish", skipping the review.
                   <Button
+                    key="next"
                     type="button"
                     onClick={nextStep}
                     className="h-12 rounded-2xl bg-[#163B5C] px-8 font-black text-white shadow-xl shadow-[#163B5C]/20 transition-all hover:-translate-y-0.5 hover:bg-[#516C83]"
@@ -1191,6 +1195,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
                   </Button>
                 ) : (
                   <Button
+                    key="publish"
                     type="submit"
                     disabled={isLoading || isUpdating || isLoadingJob || jobLoadError || bannerUploading}
                     className="h-12 rounded-2xl bg-gradient-to-r from-[#163B5C] to-[#516C83] px-10 font-black text-white shadow-xl shadow-[#163B5C]/20 transition-all hover:-translate-y-0.5 hover:from-[#0C2C48] hover:to-[#3b5a71]"
