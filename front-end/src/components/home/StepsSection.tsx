@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { CalendarDays, Check, CircleCheck, FileText, MessageSquare, Search, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
 import Parallax from "@/src/components/motion/Parallax";
 import Reveal from "@/src/components/motion/Reveal";
-import { SectionHeading } from "@/src/components/public/PublicPage";
 
 const card = "rounded-2xl border border-line bg-white shadow-xl";
 const row = "flex items-center gap-3 rounded-xl border border-line px-3.5 py-2.5 text-sm font-medium text-ink";
@@ -45,13 +44,5 @@ export function StepList({ steps }: { steps: Step[] }) {
         </Reveal></li>
       ))}
     </ol>
-  );
-}
-
-export default function StepsSection({ joined = false }: { joined?: boolean }) {
-  return (
-    <section className={`bg-white pb-20 sm:pb-28 ${joined ? "pt-4" : "pt-20 sm:pt-28"}`} aria-labelledby="steps-heading">
-      <div className="jh-container"><Reveal><SectionHeading id="steps-heading" title="From first search to signed offer">Four steps, all on JobHub.</SectionHeading></Reveal><StepList steps={SEEKER_STEPS} /></div>
-    </section>
   );
 }

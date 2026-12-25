@@ -22,9 +22,9 @@ export default function FeaturedProfessionalsSection() {
     <section className="bg-canvas py-20 sm:py-28" aria-labelledby="people-heading">
       <div className="jh-container">
         <Reveal><SectionHeading id="people-heading" title="People open to work">New profiles from people who chose to be found.</SectionHeading></Reveal>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="jh-slider max-sm:-mx-4 max-sm:flex max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {people.map(({ _id, userId, designation, userLocation, skills, totalExperience }, index) => (
-            <Reveal key={_id} delay={index * 80} className="h-full"><article className="flex h-full flex-col items-center rounded-2xl border border-line bg-white p-6 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+            <Reveal key={_id} delay={index * 80} className="h-full max-sm:w-64 max-sm:shrink-0 max-sm:snap-center"><article className="flex h-full flex-col items-center rounded-2xl border border-line bg-white p-6 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
               <Avatar name={userId?.name} src={userId?.image} className="size-16" />
               <h3 className="mt-4 max-w-full truncate font-semibold text-ink">{userId?.name}</h3>
               {designation && <p className="max-w-full truncate text-sm text-ink-soft">{designation}</p>}

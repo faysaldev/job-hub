@@ -68,3 +68,10 @@ export function relatedJobs<T extends RelatedJobCandidate>(
 }
 /** "full-time" becomes "Full time". */
 export const jobWord = (value?: string) => value ? value.charAt(0).toUpperCase() + value.slice(1).replace("-", " ") : "";
+
+/** Whole days until a job closes. Negative once it has closed; null when there is no date. */
+export const daysLeft = (deadline?: string | null, now = Date.now()) => {
+  const time = deadline ? new Date(deadline).getTime() : NaN;
+  return Number.isNaN(time) ? null : time < now ? -1 : Math.floor((time - now) / 86_400_000);
+};
+export const closingText = (days: number | null) => days === null ? "" : days < 0 ? "Closed" : days === 0 ? "Closes today" : days === 1 ? "1 day left" : `${days} days left`;

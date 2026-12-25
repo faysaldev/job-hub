@@ -115,7 +115,7 @@ export default function CandidatesListingPage() {
     <div className="bg-canvas">
       <PageHero title={<>Find <Mark>people</Mark> open to work</>}>Profiles from people who chose to be found. Search by name, role or skill.</PageHero>
       <div role="region" aria-label="Candidate search results" id="candidate-results" className="jh-container scroll-mt-20 pb-20">
-        <form role="search" onSubmit={search} className="relative z-10 mx-auto -mt-14 flex max-w-2xl items-center gap-2 rounded-full border border-line bg-white p-2 shadow-lg">
+        <form role="search" onSubmit={search} className="jh-search relative z-10 mx-auto -mt-14 flex max-w-2xl items-center gap-2 rounded-(--jh-button-radius) border border-line bg-white p-2 shadow-lg">
           <Search aria-hidden="true" className="ml-3 size-4 shrink-0 text-ink-soft" /><input className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink placeholder:text-ink-soft" type="search" aria-label="Search candidates" placeholder="Name, role or skill" maxLength={120} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} /><Button type="submit">Search</Button></form>
         <div className="mt-12 grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
           <aside className="space-y-5">

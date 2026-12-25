@@ -13,7 +13,7 @@ export default function HeroSearch() {
   const [query, setQuery] = useState(""), [location, setLocation] = useState("");
   return (
     <form role="search" aria-label="Search jobs" onSubmit={(event) => { event.preventDefault(); router.push(searchPath(readSearch(new URLSearchParams({ s: query, location })))); }}
-      className="mx-auto mt-8 flex max-w-2xl flex-col gap-1 rounded-3xl border border-line bg-white p-2 text-left shadow-lg sm:flex-row sm:items-center sm:rounded-full">
+      className="jh-search mx-auto mt-8 flex max-w-2xl flex-col gap-1 rounded-3xl border border-line bg-white p-2 text-left shadow-lg sm:flex-row sm:items-center sm:rounded-(--jh-button-radius)">
       <label className="flex flex-1 items-center gap-2 px-3"><Search aria-hidden="true" className="size-4 shrink-0 text-gray-500" />
         <input type="search" aria-label="Job title, skill or keyword" placeholder="Job title, skill or keyword" maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} className={field} /></label>
       <label className="flex flex-1 items-center gap-2 border-line px-3 max-sm:border-t sm:max-w-60 sm:border-l"><MapPin aria-hidden="true" className="size-4 shrink-0 text-gray-500" />

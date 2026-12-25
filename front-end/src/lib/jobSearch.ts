@@ -88,6 +88,13 @@ export const searchRequest = (search: JobSearch) => ({
   sort: search.sort === "newest" ? undefined : search.sort, page: search.page, limit: PAGE_SIZE,
 });
 
+/** The part of a search that a saved alert can hold. An alert knows one job type, so several are left out rather than guessed. */
+export const alertFilters = (search: JobSearch) => ({
+  filters: { q: search.q.slice(0, 100) || undefined, category: search.category || undefined, location: search.location.slice(0, 100) || undefined,
+    type: search.types.length === 1 ? search.types[0] : undefined, locationType: (search.work || undefined) as "remote" | "onsite" | "hybrid" | undefined },
+  leftOut: !!(search.min || search.max || search.posted || search.levels.length || search.sizes.length || search.types.length > 1 || search.subcategory),
+});
+
 const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 export const payLabel = (min?: number, max?: number) =>
   min && max ? `${money(min)} – ${money(max)}` : min ? `${money(min)} or more` : max ? `Up to ${money(max)}` : "Any pay";

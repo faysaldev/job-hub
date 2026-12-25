@@ -30,8 +30,10 @@ test('recommendations exclude the current job and rank matching skills and categ
 test('job details use persisted saved state; apply button reads applied IDs from the server', () => {
   const details = src('src/Page/Jobs/JobDetailsPage.tsx');
   const apply = src('src/components/jobs/ApplyJobModal.tsx');
-  assert.match(details, /useGetSavedJobIdsQuery/);
-  assert.match(details, /useDeleteSavedJobMutation/);
+  assert.match(details, /<SaveJobButton jobId=\{job\._id\}/);
+  const saved = src('src/hooks/useSavedJob.ts');
+  assert.match(saved, /useGetSavedJobIdsQuery/);
+  assert.match(saved, /useDeleteSavedJobMutation/);
   assert.match(apply, /useGetAppliedJobIdsQuery/);
   assert.match(apply, /disabled=\{isApplied/);
   assert.doesNotMatch(apply, /selectAppliedJobIds/);

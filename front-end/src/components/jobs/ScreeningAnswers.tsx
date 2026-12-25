@@ -11,7 +11,7 @@ export default function ScreeningAnswers({ questions, answers, onChange }: {
   questions: ScreeningQuestion[]; answers: Record<string, string>; onChange: (id: string, answer: string) => void;
 }) {
   if (!questions.length) return null;
-  return <fieldset className="space-y-5"><legend className="font-semibold text-ink">Questions from the employer</legend>
+  return <fieldset className="space-y-5"><legend className="sr-only">Questions from the employer</legend>
     {questions.map((row) => {
       const id = row._id!, name = `screening-${id}`, value = answers[id] || "";
       const common = { id: name, name, required: row.required, value, className: field };

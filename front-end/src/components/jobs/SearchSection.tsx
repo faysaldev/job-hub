@@ -2,16 +2,15 @@
 
 import { Button } from "@/src/components/ui/button";
 import { useEffect, useState } from "react";
-import { Briefcase, DollarSign, MapPin, Search } from "lucide-react";
-import { JOB_TYPES, PAY_BANDS, payLabel, type JobSearch } from "@/src/lib/jobSearch";
+import { MapPin, Search } from "lucide-react";
+import type { JobSearch } from "@/src/lib/jobSearch";
 import LocationOptions, { LOCATION_OPTIONS_ID } from "@/src/components/jobs/LocationOptions";
 
 interface SearchSectionProps { search: JobSearch; onChange: (change: Partial<JobSearch>) => void }
 
-const field = "flex min-h-10 items-center gap-2 rounded-lg px-2.5 focus-within:bg-gray-50 lg:border-l lg:border-line lg:rounded-none";
 const control = "w-full min-w-0 bg-transparent py-2 text-sm text-ink placeholder:text-ink-soft";
 
-/** Typed text is searched on Enter or the button; the menus act at once. */
+/** What and where. Everything else is in the filters. Typed text is searched on Enter or the button. */
 export default function SearchSection({ search, onChange }: SearchSectionProps) {
   const [words, setWords] = useState(search.q);
   const [place, setPlace] = useState(search.location);
@@ -25,48 +24,20 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
     if (/^remote$/i.test(place.trim())) setPlace("");
     onChange(typed());
   };
-  const band = PAY_BANDS.findIndex(({ min, max }) => min === search.min && max === search.max);
-  const payValue = !search.min && !search.max ? "" : band >= 0 ? String(band) : "custom";
-  const typeValue = search.types.length > 1 ? "several" : search.types[0] || "";
-
   return (
-    <section className="border-b border-line bg-white py-6" aria-label="Search jobs">
-      <div className="jh-container">
-        <form role="search" onSubmit={submit} className="rounded-3xl border border-line bg-white p-2 shadow-lg lg:rounded-(--jh-button-radius)">
-          <div className="flex flex-col gap-1 lg:flex-row lg:items-center">
-            <div className="flex min-h-10 flex-[2] items-center gap-2 px-2.5">
-              <Search size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
-              <input type="search" aria-label="Job title, skill or keyword" placeholder="Job title, skill or keyword" maxLength={120}
-                value={words} onChange={(event) => setWords(event.target.value)} className={control} />
-            </div>
-            <div className={`${field} flex-1`}>
-              <MapPin size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
-              <input aria-label="City or country" placeholder="City, country or Remote" maxLength={120} list={LOCATION_OPTIONS_ID}
-                value={place} onChange={(event) => setPlace(event.target.value)} className={control} />
-              <LocationOptions />
-            </div>
-            <div className={field}>
-              <Briefcase size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
-              <select aria-label="Job type" value={typeValue} className={control}
-                onChange={(event) => onChange({ ...typed(), types: event.target.value ? [event.target.value] : [] })}>
-                <option value="">Any job type</option>
-                {typeValue === "several" && <option value="several" disabled>{search.types.length} job types</option>}
-                {JOB_TYPES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              </select>
-            </div>
-            <div className={field}>
-              <DollarSign size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
-              <select aria-label="Yearly pay" value={payValue} className={control}
-                onChange={(event) => onChange({ ...typed(), ...(event.target.value ? PAY_BANDS[Number(event.target.value)] : { min: undefined, max: undefined }) })}>
-                <option value="">Any pay</option>
-                {payValue === "custom" && <option value="custom" disabled>{payLabel(search.min, search.max)}</option>}
-                {PAY_BANDS.map(({ min, max }, index) => <option key={index} value={index}>{payLabel(min, max)}</option>)}
-              </select>
-            </div>
-            <Button className="min-h-11" type="submit">Search</Button>
-          </div>
-        </form>
+    <form role="search" aria-label="Jobs" onSubmit={submit} className="jh-search flex flex-col gap-1 rounded-3xl border border-line bg-white p-2 shadow-lg md:flex-row md:items-center md:rounded-(--jh-button-radius)">
+      <div className="flex min-h-11 flex-[1.4] items-center gap-2.5 px-3">
+        <Search size={18} className="shrink-0 text-ink-soft" aria-hidden="true" />
+        <input type="search" aria-label="Job title, skill or keyword" placeholder="Job title, skill or keyword" maxLength={120}
+          value={words} onChange={(event) => setWords(event.target.value)} className={control} />
       </div>
-    </section>
+      <div className="flex min-h-11 flex-1 items-center gap-2.5 border-line px-3 max-md:border-t md:border-l">
+        <MapPin size={18} className="shrink-0 text-ink-soft" aria-hidden="true" />
+        <input aria-label="City or country" placeholder="City, country or Remote" maxLength={120} list={LOCATION_OPTIONS_ID}
+          value={place} onChange={(event) => setPlace(event.target.value)} className={control} />
+        <LocationOptions />
+      </div>
+      <Button size="lg" type="submit">Search</Button>
+    </form>
   );
 }

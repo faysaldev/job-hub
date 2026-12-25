@@ -27,7 +27,7 @@ export default function CompanyReviews({ companyId, companyName }: { companyId: 
   const reviews = data?.summary.reviews, interviews = data?.summary.interviews;
   const tab = (value: ReviewKind, label: string, count?: number) => <button type="button" aria-pressed={kind === value} onClick={() => pick(value)}
     className={`rounded-full border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${kind === value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-gray-50"}`}>{label}{count !== undefined && ` (${count})`}</button>;
-  return <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-24 rounded-3xl border border-line bg-white p-6 shadow-sm sm:p-8">
+  return <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-36 rounded-3xl border border-line bg-white p-6 shadow-sm sm:p-8">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="reviews-title" className="text-xl font-semibold text-ink">Reviews and interviews</h2>
       {isJobSeeker ? !writing && <Button type="button" onClick={() => setWriting(true)}>{existing ? "Edit yours" : kind === "review" ? "Write a review" : "Share an interview"}</Button> :
         !isAuthenticated && <Link className={ui.secondary} href={signInPath(`/company/${companyId}`)}>Sign in to write a review</Link>}</div>

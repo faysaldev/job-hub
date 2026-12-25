@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { Bell, Building2, Check, CircleCheck, MapPin, MousePointer2, UserRound } from "lucide-react";
+import { Bell, Check, CircleCheck, MapPin, MousePointer2 } from "lucide-react";
 import CompanyLogo from "@/src/components/common/CompanyLogo";
+import { Face } from "@/src/components/home/art";
 import HeroSearch from "@/src/components/home/HeroSearch";
+import CountUp from "@/src/components/motion/CountUp";
 import Parallax from "@/src/components/motion/Parallax";
 import { Mark } from "@/src/components/public/PublicPage";
 import { formatJobSalary, jobWord } from "@/src/lib/jobPresentation";
@@ -12,8 +14,8 @@ const card = "rounded-2xl border border-line bg-white shadow-2xl";
 const pay = (job: DiscoveryJob) => job.salaryMin || job.salaryMax ? formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency) : "";
 
 /** Who is talking to whom, as a labelled pointer. */
-function Tag({ label, className, icon: Icon, flip }: { label: string; className: string; icon: typeof UserRound; flip?: boolean }) {
-  return <div className={`relative flex items-center gap-2 ${flip ? "flex-row-reverse" : ""}`}><span className={`grid size-11 place-items-center rounded-full border-2 border-white shadow-lg ${className}`}><Icon className="size-5" /></span>
+function Tag({ label, className, look, flip }: { label: string; className: string; look: number; flip?: boolean }) {
+  return <div className={`relative flex items-center gap-2 ${flip ? "flex-row-reverse" : ""}`}><Face look={look} className="size-14 border-4 border-white shadow-lg" />
     <span className={`rounded-lg px-3 py-1.5 text-sm font-semibold shadow-lg ${className}`}>{label}</span>
     <MousePointer2 className={`absolute -top-5 size-5 fill-current ${flip ? "-right-3 rotate-90" : "-left-3"} ${className.includes("amber") ? "text-amber-300" : "text-emerald-300"}`} /></div>;
 }
@@ -29,10 +31,10 @@ function FloatingCards() {
           {index > 0 && <span className={`absolute right-1/2 top-1.5 h-0.5 w-full ${index < 3 ? "bg-brand" : "bg-line"}`} />}
           <span className={`relative mx-auto block size-3.5 rounded-full border-2 bg-white ${index < 3 ? "border-brand" : "border-line-strong"}`} /><span className="mt-2 block text-xs text-ink-soft">{stage}</span></div>)}</div>
       </div></div></div></Parallax>
-      <Parallax from="top" speed={-0.06} className="absolute left-28 top-80"><div className="jh-rise" style={{ animationDelay: "300ms" }}><div className="jh-float" style={{ animationDelay: "-3s" }}><div className="rotate-3"><Tag label="Candidate" icon={UserRound} className="bg-emerald-200 text-emerald-950" flip /></div></div></div></Parallax>
-      <Parallax from="top" speed={-0.1} className="absolute right-10 top-20"><div className="jh-rise" style={{ animationDelay: "250ms" }}><div className="jh-float" style={{ animationDelay: "-5s" }}><div className="rotate-3"><Tag label="Employer" icon={Building2} className="bg-amber-200 text-amber-950" /></div></div></div></Parallax>
+      <Parallax from="top" speed={-0.06} className="absolute left-28 top-80"><div className="jh-rise" style={{ animationDelay: "300ms" }}><div className="jh-float" style={{ animationDelay: "-3s" }}><div className="rotate-3"><Tag label="Candidate" look={1} className="bg-emerald-200 text-emerald-950" flip /></div></div></div></Parallax>
+      <Parallax from="top" speed={-0.1} className="absolute right-10 top-20"><div className="jh-rise" style={{ animationDelay: "250ms" }}><div className="jh-float" style={{ animationDelay: "-5s" }}><div className="rotate-3"><Tag label="Employer" look={2} className="bg-amber-200 text-amber-950" /></div></div></div></Parallax>
       <Parallax from="top" speed={-0.24} className="absolute right-0 top-60"><div className="jh-rise" style={{ animationDelay: "400ms" }}><div className="jh-float" style={{ animationDelay: "-1.5s" }}><div className={`${card} flex w-64 rotate-3 gap-3 p-4`}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-200 text-amber-950"><Building2 className="size-5" /></span>
+        <Face look={2} />
         <div><p className="text-sm font-semibold text-ink">Message from the employer</p><p className="mt-1 text-sm leading-5 text-ink-soft">We liked your application. Which time suits you for a call?</p></div>
       </div></div></div></Parallax>
     </div>
@@ -63,7 +65,7 @@ export default function HeroSection({ jobs, categories, companies, totals }: { j
       <div className="jh-container relative">
         <FloatingCards />
         <div className="relative mx-auto max-w-2xl text-center">
-          <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-6xl sm:leading-[1.12]">Find your next <Mark>job</Mark> and follow every step</h1>
+          <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-6xl sm:leading-[1.12]">Find your next <Mark><span className="sr-only">job</span><span aria-hidden="true" className="jh-words">{["job", "role", "team", "job"].map((word, index) => <span key={index}>{word}</span>)}</span></Mark> and follow every step</h1>
           <p className="mx-auto mt-6 max-w-lg text-base leading-7 text-ink-soft sm:text-lg">Search open jobs with the pay shown up front. Apply, message employers and plan interviews in one place.</p>
           <HeroSearch />
           <p className="mt-5 text-sm text-ink-soft">Hiring? <Link href="/employers" className="font-semibold text-brand underline-offset-4 hover:underline">See how it works for employers</Link></p>
@@ -97,7 +99,7 @@ export default function HeroSection({ jobs, categories, companies, totals }: { j
       </div>
       {open > 0 && (
         <div className="relative z-30 border-t border-line bg-white"><dl className="jh-container grid grid-cols-3 divide-x divide-line py-8 text-center">
-          {[[open.toLocaleString("en-US"), open === 1 ? "open job" : "open jobs"], [(totals?.companies ?? 0).toLocaleString("en-US"), totals?.companies === 1 ? "company hiring" : "companies hiring"]].map(([value, label]) => <div key={label} className="flex flex-col-reverse justify-end px-2"><dt className="mt-1 text-sm text-ink-soft">{label}</dt><dd className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{value}</dd></div>)}
+          {([[open, open === 1 ? "open job" : "open jobs"], [totals?.companies ?? 0, totals?.companies === 1 ? "company hiring" : "companies hiring"]] as Array<[number, string]>).map(([value, label]) => <div key={label} className="flex flex-col-reverse justify-end px-2"><dt className="mt-1 text-sm text-ink-soft">{label}</dt><dd className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl"><CountUp value={value} /></dd></div>)}
           <div className="flex flex-col-reverse justify-end px-2"><dt className="mt-1 text-sm text-ink-soft">jobs with the pay shown</dt><dd className="flex items-center justify-center gap-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-ink"><Check aria-hidden="true" className="size-6 text-brand" />All</dd></div>
         </dl></div>
       )}
