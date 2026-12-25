@@ -30,7 +30,7 @@ function Details({ event }: { event: EventDetails }) {
       <ul aria-labelledby="booths" className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,350px),1fr))] gap-5">{event.booths.map((booth) => { const name = booth.company.companyName || "Company"; return (
         <li key={booth._id}><Panel as="article" className="h-full"><Who picture={<CompanyLogo name={name} src={booth.company.companyLogo} className="size-12" />} name={name} note={booth.jobs.length ? `${counted(booth.jobs.length, "open job")} here` : "No jobs listed"} />
           <p className="line-clamp-4 text-field text-ink-soft">{booth.headline}{booth.description && `. ${booth.description}`.replace("..", ".")}</p>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3">{phase === "live" ? <Facts items={[[Users, `${booth.here} ${booth.here === 1 ? "person" : "people"} here`]]} /> : <span />}<Link href={`/events/${event._id}/booth/${booth._id}`} aria-label={`Visit the booth of ${name}`} className={buttonVariants({ variant: "outline" })}>Visit booth</Link></div></Panel></li>); })}</ul>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3">{phase === "live" ? <Facts items={[[Users, booth.here ? `${booth.here} ${booth.here === 1 ? "person" : "people"} here` : "Nobody here yet"]]} /> : <span />}<Link href={`/events/${event._id}/booth/${booth._id}`} aria-label={`Visit the booth of ${name}`} className={buttonVariants({ variant: "outline" })}>Visit booth</Link></div></Panel></li>); })}</ul>
     </div></>;
 }
 export default function EventPage({ id }: { id: string }) {

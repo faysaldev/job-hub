@@ -49,12 +49,12 @@ test('candidate layout owns the global shell once; listings do not render duplic
 });
 
 test('job cards use real links and salary formatting is shared', () => {
-  const jobs = src('src/Page/Jobs/JobsPage.tsx');
+  const jobs = src('src/components/jobs/JobRow.tsx');
   const company = src('src/Page/Companies/CompanyDetailsPage.tsx');
   assert.match(jobs, /<Link href=\{`\/job\/\$\{job\._id\}`\}/);
   assert.doesNotMatch(jobs, /role="link"/);
-  assert.match(jobs, /formatJobSalary/);
-  assert.match(company, /formatJobSalary/);
+  assert.match(jobs, /jobPay\(job\)/);
+  assert.match(company, /<JobRow/);
 });
 
 test('API errors remain retryable and are not mistaken for missing job IDs', () => {

@@ -21,11 +21,14 @@ export default function ContactPage() {
   const [submitContact, { isLoading }] = useSubmitContactFormMutation();
   const [values, setValues] = useState(EMPTY);
   const [badEmail, setBadEmail] = useState("");
-  const checkEmail = () => { const email = values.email.trim(); setBadEmail(!email || /^\S+@[^\s@]+\.[^\s@.]{2,}$/.test(email) ? "" : /^\S+@[^\s@.]+$/.test(email) ? "Add the part after the dot, such as .com" : "Write the full address, such as name@example.com"); };
+  const checkEmail = () => {
+    const email = values.email.trim(), problem = !email || /^\S+@[^\s@]+\.[^\s@.]{2,}$/.test(email) ? "" : /^\S+@[^\s@.]+$/.test(email) ? "Add the part after the dot, such as .com" : "Write the full address, such as name@example.com";
+    setBadEmail(problem); return !problem;
+  };
   const update = (field: keyof typeof values, value: string) => setValues(prev => ({ ...prev, [field]: value }));
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isLoading || badEmail) return;
+    if (isLoading || !checkEmail()) return;
     try {
       await submitContact({ fullName: values.fullName.trim(), email: values.email.trim(), subject: values.topic, department: TOPICS.find(([label]) => label === values.topic)?.[1] || "general", message: values.message.trim() }).unwrap();
       toast.success("Your message is sent. We answer by email.");

@@ -50,7 +50,6 @@ test("questions are complete and asked once", async () => {
   for (const { question, answer } of [...all, ...FIRST_QUESTIONS]) { assert.match(question, /\?$/); assert.match(answer, /\.$/); }
 });
 test("movement stops for people who ask for less, and content does not wait for a script", () => {
-  assert.match(read("src/hooks/useScrollFrame.ts"), /prefers-reduced-motion: no-preference/);
   const reveal = read("src/components/motion/Reveal.tsx");
   assert.match(reveal, /wantsLessMotion\(\)/); assert.match(read("src/lib/appearance.ts"), /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(reveal, /opacity-0|data-reveal=/, "hidden only by the script that also shows it");

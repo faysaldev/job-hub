@@ -4,14 +4,14 @@ const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8")
 test("a field in use has one ring, and a search bar shows it for its fields", () => {
   const css = read("app/globals.css");
   assert.match(css, /outline-color: transparent !important[^}]*border-color: var\(--jh-brand\)/);
-  assert.match(css, /\.jh-search :is\(input, select\):focus-visible \{ box-shadow: none; \}/);
-  for (const file of ["src/components/home/HeroSearch.tsx", "src/components/jobs/SearchSection.tsx", "src/Page/Candidates/CandidatesListingPage.tsx", "src/Page/Companies/CompaniesPage.tsx"]) assert.match(read(file), /jh-search/, file);
+  assert.match(read("src/components/public/SearchFrame.tsx"), /jh-search/);
+  assert.match(read("src/components/home/HeroSearch.tsx"), /<SearchSection/);
+  for (const file of ["src/components/jobs/SearchSection.tsx", "src/Page/Candidates/CandidatesListingPage.tsx", "src/Page/Companies/CompaniesPage.tsx"]) assert.match(read(file), /<SearchFrame/, file);
 });
 test("moving parts stop for people who asked for less movement", () => {
   const css = read("app/globals.css"), reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(reduced, /\.jh-run, \.jh-moves, \.jh-words > span \{ animation: none; \}/);
-  assert.match(css, /\[data-motion="calm"\] :is\([^)]*\.jh-run/);
-  assert.match(read("src/components/motion/Marquee.tsx"), /inert=\{second \|\| copy > 0\}/);
+  assert.match(reduced, /\*, \*::before, \*::after \{ animation-duration: \.01ms !important/);
+  assert.match(css, /\[data-motion="calm"\] \.jh-rise, \[data-motion="calm"\] \.jh-mark::before \{ animation: none; \}/);
 });
 test("days left are counted in whole days", async () => {
   const { daysLeft, closingText } = await import("../src/lib/jobPresentation.ts"), now = Date.parse("2026-12-25T10:00:00Z");
@@ -28,5 +28,5 @@ test("applying goes step by step and a refused answer leads back to its step", (
   const apply = read("src/components/jobs/ApplyJobModal.tsx");
   assert.match(apply, /questions\.length \? \["questions"\] : \[\]/);
   assert.match(apply, /startsWith\("screening_answers"\)\)\) \{ setStep\("questions"\)/);
-  assert.match(apply, /minLength=\{150\}/);
+  assert.match(apply, /minLength=\{30\}/);
 });

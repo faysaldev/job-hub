@@ -12,7 +12,7 @@ export const phaseAt = (event: EventDetails, now: number): EventPhase => now < D
 /** Loads one event, keeps it fresh, and shows what went wrong when it cannot. */
 export function WithEvent({ id, children }: { id: string; children: (event: EventDetails) => ReactNode }) {
   const { sessionChecked } = useAuth();
-  const { data, isLoading, isError, error, refetch } = useGetEventQuery(id, { skip: !sessionChecked, refetchOnMountOrArgChange: true, pollingInterval: 60_000 });
+  const { data, isLoading, isError, error, refetch } = useGetEventQuery(id, { skip: !sessionChecked, refetchOnMountOrArgChange: true, pollingInterval: 30_000 });
   const missing = isError && [400, 404].includes((error as { status?: number }).status || 0);
   if (data && !missing) return children(data);
   return <div className="jh-container py-16">{missing ? <EmptyState title="This event is not available" description="It was cancelled, or the address is wrong." actionLabel="See all events" actionHref="/events" /> : <ListState loading={isLoading || !sessionChecked} error={isError} retry={() => void refetch()} what="this event" />}</div>;

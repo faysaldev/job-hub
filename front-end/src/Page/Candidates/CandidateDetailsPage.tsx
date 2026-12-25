@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEduYear } from "@/src/utils/helper";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, Bookmark, Briefcase, CalendarCheck, ExternalLink, Github, Globe, Linkedin, Lock, MapPin, MessageCircle, Twitter } from "lucide-react";
@@ -12,11 +13,12 @@ import { useGetSeekerByIdQuery, useGetCandidateEngagementQuery, useUpdateCandida
 import { useCreateConversationMutation } from "@/src/redux/features/conversations/conversationsApi";
 import { useAuth } from "@/src/hooks/useAuth";
 import { toast } from "sonner";
-import { formatDate, formatEduYear } from "@/src/utils/helper";
 
 const SOCIAL_CONFIG = [{ key: "github", icon: Github, label: "GitHub" }, { key: "linkedin", icon: Linkedin, label: "LinkedIn" }, { key: "twitter", icon: Twitter, label: "Twitter" }];
 const LEVELS: Record<string, string> = { "entry-level": "Entry level", "mid-level": "Mid level", "senior-level": "Senior level", expert: "Expert" }, PLACES: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On site" };
-const monthOf = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+const monthOf = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+/** Work history keeps "Present" for a job someone still has, and older profiles hold dates written by hand. */
+const workDate = (value?: string) => !value || value === "Present" ? "now" : Number.isNaN(Date.parse(value)) ? value : monthOf(value);
 const web = (url?: string) => !!url && /^https?:\/\//i.test(url);
 
 export default function CandidateDetailsPage() {
@@ -58,7 +60,7 @@ export default function CandidateDetailsPage() {
       <section className="border-b border-line bg-white pt-10 pb-9"><div className="jh-container flex flex-wrap items-center gap-6">
         <Avatar name={seeker.userId?.name} src={seeker.userId?.image} className="size-28" />
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-2 max-sm:basis-full"><h1 className="text-page leading-[1.15] font-bold tracking-[-.025em] wrap-break-word text-ink sm:text-title">{name}</h1>{seeker.designation && <p className="text-lg text-ink-soft">{seeker.designation}</p>}
-          <Facts items={[[MapPin, seeker.userLocation], [Briefcase, seeker.totalExperience && `${seeker.totalExperience} of experience`], [CalendarCheck, start]]} /></div>
+          <Facts items={[[MapPin, seeker.userLocation], [Briefcase, seeker.totalExperience && `${/^\d+$/.test(seeker.totalExperience) ? `${seeker.totalExperience} ${seeker.totalExperience === "1" ? "year" : "years"}` : seeker.totalExperience} of experience`], [CalendarCheck, start]]} /></div>
         {isRecruiter && !engagementError && <div role="group" aria-label="Candidate actions" className="flex flex-wrap gap-2.5">
           {engagement?.canMessage && <Button disabled={startingConversation} onClick={() => void startConversation()}><MessageCircle />Message</Button>}
           <Button disabled={managing || !engagement || engagement.status === "shortlisted"} variant={engagement?.canMessage ? "outline" : "default"} onClick={() => void changeEngagement("shortlist")}>{engagement?.status === "shortlisted" ? "On talent shortlist" : "Shortlist talent"}</Button>
@@ -67,7 +69,7 @@ export default function CandidateDetailsPage() {
       </div></section>
       <div className="jh-container pt-8 pb-18"><Columns main={<>
         <Panel title="About"><p className="leading-relaxed whitespace-pre-line text-ink">{seeker.aboutMe || "Nothing written yet."}</p></Panel>
-        {seeker.workExperiences?.length > 0 && <Panel title="Work experience"><Rows className="*:first:pt-1 *:last:pb-0">{seeker.workExperiences.map((work: any, i: number) => <li key={i} className="space-y-1"><h3 className={title}>{work.position}{work.companyName && `, ${work.companyName}`}</h3><p className={note}>{formatDate(work.durationFrom)} to {work.durationTo ? formatDate(work.durationTo) : "now"}</p>
+        {seeker.workExperiences?.length > 0 && <Panel title="Work experience"><Rows className="*:first:pt-1 *:last:pb-0">{seeker.workExperiences.map((work: any, i: number) => <li key={i} className="space-y-1"><h3 className={title}>{work.position}{work.companyName && `, ${work.companyName}`}</h3><p className={note}>{workDate(work.durationFrom)} to {workDate(work.durationTo)}</p>
           {work.responsibilities?.length === 1 ? <p className={text}>{work.responsibilities[0]}</p> : work.responsibilities?.length > 1 && <ul className="list-disc space-y-1 pl-5 text-field text-ink-soft">{work.responsibilities.map((item: string, j: number) => <li key={j}>{item}</li>)}</ul>}</li>)}</Rows></Panel>}
         {seeker.recentProjects?.length > 0 && <Panel title="Projects"><Rows className="*:first:pt-1 *:last:pb-0">{seeker.recentProjects.map((project: any, i: number) => { const link = project.link || project.live_url; return (
           <li key={i} className="space-y-1"><div className="flex flex-wrap items-center justify-between gap-x-4"><h3 className={title}>{project.projectName || project.project_name}</h3>{web(link) && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">Open project<ExternalLink aria-hidden="true" className="size-4" /></a>}</div>{project.description && <p className={text}>{project.description}</p>}</li>); })}</Rows></Panel>}

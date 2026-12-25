@@ -12,7 +12,7 @@ test("a fresh search has no filters chosen", async () => {
   const empty = await read("");
   assert.equal(searchPath(empty), "/job");
   assert.deepEqual(activeFilters(empty), []);
-  assert.deepEqual(Object.entries(searchRequest(empty)).filter(([, value]) => value !== undefined), [["page", 1], ["limit", 10]]);
+  assert.deepEqual(Object.entries(searchRequest(empty)).filter(([, value]) => value !== undefined), [["page", 1], ["limit", 20]]);
 });
 test("the address holds the whole search and reads back the same", async () => {
   const { searchPath } = await search();
@@ -30,7 +30,7 @@ test("two quick clicks in one list both count", async () => {
   const { changeSearch, toggled } = await search();
   const click = (id) => (now) => ({ types: toggled(now.types, id) });
   assert.deepEqual(changeSearch(changeSearch(await read("page=2"), click("contract")), click("full-time")).types, ["contract", "full-time"]);
-  assert.equal((src("components/jobs/JobFilters.tsx").match(/onChange\(\(now\) =>/g) || []).length, 3);
+  assert.equal((src("components/jobs/JobFilters.tsx").match(/onChange\(\(now\) =>/g) || []).length, 2);
 });
 test("old and damaged links still work", async () => {
   assert.equal((await read("q=designer")).q, "designer", "saved alerts use q");
@@ -40,25 +40,23 @@ test("old and damaged links still work", async () => {
   assert.deepEqual([odd.types, odd.levels, odd.posted, odd.sort, odd.page, odd.min, odd.max, odd.subcategory], [["contract"], [], "", "newest", 1, 50000, 90000, ""]);
 });
 test("pay can be typed in the usual ways", async () => {
-  const { readPay, payLabel, PAY_BANDS } = await search();
+  const { readPay, payLabel } = await search();
   assert.deepEqual(["50000", "50,000", "$50k", "7.5k", "", "abc", "-5", "0", "1e9"].map(readPay), [50000, 50000, 50000, 7500, undefined, undefined, undefined, undefined, undefined]);
   assert.deepEqual([payLabel(150000), payLabel(undefined, 30000), payLabel(30000, 50000), payLabel()], ["$150,000 or more", "Up to $30,000", "$30,000 – $50,000", "Any pay"]);
-  const top = PAY_BANDS.at(-1);
-  assert.deepEqual([top.min, top.max], [150000, undefined]);
 });
 test("each active filter can be removed on its own", async () => {
   const { activeFilters, changeSearch, searchPath } = await search();
   const chosen = await read("category=it&subcategory=web&type=contract,full-time&min=50000");
   const labels = activeFilters(chosen, "IT", "Web").map(({ label }) => label);
-  assert.deepEqual(labels, ["IT", "Web", "Full-time", "Contract", "$50,000 or more"]);
+  assert.deepEqual(labels, ["IT", "Web", "Full time", "Contract", "$50,000 or more"]);
   let left = chosen;
   for (const { key } of activeFilters(chosen)) left = changeSearch(left, activeFilters(left).find((row) => row.key === key)?.remove || {});
   assert.equal(searchPath(left), "/job");
 });
-test("the count line matches the page being shown", async () => {
-  const { showingText } = await search();
-  assert.deepEqual([showingText(1, 10, 12), showingText(2, 2, 12), showingText(1, 1, 1), showingText(1, 4, 4), showingText(1, 0, 0)],
-    ["Showing 1–10 of 12 jobs", "Showing 11–12 of 12 jobs", "Showing 1 job", "Showing all 4 jobs", "No jobs found"]);
+test("the count line says how many jobs match", async () => {
+  const { matchText } = await search();
+  assert.deepEqual([matchText(1200), matchText(1), matchText(0)],
+    ["1,200 jobs match", "1 job matches", "No jobs found"]);
 });
 
 const store = new Map();

@@ -4,7 +4,7 @@ interface EventBase { _id: string; title: string; description: string; startsAt:
 export interface EventRow extends EventBase { registered: boolean; companies: Array<{ _id: string; companyName?: string; companyLogo?: string }> }
 export interface BoothInput { headline: string; description: string; jobIds: string[] }
 export interface Booth { _id: string; headline: string; description?: string; mine: boolean; /** People with its chat open now. */ here: number; company: { _id: string; companyName?: string; companyLogo?: string };
-  jobs: Array<{ _id: string; title: string; location?: string; locationType?: string; type?: string }> }
+  jobs: Array<{ _id: string; title: string; location?: string; locationType?: string; type?: string; salaryMin?: number; salaryMax?: number; salaryPeriod?: string; salaryCurrency?: string }> }
 export interface EventDetails extends EventBase { registered: boolean; canOpenBooth: boolean; myBooth: (BoothInput & { _id: string; closed: boolean }) | null; booths: Booth[] }
 export interface ManagedEvent extends EventBase { status: "draft" | "published" | "cancelled"; booths: number; registrations: number }
 export interface EventInput { title: string; description: string; startsAt: string; endsAt: string }

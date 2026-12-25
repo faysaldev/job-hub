@@ -129,7 +129,7 @@ export default function ApplyJobModal({
       } else {
         if (res?.data?.paymentUnavailable) {
           toast.warning(res?.data?.paymentMessage || "Application submitted as Standard. Optional payment is unavailable.");
-        } else toast.success("Application sent");
+        }
         setOpen(false);
         setStep("letter");
         router.push(`/applied-successfully?job=${jobId}`);
@@ -166,7 +166,7 @@ export default function ApplyJobModal({
   const written = coverLetter.length, letterReady = coverLetter.trim().length >= 30 && written <= 2000;
   const steps = ["letter", ...(questions.length ? ["questions"] : []), "check"] as Step[], at = Math.max(0, steps.indexOf(step));
   const names: Record<Step, string> = { letter: "Letter", questions: "Questions", check: "Check and send" };
-  const said = questions.flatMap((row) => row._id && answers[row._id]?.trim() ? [{ id: row._id, question: row.question, answer: answers[row._id].trim() }] : []);
+  const said = questions.flatMap((row) => row._id && answers[row._id]?.trim() ? [{ id: row._id, question: row.question, answer: row.type === "yes_no" ? (answers[row._id] === "yes" ? "Yes" : "No") : answers[row._id].trim() }] : []);
   const goTo = (next: Step) => { setProblem(""); setStep(next); requestAnimationFrame(() => heading.current?.focus()); };
   // The browser checks the fields of this step before the form gets here.
   const submit = (event: React.FormEvent) => {
@@ -184,7 +184,7 @@ export default function ApplyJobModal({
       {bar && <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-white px-4 py-3 shadow-2xl lg:hidden"><div className="min-w-0 flex-1 text-sm">{bar}</div>{button("shrink-0")}</div>}
       {stopped ? <DialogPortal><DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-x-0 top-(--jh-header) bottom-0 z-[70] overflow-y-auto bg-canvas">
         <DialogTitle className="sr-only">{stopped === "no" ? "Your application was not sent" : "The connection was lost"}</DialogTitle>
-        <NoticePage picture={<IconRing icon={FileX} tone="warn" />} title={stopped === "no" ? "Your application was not sent" : "The connection was lost"} actions={<><Button onClick={() => { setStopped(""); goTo("check"); }}>Carry on</Button><Button variant="outline" onClick={() => { setStopped(""); setOpen(false); }}>Back to the job</Button></>}>
+        <NoticePage small picture={<IconRing icon={FileX} tone="warn" />} title={stopped === "no" ? "Your application was not sent" : "The connection was lost"} actions={<><Button onClick={() => { setStopped(""); goTo("check"); }}>Carry on</Button><Button variant="outline" onClick={() => { setStopped(""); setOpen(false); }}>Back to the job</Button></>}>
           {stopped === "no" ? "Nothing went to the employer." : "We cannot tell yet whether the employer has your application."} Your letter and answers are still here, so you can carry on where you stopped.</NoticePage></DialogPrimitive.Content></DialogPortal>
       : <DialogContent aria-describedby={undefined} className="p-0 sm:max-w-170">
         <form onSubmit={submit} className="min-w-0">
@@ -209,7 +209,7 @@ export default function ApplyJobModal({
 
               {steps[at] === "check" && <>
                 <Rows>{([["Resume", resumeUrl ? resumeName : "No resume yet", "letter"], ["Letter", <span key="letter" className="line-clamp-4 whitespace-pre-line">{coverLetter}</span>, "letter"],
-                  ...(questions.length ? [["Your answers", said.length ? <span key="answers" className="flex flex-col gap-1.5">{said.map(({ id, question, answer }) => <span key={id}>{question} <span className="font-medium text-ink first-letter:uppercase">{answer}</span></span>)}</span> : "None given", "questions"]] : [])] as Array<[string, React.ReactNode, Step]>).map(([label, value, part]) =>
+                  ...(questions.length ? [["Your answers", said.length ? <span key="answers" className="flex flex-col gap-1.5">{said.map(({ id, question, answer }) => <span key={id}>{question} <span className="font-medium text-ink">{answer}</span></span>)}</span> : "None given", "questions"]] : [])] as Array<[string, React.ReactNode, Step]>).map(([label, value, part]) =>
                   <li key={label} className="flex items-center justify-between gap-4"><div className="min-w-0 flex-1"><p className="text-sm font-bold text-ink">{label}</p><div className="text-note wrap-break-word text-ink-soft">{value}</div></div><button type="button" className="min-h-8 cursor-pointer text-sm font-bold text-brand-700 hover:underline" aria-label={`Change ${label.toLowerCase()}`} onClick={() => goTo(part)}>Change</button></li>)}</Rows>
                 {referral && <Notice>You came through a referral link. The employer will see who referred you.{" "}<button type="button" className="font-bold underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></Notice>}
                 {/* Optional, server-priced checkout; no bids or ranking guarantees. */}
@@ -217,7 +217,7 @@ export default function ApplyJobModal({
                   <input type="checkbox" checked={boostSelected} disabled={boostPriceLoading} onChange={(event) => setBoostSelected(event.target.checked)} className="mt-1" />
                   <span className="text-sm"><span className="block font-bold text-ink">Highlight my application{formattedBoostPrice && <span aria-live="polite">, {formattedBoostPrice} once</span>}</span>
                     <span className="mt-0.5 block text-note text-ink-soft">Optional. You pay on the next page. It marks your application in the employer&rsquo;s list and does not promise an interview or an offer.</span></span></label>}
-                <p className="flex items-start gap-2.5 rounded-xl bg-gray-100 px-4 py-3.5 text-sm leading-normal font-medium text-ink-soft"><Eye aria-hidden="true" className="size-4.75 shrink-0" />{companyName} will see your name, email, phone number and profile.</p></>}
+                <p className="flex items-start gap-2.5 rounded-xl bg-brand-100 px-4 py-3.5 text-sm leading-normal font-medium text-brand-700"><Eye aria-hidden="true" className="size-4.75 shrink-0" />{companyName} will see your name, email, phone number and profile.</p></>}
             </div>
           </div>
           <div className="sticky bottom-0 flex justify-between gap-2.5 border-t border-line bg-gray-50 px-5 py-4.5 sm:px-7">{at ? <Button type="button" variant="outline" onClick={() => goTo(steps[at - 1])}>Back</Button> : <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>}

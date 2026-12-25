@@ -52,7 +52,7 @@ export const eventDetails = async (eventId: string, viewer?: Viewer) => {
   const [booths, workspace, registered] = await Promise.all([EventBooth.find({ eventId: event._id }).select("companyId headline description jobIds closed").sort({ createdAt: 1 }).limit(200).lean(), workspaceOf(viewer),
     viewer?.role === "seeker" ? EventRegistration.exists({ eventId: event._id, userId: viewer._id }) : null]);
   const companies = await openCompanies(booths.map((booth) => booth.companyId));
-  const jobs = new Map((await Job.find({ _id: { $in: booths.flatMap((booth) => booth.jobIds) }, ...publicJobFilter() }).select("title location locationType type").lean()).map((job) => [String(job._id), job]));
+  const jobs = new Map((await Job.find({ _id: { $in: booths.flatMap((booth) => booth.jobIds) }, ...publicJobFilter() }).select("title location locationType type salaryMin salaryMax salaryPeriod salaryCurrency").lean()).map((job) => [String(job._id), job]));
   const own = booths.find((booth) => workspace && String(booth.companyId) === String(workspace._id));
   const here = new Map(phase(event) !== "live" ? [] : await Promise.all(booths.filter(({ closed }) => !closed).map(async ({ _id }) => [String(_id), await peopleAt(String(_id))] as const)));
   return { ...event, phase: phase(event), registered: !!registered, canOpenBooth: !!workspace, myBooth: own || null,
