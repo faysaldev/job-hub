@@ -1,79 +1,40 @@
-"use client";
-
-import { useMemo } from "react";
-import { useRouter } from "next/navigation";
-import Header from "@/src/components/common/Header";
-import Footer from "@/src/components/common/Footer";
-import { jobCategories } from "@/src/lib/jobCategories";
-import { readSearch, searchPath } from "@/src/lib/jobSearch";
-import { useGetDiscoveryQuery } from "@/src/redux/features/generals/generalsApi";
+import PublicPage from "@/src/components/public/PublicPage";
 import HeroSection from "@/src/components/home/HeroSection";
+import JobsSection from "@/src/components/home/JobsSection";
 import CategorySection from "@/src/components/home/CategorySection";
-import FeaturedProfessionalsSection from "@/src/components/home/FeaturedProfessionalsSection";
+import TopCompaniesSection from "@/src/components/home/TopCompaniesSection";
 import StepsSection from "@/src/components/home/StepsSection";
-import WhySection from "@/src/components/home/WhySection";
-import LatestJobsSection from "@/src/components/home/LatestJobsSection";
-import CTASection from "@/src/components/home/CTASection";
-import { ErrorState } from "@/src/components/feedback/StateViews";
-import { PageLoading } from "@/src/components/feedback/LoadingStates";
+import FeaturedProfessionalsSection from "@/src/components/home/FeaturedProfessionalsSection";
+import ReviewsSection from "@/src/components/home/ReviewsSection";
+import WaysSection from "@/src/components/home/WaysSection";
+import QuestionsSection from "@/src/components/home/QuestionsSection";
+import ClosingBanner from "@/src/components/public/ClosingBanner";
+import RetryNotice from "@/src/components/public/RetryNotice";
+import WordReveal from "@/src/components/motion/WordReveal";
+import { jobCategories } from "@/src/lib/jobCategories";
+import type { DiscoveryPayload } from "@/src/redux/features/generals/generalsApi";
 
-export default function HomePage() {
-  const router = useRouter();
-  const { data: discovery, isLoading, isError, refetch } = useGetDiscoveryQuery();
-
-  const categories = useMemo(
-    () =>
-      jobCategories.map((category) => ({
-        ...category,
-        count:
-          discovery?.categoryStats.find((stat) => stat.category === category.id)
-            ?.count ?? 0,
-      })),
-    [discovery]
-  );
-
+/** Built on the server from live figures. Sections without real content are left out. */
+export default function HomePage({ discovery }: { discovery: DiscoveryPayload | null }) {
+  const count = new Map(discovery?.categoryStats.map((stat) => [stat.category, stat.count]));
+  const categories = jobCategories.map(({ id, name }) => ({ id, name, count: count.get(id) ?? 0 })).sort((a, b) => b.count - a.count);
   const jobs = discovery?.topJobs ?? [];
-  const handleSearch = (query: string, location: string) =>
-    router.push(searchPath(readSearch(new URLSearchParams({ s: query, location }))));
-
   return (
-    <div className="min-h-screen bg-white text-gray-900 selection:bg-brand-100 selection:text-brand-900">
-      <Header />
-      <main id="main-content" className="space-y-0">
-        <HeroSection openJobs={discovery?.totals?.jobs ?? 0} categories={categories} onSearch={handleSearch} />
-
-        {/* Error / Loading States for live discovery data */}
-        {isError && (
-          <div className="jh-container py-8">
-            <ErrorState
-              title="Job listings are temporarily unavailable"
-              description="The rest of JobHub is fully available. Retry to load the latest opportunities."
-              onRetry={() => {
-                void refetch();
-              }}
-            />
-          </div>
-        )}
-
-        {isLoading && (
-          <div className="py-6">
-            <PageLoading heading="Loading open jobs" cards={4} />
-          </div>
-        )}
-
-        <CategorySection categories={categories} />
-
-        <FeaturedProfessionalsSection />
-
-        {jobs.length > 0 && <LatestJobsSection jobs={jobs} />}
-
-        <StepsSection />
-
-        <WhySection jobs={discovery?.totals?.jobs} companies={discovery?.totals?.companies} />
-
-        <CTASection />
-      </main>
-      <Footer />
-    </div>
+    <PublicPage>
+      <HeroSection jobs={jobs} categories={categories} companies={discovery?.companies ?? []} totals={discovery?.totals} />
+      {!discovery && <RetryNotice>Open jobs could not be loaded. The rest of the site still works.</RetryNotice>}
+      {jobs.length > 0 && <JobsSection jobs={jobs} categories={categories.filter((category) => category.count > 0)} total={discovery?.totals.jobs ?? 0} />}
+      {discovery && <CategorySection categories={categories} />}
+      <TopCompaniesSection companies={discovery?.companies ?? []} />
+      <StepsSection />
+      <section aria-label="Our promise" className="bg-white py-24 sm:py-32"><div className="jh-container">
+        <WordReveal className="mx-auto max-w-4xl text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl sm:leading-[1.2]">You should know what a job pays before you apply, and hear where you stand after you do.</WordReveal>
+      </div></section>
+      <FeaturedProfessionalsSection />
+      <ReviewsSection reviews={discovery?.reviews ?? []} />
+      <WaysSection />
+      <QuestionsSection />
+      <ClosingBanner />
+    </PublicPage>
   );
 }

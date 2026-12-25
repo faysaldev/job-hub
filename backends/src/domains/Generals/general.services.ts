@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
-import { companyForActor } from "../Company/company.access";
+import { activeOwnerFilter, companyForActor } from "../Company/company.access";
+import Company from "../Company/company.model";
+import Review from "../Reviews/review.model";
 import { getUsage, currentEntitlement } from "../Billing/billing.entitlements";
 import { jobOwnerFilter, postedAtField, publicJobFilter, YEARLY_PAY_FACTORS } from "../Jobs/job.lifecycle";
 import Interview from "../Interviews/interviews.model";
@@ -72,6 +74,31 @@ const getDiscoveryJobs = async () => {
     { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
   ]);
 };
+
+/** Best rated companies first, then those with the most open jobs. A few reviews count for less than many:
+ * each company starts from three middling ones. */
+const getDiscoveryCompanies = async () => Company.aggregate([
+  { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "owner", pipeline: [{ $match: activeOwnerFilter }, { $project: { _id: 1 } }] } },
+  { $match: { "owner.0": { $exists: true }, companyName: { $type: "string", $ne: "" } } },
+  { $lookup: { from: "jobs", let: { company: "$_id", owner: "$userId" }, as: "open", pipeline: [
+    { $match: { ...publicJobFilter(), $expr: { $or: [{ $eq: ["$companyId", "$$company"] }, { $eq: ["$author", "$$owner"] }] } } }, { $count: "jobs" }] } },
+  { $set: { openJobs: { $ifNull: [{ $first: "$open.jobs" }, 0] }, count: { $ifNull: ["$reviewStats.reviews", 0] } } },
+  { $match: { $or: [{ openJobs: { $gt: 0 } }, { count: { $gt: 0 } }] } },
+  { $set: { score: { $divide: [{ $add: [{ $multiply: [{ $ifNull: ["$reviewStats.average", 0] }, "$count"] }, 10.5] }, { $add: ["$count", 3] }] } } },
+  { $sort: { score: -1, openJobs: -1, _id: -1 } }, { $limit: 10 },
+  { $project: { companyName: 1, companyLogo: 1, industries: 1, companyLocation: 1, openJobs: 1, "reviewStats.average": 1, "reviewStats.reviews": 1, "verification.status": 1 } },
+]);
+
+/** What people liked about working somewhere: published reviews of four stars or more, without anything about the author. */
+const getDiscoveryReviews = async () => Review.aggregate([
+  { $match: { kind: "review", status: "published", rating: { $gte: 4 }, pros: { $type: "string", $ne: "" } } },
+  { $sort: { publishedAt: -1, _id: -1 } }, { $limit: 30 },
+  { $lookup: { from: "companies", localField: "companyId", foreignField: "_id", as: "company", pipeline: [
+    { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "owner", pipeline: [{ $match: activeOwnerFilter }, { $project: { _id: 1 } }] } },
+    { $match: { "owner.0": { $exists: true } } }, { $project: { companyName: 1, companyLogo: 1 } }] } },
+  { $unwind: "$company" }, { $limit: 8 },
+  { $project: { title: 1, pros: { $substrCP: ["$pros", 0, 260] }, rating: 1, role: 1, employment: 1, company: 1 } },
+]);
 
 const getTopJobs = async () => {
   const topJobIds = await Application.aggregate([
@@ -193,6 +220,8 @@ export default {
   getTopJobs,
   getDiscoveryJobs,
   getDiscoveryTotals,
+  getDiscoveryCompanies,
+  getDiscoveryReviews,
   getSeekerDashboardStats,
   getAppliedJobIds,
   submitContactForm,

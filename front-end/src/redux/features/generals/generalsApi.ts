@@ -17,7 +17,18 @@ export interface DiscoveryJob {
   bannerUrl?: string;
 }
 
+export interface DiscoveryCompany {
+  _id: string; companyName: string; companyLogo?: string; industries?: string; companyLocation?: string; openJobs: number;
+  reviewStats?: { average?: number | null; reviews?: number }; verification?: { status?: string };
+}
+export interface DiscoveryReview {
+  _id: string; title?: string; pros: string; rating: number; role: string; employment?: "current" | "former";
+  company: { _id: string; companyName: string; companyLogo?: string };
+}
+
 export interface DiscoveryPayload {
+  companies?: DiscoveryCompany[];
+  reviews?: DiscoveryReview[];
   topJobs: DiscoveryJob[];
   categoryStats: CategoryStat[];
   totals: { jobs: number; companies: number };

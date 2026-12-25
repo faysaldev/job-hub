@@ -23,6 +23,14 @@ export async function publicEntity<T>(resource: "job" | "recruiter-company" | "j
     return null;
   }
 }
+/** Public API data for pages built on the server. Null when the API cannot be reached; failures are never cached. */
+export async function publicData<T>(path: string, revalidate = 60): Promise<T | null> {
+  try {
+    const response = await fetch(`${origin()}/api/v1/${path}`, { next: { revalidate }, signal: AbortSignal.timeout(4000), headers: { Accept: "application/json" } });
+    if (!response.ok) return null;
+    return ((await response.json()) as { data?: T }).data ?? null;
+  } catch { return null; }
+}
 /** Open jobs for the sitemap. An empty list on failure keeps the rest of the sitemap working. */
 export async function sitemapJobs(): Promise<Array<{ _id: string; updatedAt?: string }>> {
   try {

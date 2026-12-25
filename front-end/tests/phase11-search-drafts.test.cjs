@@ -91,6 +91,6 @@ test("a refused request after signing out is not called an expired session", () 
 });
 test("pages carry no invented figures, people or services", () => {
   const files = ["Page/HomePage.tsx", "Page/Auth/AuthPage.tsx", "Page/Jobs/JobsPage.tsx", "components/jobs/JobFilters.tsx", "components/jobs/SearchSection.tsx",
-    ...["HeroSection", "CategorySection", "FeaturedProfessionalsSection", "LatestJobsSection", "StepsSection", "WhySection", "CTASection"].map((name) => `components/home/${name}.tsx`)];
+    ...fs.readdirSync(path.join(root, "src/components/home")).map((name) => `components/home/${name}`), ...fs.readdirSync(path.join(root, "src/components/public")).map((name) => `components/public/${name}`)];
   for (const file of files) assert.doesNotMatch(src(file), /\d,000\+|\d+%"|escrow|vetted|24\/7|thousands of|TestimonialsSection|images\.unsplash|\/hr"|\? \d{2,3} : /i, file);
 });
