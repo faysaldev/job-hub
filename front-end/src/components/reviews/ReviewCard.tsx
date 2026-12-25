@@ -4,24 +4,24 @@ import { ui } from "@/src/components/layout/workspaceUi";
 import { DIFFICULTY_LABELS, EXPERIENCE_LABELS, OUTCOME_LABELS, SCORE_LABELS } from "./reviewLabels";
 import { Stars } from "./Stars";
 
-const text = "mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700";
+const text = "mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-ink";
 export default function ReviewCard({ review, when, replyFrom, children }: { review: PublicReview | MyReview; when: string; replyFrom?: string; children?: ReactNode }) {
   const scores = Object.entries(review.scores || {}) as [ScoreName, number][];
   return <article className="py-5">
     {review.kind === "review" ? <>
       <div className="flex flex-wrap items-center gap-2"><Stars value={review.rating || 0} /><h3 className="font-semibold text-ink">{review.title}</h3></div>
-      <p className="mt-1 text-xs text-gray-500">{review.role} · {review.employment === "current" ? "Current" : "Former"} employee · {when}</p>
+      <p className="mt-1 text-xs text-ink-soft">{review.role} · {review.employment === "current" ? "Current" : "Former"} employee · {when}</p>
       <h4 className="mt-3 text-sm font-semibold text-emerald-800">Pros</h4><p className={text}>{review.pros}</p>
       <h4 className="mt-3 text-sm font-semibold text-red-800">Cons</h4><p className={text}>{review.cons}</p>
       <div className="mt-3 flex flex-wrap gap-2">{review.recommend !== undefined && <span className={ui.chip}>{review.recommend ? "Recommends working here" : "Does not recommend working here"}</span>}
         {scores.map(([name, value]) => <span key={name} className={ui.chip}>{SCORE_LABELS[name]} {value}/5</span>)}</div>
     </> : <>
-      <h3 className="font-semibold text-ink">{review.role} interview</h3><p className="mt-1 text-xs text-gray-500">{when}</p>
+      <h3 className="font-semibold text-ink">{review.role} interview</h3><p className="mt-1 text-xs text-ink-soft">{when}</p>
       <div className="mt-2 flex flex-wrap gap-2">{review.experience && <span className={ui.chip}>{EXPERIENCE_LABELS[review.experience]} experience</span>}
         {review.difficulty && <span className={ui.chip}>{DIFFICULTY_LABELS[review.difficulty - 1]}</span>}{review.outcome && <span className={ui.chip}>{OUTCOME_LABELS[review.outcome]}</span>}</div>
       <p className={text}>{review.process}</p>
-      {!!review.questions?.length && <><h4 className="mt-3 text-sm font-semibold text-gray-800">Questions asked</h4>
-        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-700">{review.questions.map((question, index) => <li key={index}>{question}</li>)}</ul></>}
+      {!!review.questions?.length && <><h4 className="mt-3 text-sm font-semibold text-ink">Questions asked</h4>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">{review.questions.map((question, index) => <li key={index}>{question}</li>)}</ul></>}
     </>}
     {review.reply && <div className="mt-4 rounded-xl bg-canvas p-4"><p className="text-sm font-semibold text-ink">Reply from {replyFrom || "the company"}</p>
       <p className={text}>{review.reply.text}</p></div>}

@@ -1,5 +1,8 @@
 "use client";
 
+import { Input } from "@/src/components/ui/input";
+import { Button } from "@/src/components/ui/button";
+import { NativeSelect } from "@/src/components/ui/native-select";
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Checkbox } from "@/src/components/ui/checkbox";
@@ -22,7 +25,7 @@ const Section = ({ title, startOpen = true, children }: { title: string; startOp
     <div className="border-b border-line pb-4">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between py-1 text-left">
         <span className="text-sm font-bold text-ink">{title}</span>
-        <Icon size={16} className="text-gray-500" aria-hidden="true" />
+        <Icon size={16} className="text-ink-soft" aria-hidden="true" />
       </button>
       {open && <div className="mt-2.5 space-y-1" role="group" aria-label={title}>{children}</div>}
     </div>
@@ -34,10 +37,10 @@ const Choice = ({ label, count, checked, onToggle, nested }: { label: string; co
     <span className="flex min-w-0 items-center gap-2">
       <Checkbox checked={checked} onCheckedChange={onToggle} aria-label={label}
         className="size-4 rounded-[4px] border-gray-400 data-[state=checked]:border-ink data-[state=checked]:bg-ink" />
-      <span className="truncate text-sm font-medium text-gray-700">{label}</span>
+      <span className="truncate text-sm font-medium text-ink">{label}</span>
     </span>
     {count !== undefined && (
-      <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${checked ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}`}>{count}</span>
+      <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${checked ? "bg-green-100 text-green-800" : "bg-canvas text-ink-soft"}`}>{count}</span>
     )}
   </label>
 );
@@ -58,18 +61,17 @@ const PayRange = ({ min, max, onChange }: { min?: number; max?: number; onChange
     setProblem("");
     onChange({ min: from, max: to });
   };
-  const box = "mt-0.5 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-sm font-normal text-ink";
   return (
     <form onSubmit={apply} noValidate className="space-y-2">
       <div className="flex items-end gap-2">
-        <label className="flex-1 text-xs font-semibold text-gray-600">From
-          <input inputMode="numeric" value={low} placeholder="Any" onChange={(event) => setLow(event.target.value)} className={box} /></label>
-        <label className="flex-1 text-xs font-semibold text-gray-600">To
-          <input inputMode="numeric" value={high} placeholder="Any" onChange={(event) => setHigh(event.target.value)} className={box} /></label>
-        <button type="submit" className="rounded-full bg-ink px-3 py-2 text-xs font-semibold text-white hover:bg-gray-800">Apply</button>
+        <label className="flex-1 text-xs font-semibold text-ink-soft">From
+          <Input inputMode="numeric" value={low} placeholder="Any" onChange={(event) => setLow(event.target.value)} className="mt-1.5 h-10 px-3 font-normal" /></label>
+        <label className="flex-1 text-xs font-semibold text-ink-soft">To
+          <Input inputMode="numeric" value={high} placeholder="Any" onChange={(event) => setHigh(event.target.value)} className="mt-1.5 h-10 px-3 font-normal" /></label>
+        <Button type="submit">Apply</Button>
       </div>
       {problem && <p role="alert" className="text-xs text-red-700">{problem}</p>}
-      <p className="text-xs text-gray-600">US dollars per year. Jobs paid in other currencies are left out.</p>
+      <p className="text-xs text-ink-soft">US dollars per year. Jobs paid in other currencies are left out.</p>
     </form>
   );
 };
@@ -109,11 +111,11 @@ export default function JobFilters({ search, facets, onChange, onReset, canReset
       </Section>
       <Section title="Pay"><PayRange min={search.min} max={search.max} onChange={onChange} /></Section>
       <Section title="Date posted">
-        <select aria-label="Date posted" value={search.posted} onChange={(event) => onChange({ posted: event.target.value })}
-          className="w-full border border-line bg-white px-2 py-2 text-sm text-ink">
+        <NativeSelect aria-label="Date posted" value={search.posted} onChange={(event) => onChange({ posted: event.target.value })}
+         >
           <option value="">Any time</option>
           {POSTED.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-        </select>
+        </NativeSelect>
       </Section>
       <Section title="Category">
         <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
@@ -128,7 +130,7 @@ export default function JobFilters({ search, facets, onChange, onReset, canReset
               ))}
             </div>
           ))}
-          {!categories.length && <p className="text-xs text-gray-600">No categories have matching jobs.</p>}
+          {!categories.length && <p className="text-xs text-ink-soft">No categories have matching jobs.</p>}
         </div>
       </Section>
       <Section title="Company size" startOpen={search.sizes.length > 0}>

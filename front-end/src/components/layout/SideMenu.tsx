@@ -11,7 +11,7 @@ export default function SideMenu({ groups, onNavigate }: { groups: NavGroup[]; o
     <nav aria-label="Workspace sections" className="space-y-6">
       {groups.map((group) => (
         <div key={group.title}>
-          <p className="mb-1.5 px-3 text-xs font-medium text-gray-500">{group.title}</p>
+          <p className="mb-1.5 px-3 text-xs font-medium text-ink-soft">{group.title}</p>
           <ul className="space-y-0.5">
             {group.links.map(({ href, label, icon: Icon }) => (
               <li key={href}>

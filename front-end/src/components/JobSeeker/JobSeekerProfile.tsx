@@ -2,17 +2,14 @@
 
 import { useState, useEffect, useCallback, memo } from "react";
 import { useForm, FormProvider, useFormContext, useFormState } from "react-hook-form";
-import { Card } from "@/src/components/ui/card";
+import { Pencil } from "lucide-react";
+import { TableLoading } from "@/src/components/feedback/LoadingStates";
+import { ErrorState } from "@/src/components/feedback/StateViews";
+import { PageHeader } from "@/src/components/layout/workspaceUi";
+import { DetailCard } from "@/src/components/public/DetailHeader";
 import { Button } from "@/src/components/ui/button";
-import {
-  User,
-  Save,
-  X,
-  Loader2,
-  Sparkles,
-  ShieldCheck,
-  Edit3,
-} from "lucide-react";
+import { Field } from "@/src/components/ui/field";
+import { Textarea } from "@/src/components/ui/textarea";
 import {
   useGetSeekerProfileQuery,
   useCreateSeekerProfileMutation,
@@ -23,7 +20,7 @@ import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
 import { assetErrorMessage } from "@/src/lib/assetUpload";
 import { apiFieldErrors } from "@/src/lib/apiErrors";
 import { ABOUT_MAX, profileField } from "@/src/lib/profileRules";
-import FieldError, { errorProps } from "@/src/components/feedback/FieldError";
+import { errorProps } from "@/src/components/feedback/FieldError";
 import { useAppSelector, useAppDispatch } from "@/src/redux/hooks";
 import {
   selectCurrentUser,
@@ -36,8 +33,7 @@ import { ProfileFormValues } from "@/src/types";
 // Sub-components
 import ProfileHeader from "./JobSeeker/ProfileHeader";
 import SkillsSection from "./JobSeeker/Skillssection";
-import ExperienceSection from "./JobSeeker/Experiencesection";
-import EducationSection from "./JobSeeker/Educationsection";
+import HistorySection from "./JobSeeker/HistorySection";
 import ResumePortfolioSection from "./JobSeeker/Resumeportfoliosection";
 import {
   LogisticsSection,
@@ -45,148 +41,21 @@ import {
   SocialLinksSection,
 } from "./JobSeeker/LogisticsAndProjects";
 
-// Bio section — isolated so typing doesn't re-render siblings
-const BioSection = memo(
-  ({ editing, bio }: { editing: boolean; bio: string }) => {
-    const { register, watch, control } = useFormContext<ProfileFormValues>();
-    const { errors } = useFormState({ control });
-    const length = (watch("bio") || "").length;
-    return (
-      <Card className="overflow-hidden border border-line bg-white/95 backdrop-blur pt-0">
-        <div className="border-b border-line bg-canvas p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-white shadow-lg">
-              <User className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
-                Summary
-              </p>
-              <h3 className="text-xl font-semibold text-ink">About Me</h3>
-            </div>
-          </div>
-        </div>
-        <div className="p-5 md:p-6">
-          {editing ? (<>
-            <textarea
-              aria-label="About me"
-              {...register("bio", { maxLength: { value: ABOUT_MAX, message: `Use ${ABOUT_MAX} characters or fewer` } })}
-              {...errorProps("bio", errors.bio?.message)}
-              placeholder="Write a brief professional summary..."
-              className="min-h-[170px] w-full resize-none rounded-2xl border border-transparent bg-canvas p-4 text-ink outline-none placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
-            />
-            <p className={`mt-1 text-right text-xs ${length > ABOUT_MAX ? "font-semibold text-red-700" : "text-ink-soft"}`}>{length} / {ABOUT_MAX}</p>
-            <FieldError id="bio" message={errors.bio?.message} />
-          </>) : (
-            <p className="min-h-[110px] text-base font-medium leading-8 text-ink-soft">
-              {bio || "No bio added yet. Tell us about your journey!"}
-            </p>
-          )}
-        </div>
-      </Card>
-    );
-  },
-);
+// On its own, so typing does not draw the other parts again.
+const BioSection = memo(({ editing, bio }: { editing: boolean; bio: string }) => {
+  const { register, watch, control } = useFormContext<ProfileFormValues>();
+  const { errors } = useFormState({ control });
+  return (
+    <DetailCard title="About me">
+      {editing ? <Field id="bio" label={<span className="sr-only">About me</span>} error={errors.bio?.message} hint={`${(watch("bio") || "").length} of ${ABOUT_MAX} characters`}>
+        <Textarea id="bio" rows={7} placeholder="What you do, what you are good at and what you want next." {...register("bio", { maxLength: { value: ABOUT_MAX, message: `Use ${ABOUT_MAX} characters or fewer` } })} {...errorProps("bio", errors.bio?.message)} /></Field>
+        : <p className="whitespace-pre-wrap leading-7 text-ink-soft">{bio || "Nothing written yet."}</p>}
+    </DetailCard>
+  );
+});
 BioSection.displayName = "BioSection";
 
-const calculateProfileStrength = (data: any, user: any) => {
-  if (!data && !user) return 0;
-  let strength = 0;
-
-  // Basic Info (20%)
-  if (data?.designation) strength += 5;
-  if (data?.aboutMe) strength += 10;
-  if (data?.userLocation) strength += 5;
-
-  // Visual & Identity (10%)
-  if (user?.image) strength += 10;
-
-  // Skills (15%)
-  if (data?.skills?.length > 0) strength += 15;
-
-  // Experience (15%)
-  if (data?.workExperiences?.length > 0) strength += 15;
-
-  // Education (10%)
-  if (data?.educations?.length > 0) strength += 10;
-
-  // Projects (15%)
-  if (data?.recentProjects?.length > 0) strength += 15;
-
-  // Portfolio & Social (15%)
-  if (data?.resume?.resumeLink) strength += 5;
-  if (data?.portfolio) strength += 5;
-  const social = data?.socialProfiles;
-  if (social?.linkedin || social?.github || social?.twitter) strength += 5;
-
-  return Math.min(strength, 100);
-};
-
-const ProfileStrengthIndicator = ({ strength }: { strength: number }) => {
-  const checklist = [
-    { label: "Core details", done: strength > 0 },
-    { label: "Profile depth", done: strength >= 50 },
-    { label: "Recruiter ready", done: strength >= 85 },
-  ];
-
-  return (
-    <Card className="overflow-hidden border-none bg-ink text-white">
-      <div className="relative p-6">
-        <div className="absolute right-0 top-0 h-28 w-28 rounded-bl-[3rem] bg-white/10" />
-        <div className="relative z-10">
-          <div className="mb-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-white/65">
-                  Completion
-                </p>
-                <h4 className="font-semibold">Profile Strength</h4>
-              </div>
-            </div>
-            <span className="text-3xl font-semibold">{strength}%</span>
-          </div>
-
-          <div className="h-3 w-full overflow-hidden rounded-full bg-white/20">
-            <div
-              className="h-full rounded-full bg-white transition-all duration-1000"
-              style={{ width: `${strength}%` }}
-            />
-          </div>
-          <p className="mt-3 text-sm font-medium leading-6 text-white/75">
-            {strength < 100
-              ? "Complete your profile to stand out to top recruiters."
-              : "Perfect. Your profile is fully optimized."}
-          </p>
-
-          <div className="mt-5 space-y-2">
-            {checklist.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-sm font-bold text-white/85"
-              >
-                {item.done ? (
-                  <ShieldCheck className="h-4 w-4" />
-                ) : (
-                  <div className="h-4 w-4 rounded-full border border-white/40" />
-                )}
-                {item.label}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Card>
-  );
-};
-
-interface JobSeekerProfileProps {
-  userId: string;
-}
-
-const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
+const JobSeekerProfile = () => {
   const [editing, setEditing] = useState(false);
   const [imageState, setImageState] = useState<{
     file: File | null;
@@ -201,7 +70,7 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
   const token = useAppSelector(selectToken);
   const dispatch = useAppDispatch();
 
-  const { data: profileResponse, isLoading: isFetching } =
+  const { data: profileResponse, isLoading: isFetching, isError, refetch } =
     useGetSeekerProfileQuery();
   const [createProfile, { isLoading: isCreating }] =
     useCreateSeekerProfileMutation();
@@ -268,7 +137,7 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
       recentProjects: data.recentProjects || [],
       experience:
         data.workExperiences?.map((exp: any) => ({
-          id: exp._id || Math.random().toString(),
+          id: exp._id || crypto.randomUUID(),
           title: exp.position,
           company: exp.companyName,
           startDate: exp.durationFrom,
@@ -278,7 +147,7 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
         })) || [],
       education:
         data.educations?.map((edu: any) => ({
-          id: edu._id || Math.random().toString(),
+          id: edu._id || crypto.randomUUID(),
           institution: edu.school,
           degree: edu.degree,
           startDate: edu.year?.split(" - ")[0] || "",
@@ -334,19 +203,13 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
         })),
         resume: { resumeName: "Resume", resumeLink: data.resume || "" },
         portfolio: data.website,
-        profileStrength: calculateProfileStrength({
-          designation: data.headline, aboutMe: data.bio, userLocation: data.location,
-          skills: data.skills, workExperiences: data.experience, educations: data.education,
-          recentProjects: data.recentProjects, resume: { resumeLink: data.resume },
-          portfolio: data.website, socialProfiles: data.socialProfiles,
-        }, currentUser),
       };
       if (profileData?._id) await updateSeekerProfile(seekerProfileData as any).unwrap();
       else await createProfile(seekerProfileData as any).unwrap();
     } catch (error: unknown) {
       const refused = Object.entries(apiFieldErrors(error));
       refused.forEach(([field, message]) => setError(profileField(field) as keyof ProfileFormValues, { message }));
-      toast.error(refused[0] ? `Your profile is not saved. ${refused[0][1]}` : assetErrorMessage(error, "Unable to save profile details. Your edits are still here."));
+      toast.error(refused[0] ? `Your profile is not saved. ${refused[0][1]}` : assetErrorMessage(error, "Your profile is not saved. Your changes are still here."));
       return;
     }
 
@@ -364,100 +227,37 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
       }
     }
     setEditing(false);
-    toast.success("Profile saved successfully");
+    toast.success("Profile saved");
   };
 
-  if (isFetching) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-line bg-canvas py-20">
-        <Loader2 className="mb-4 h-10 w-10 animate-spin text-ink" />
-        <p className="font-semibold text-ink-soft">Loading your profile...</p>
-      </div>
-    );
-  }
+  if (isFetching) return <TableLoading rows={6} />;
+  if (isError) return <ErrorState title="Your profile could not be loaded" description="Check your connection and try again." onRetry={() => void refetch()} />;
+  const strength = Number(profileData?.profileStrength) || 0;
+  const save = () => { methods.clearErrors(); void handleSubmit(onSubmit, () => { toast.error("Your profile is not saved. Check the marked fields."); })(); };
 
   return (
     <FormProvider {...methods}>
-      <div className="space-y-7">
-        <div className="flex flex-col gap-4 rounded-3xl border border-line bg-canvas p-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
-              Profile Control
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
-              Your Professional Profile
-            </h2>
-            <p className="mt-1 text-sm font-medium text-ink-soft">
-              Keep the details aligned, complete, and recruiter-ready.
-            </p>
-          </div>
-          {editing ? (
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                variant="outline"
-                onClick={toggleEdit}
-                className="h-11 border-line px-5 font-semibold text-ink transition-all hover:-translate-y-0.5 hover:bg-canvas"
-                disabled={isSaving}
-              >
-                <X className="mr-2 h-4 w-4" /> Cancel
-              </Button>
-              <Button
-                onClick={() => { methods.clearErrors(); void handleSubmit(onSubmit, () => { toast.error("Your profile is not saved. Check the marked fields."); })(); }}
-                className="h-11 bg-ink px-5 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
-                disabled={isSaving}
-              >
-                {isSaving ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="mr-2 h-4 w-4" />
-                )}
-                Save Changes
-              </Button>
-            </div>
-          ) : (
-            <Button
-              onClick={toggleEdit}
-              className="h-11 bg-ink px-6 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
-            >
-              <Edit3 className="mr-2 h-4 w-4" />
-              Edit Profile
-            </Button>
-          )}
-        </div>
-
-        <ProfileHeader
-          editing={editing}
-          control={methods.control}
-          register={methods.register}
-          currentUser={currentUser}
-          profileData={profileData}
-          imagePreview={imageState.preview}
-          onImageChange={handleImageChange}
-        />
-
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-          {/* Left Column: Timeline, Projects, Bio, Skills */}
-          <div className="space-y-8">
+      <div className="space-y-6">
+        <PageHeader kicker="You" title="My profile" action={!editing && <Button onClick={toggleEdit}><Pencil />Edit profile</Button>}>What employers see when you apply.</PageHeader>
+        <ProfileHeader editing={editing} currentUser={currentUser} headline={profileData?.designation} location={profileData?.userLocation} imagePreview={imageState.preview} onImageChange={handleImageChange} />
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-6">
             <BioSection editing={editing} bio={profileData?.aboutMe || ""} />
-            <SkillsSection
-              editing={editing}
-              profileSkills={profileData?.skills || []}
-            />
+            <SkillsSection editing={editing} />
+            <HistorySection kind="experience" editing={editing} />
             <ProjectsSection editing={editing} />
-            <ExperienceSection editing={editing} />
-            <EducationSection editing={editing} />
+            <HistorySection kind="education" editing={editing} />
           </div>
-
-          {/* Right Column (Sidebar): Stats, Logistics, Presence, Documents */}
-          <aside className="space-y-8 lg:sticky lg:top-24">
-            <ProfileStrengthIndicator
-              strength={calculateProfileStrength(profileData, currentUser)}
-            />
+          <aside className="min-w-0 space-y-6">
+            {!editing && <DetailCard title="Profile strength"><div className="flex items-center justify-between text-sm"><span className="text-ink-soft">Complete</span><span className="font-semibold text-ink tabular-nums">{strength}%</span></div>
+              <progress value={strength} max={100} aria-label="Profile completed" className="jh-progress mt-2" /><p className="mt-3 text-sm text-ink-soft">{strength < 100 ? "Your overview lists what is missing." : "Everything is filled in."}</p></DetailCard>}
+            <ResumePortfolioSection editing={editing} profileData={profileData} />
             <LogisticsSection editing={editing} />
             <SocialLinksSection editing={editing} />
-            <ResumePortfolioSection editing={editing} profileData={profileData} />
           </aside>
         </div>
+        {editing && <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-end gap-2.5 rounded-2xl border border-line bg-white p-3 shadow-lg"><p className="mr-auto pl-2 text-sm text-ink-soft max-sm:hidden">Your changes are not saved yet.</p>
+          <Button variant="outline" onClick={toggleEdit} disabled={isSaving}>Cancel</Button><Button onClick={save} loading={isSaving}>Save changes</Button></div>}
       </div>
     </FormProvider>
   );

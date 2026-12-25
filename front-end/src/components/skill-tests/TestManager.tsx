@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/src/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Empty, ListState, ui } from "@/src/components/layout/workspaceUi";
@@ -24,11 +25,11 @@ export default function TestManager() {
     catch (error: unknown) { toast.error(apiErrorMessage(error, "The test could not be changed")); }
   };
   return <div className="space-y-6">{editing ? editing === "new" ? <TestEditor onClose={() => setEditing(undefined)} /> : <EditTest key={editing} id={editing} onClose={() => setEditing(undefined)} /> :
-    <button type="button" className={ui.primary} onClick={() => setEditing("new")}>Write a test</button>}
+    <Button type="button" onClick={() => setEditing("new")}>Write a test</Button>}
     <section className={ui.card} aria-labelledby="all-tests"><h2 id="all-tests" className={ui.h2}>Your tests</h2><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="tests" />
       {data && !data.length && <Empty>No tests yet.</Empty>}
-      {!!data?.length && <ul className="divide-y divide-gray-100">{data.map((test) => <li key={test._id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="text-sm"><p className="font-semibold text-ink">{test.title} <span className="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium capitalize text-gray-700">{test.status}</span></p>
-        <p className="mt-1 text-gray-600">{test.skill} · {test.questionCount} questions · {test.timeLimitMinutes} minutes · taken {test.taken || 0} {test.taken === 1 ? "time" : "times"}, {test.passed || 0} passed</p></div>
-        <div className="flex gap-2"><button type="button" className={ui.secondary} disabled={!!editing} onClick={() => setEditing(test._id)}>Edit</button>{test.status === "published" ? <button type="button" className={ui.secondary} disabled={saving} onClick={() => void change(test, "archived")}>Archive</button> :
-          <button type="button" className={ui.secondary} disabled={saving} onClick={() => void change(test, "published")}>Publish</button>}</div></li>)}</ul>}</section></div>;
+      {!!data?.length && <ul className="divide-y divide-line">{data.map((test) => <li key={test._id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="text-sm"><p className="font-semibold text-ink">{test.title} <span className="ml-1 rounded-full bg-canvas px-2 py-0.5 text-xs font-medium capitalize text-ink">{test.status}</span></p>
+        <p className="mt-1 text-ink-soft">{test.skill} · {test.questionCount} questions · {test.timeLimitMinutes} minutes · taken {test.taken || 0} {test.taken === 1 ? "time" : "times"}, {test.passed || 0} passed</p></div>
+        <div className="flex gap-2"><Button variant="outline" type="button" disabled={!!editing} onClick={() => setEditing(test._id)}>Edit</Button>{test.status === "published" ? <Button variant="outline" type="button" disabled={saving} onClick={() => void change(test, "archived")}>Archive</Button> :
+          <Button variant="outline" type="button" disabled={saving} onClick={() => void change(test, "published")}>Publish</Button>}</div></li>)}</ul>}</section></div>;
 }

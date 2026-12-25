@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/src/components/ui/button";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ export default function MyReviews() {
     if (!await confirmAction({ title: "Delete this review?", description: "This cannot be undone.", confirmLabel: "Delete review", danger: true })) return;
     try { await remove(row._id).unwrap(); toast.success("Review deleted"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to delete the review")); }
   };
-  return <JobSeekerLayout><div className="mx-auto max-w-4xl space-y-6 pb-12">
+  return <JobSeekerLayout><div className="max-w-4xl space-y-6 pb-12">
     <PageHeader kicker="My career" title="My reviews" action={<Link className={ui.primary} href="/companies">Find a company to review</Link>}>Only you see your name here. Companies and visitors do not.</PageHeader>
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your reviews" />
     {!isLoading && !isError && !data.length && <Empty>You have not written a review yet.</Empty>}
@@ -29,8 +30,8 @@ export default function MyReviews() {
       {row.status === "rejected" && row.moderation?.reason && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-900">Reason: {row.moderation.reason}. You can edit it and send it again.</p>}
       {editing === row._id && row.companyId ? <div className="mt-4"><ReviewForm kind={row.kind} companyId={row.companyId._id} companyName={row.companyId.companyName || "the company"} existing={row} onDone={() => setEditing(null)} /></div> :
         <ReviewCard review={row} when={new Date(row.createdAt).toLocaleDateString()} replyFrom={row.companyId?.companyName}>
-          <div className="mt-4 flex gap-2">{row.companyId && <button type="button" className={ui.secondary} onClick={() => setEditing(row._id)}>Edit</button>}<button type="button" className={ui.secondary} disabled={removing} onClick={() => void drop(row)}>Delete</button></div>
-          {row.status === "published" && <p className="mt-2 text-xs text-gray-500">An edited review is checked again, and a reply from the company is removed.</p>}</ReviewCard>}
+          <div className="mt-4 flex gap-2">{row.companyId && <Button variant="outline" type="button" onClick={() => setEditing(row._id)}>Edit</Button>}<Button variant="outline" type="button" disabled={removing} onClick={() => void drop(row)}>Delete</Button></div>
+          {row.status === "published" && <p className="mt-2 text-xs text-ink-soft">An edited review is checked again, and a reply from the company is removed.</p>}</ReviewCard>}
     </section>)}
   </div></JobSeekerLayout>;
 }

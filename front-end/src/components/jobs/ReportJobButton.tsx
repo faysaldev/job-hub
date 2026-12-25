@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/src/components/ui/button";
+import { NativeSelect } from "@/src/components/ui/native-select";
+import { Textarea } from "@/src/components/ui/textarea";
 import { useState, type FormEvent } from "react";
 import { Flag, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,12 +37,12 @@ export default function ReportButton({ targetId, targetKind = "job", light = fal
         {targetKind === "job" ? "Report this listing" : targetKind === "review" ? "Report this review" : targetKind === "event-message" ? "Report message" : "Report"}
       </button>
       {expanded && (
-        <form onSubmit={report} className="mt-3 rounded-2xl border border-line bg-white p-4 text-gray-800 shadow-xs">
+        <form onSubmit={report} className="mt-3 rounded-2xl border border-line bg-white p-4 text-ink shadow-xs">
           <p className="font-semibold text-ink">Tell us what seems wrong</p>
-          <label htmlFor={`${fieldId}-category`} className="mt-2.5 block text-xs font-medium text-gray-600">Category</label>
-          <select
+          <label htmlFor={`${fieldId}-category`} className="mt-2.5 block text-xs font-medium text-ink-soft">Category</label>
+          <NativeSelect className="mt-1"
             id={`${fieldId}-category`}
-            className="mt-1 w-full border border-gray-200 bg-canvas p-2 text-xs font-medium text-gray-900 focus:outline-none focus:ring-1 focus:ring-ink"
+           
             value={category}
             onChange={e => setCategory(e.target.value as AbuseReport["category"])}
           >
@@ -48,27 +51,27 @@ export default function ReportButton({ targetId, targetKind = "job", light = fal
             <option value="spam">Spam</option>
             <option value="harassment">Harassment</option>
             <option value="other">Other</option>
-          </select>
-          <label htmlFor={`${fieldId}-description`} className="mt-2.5 block text-xs font-medium text-gray-600">Details</label>
-          <textarea
+          </NativeSelect>
+          <label htmlFor={`${fieldId}-description`} className="mt-2.5 block text-xs font-medium text-ink-soft">Details</label>
+          <Textarea className="mt-1"
             id={`${fieldId}-description`}
             rows={3}
             minLength={15}
             maxLength={2000}
             required
-            className="mt-1 w-full rounded-xl border border-gray-200 bg-canvas p-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-ink"
+           
             value={description}
             onChange={e => setDescription(e.target.value)}
             placeholder="Explain your concern with specific details"
           />
-          <button
+          <Button className="mt-3"
             type="submit"
             disabled={isLoading || description.trim().length < 15}
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-ink hover:bg-gray-800 px-4 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-50"
+           
           >
             {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin"/>}
             Submit report
-          </button>
+          </Button>
         </form>
       )}
     </div>

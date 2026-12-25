@@ -116,7 +116,7 @@ export default function CandidatesListingPage() {
       <PageHero title={<>Find <Mark>people</Mark> open to work</>}>Profiles from people who chose to be found. Search by name, role or skill.</PageHero>
       <div role="region" aria-label="Candidate search results" id="candidate-results" className="jh-container scroll-mt-20 pb-20">
         <form role="search" onSubmit={search} className="relative z-10 mx-auto -mt-14 flex max-w-2xl items-center gap-2 rounded-full border border-line bg-white p-2 shadow-lg">
-          <Search aria-hidden="true" className="ml-3 size-4 shrink-0 text-gray-500" /><input type="search" aria-label="Search candidates" placeholder="Name, role or skill" maxLength={120} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink placeholder:text-gray-500" /><Button type="submit">Search</Button></form>
+          <Search aria-hidden="true" className="ml-3 size-4 shrink-0 text-ink-soft" /><input className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink placeholder:text-ink-soft" type="search" aria-label="Search candidates" placeholder="Name, role or skill" maxLength={120} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} /><Button type="submit">Search</Button></form>
         <div className="mt-12 grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
           <aside className="space-y-5">
             <div className="rounded-2xl border border-line bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-semibold text-ink">Filters</h2><Button variant="ghost" size="sm" className="-mr-3" disabled={!chosen} onClick={clearFilters}>Clear</Button></div>

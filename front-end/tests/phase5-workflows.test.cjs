@@ -22,24 +22,19 @@ test('untrusted notification links never open external or unsafe protocols',()=>
   assert.equal(safeNotificationHref('/job-seeker/interviews'),'/job-seeker/interviews');
 });
 test('ATS only renders server-permitted transitions and sends correct interview reference',()=>{
-  const s=src('src/components/hiring/ATSWorkspace.tsx');
-  assert.match(s,/current\.allowedTransitions/);
-  assert.match(s,/application_id: current\._id/);
-  assert.match(s,/timeZone: interview\.timeZone/);
-  assert.match(s,/Stage history/);
+  const s=src('src/components/hiring/ApplicantDetails.tsx');
+  assert.match(s,/application\.allowedTransitions/);
+  assert.match(s,/application_id: application\._id/);
+  assert.match(s,/application\.stageHistory/);
+  // A new person means a new panel, so a half-written note cannot be saved on the wrong applicant.
+  assert.match(src('src/components/hiring/ATSWorkspace.tsx'),/<ApplicantDetails key=/);
 });
 test('candidate engagement is role gated and company follow has UI actions',()=>{
   assert.match(src('src/Page/Candidates/CandidateDetailsPage.tsx'),/skip: !candidateId \|\| !sessionChecked \|\| !isRecruiter/);
   assert.match(src('src/Page/Candidates/CandidateDetailsPage.tsx'),/Shortlist talent/);
   assert.match(src('src/Page/Companies/CompanyDetailsPage.tsx'),/Follow for new jobs/);
 });
-test('prep material is functional and interview calendar can update status',()=>{
-  assert.match(src('src/Page/JobSeeker/InterviewsPage.tsx'),/onClick=\{\(\) => setPrepOpen\(true\)\}/);
+test('recruiter interview calendar can update status',()=>{
   assert.match(src('src/Page/Recruiter/InterviewSchedulePage.tsx'),/useUpdateInterviewStatusMutation/);
   assert.match(src('src/Page/Recruiter/InterviewSchedulePage.tsx'),/timeZone/);
-});
-test('recruiter conversation scheduler sends a real application ID',()=>{
-  const s=src('src/Page/Recruiter/InterviewsPage.tsx');
-  assert.match(s,/application_id: matchingApplication\._id/);
-  assert.doesNotMatch(s,/application_id: selectedCandidate\.rawConversation\.job_id/);
 });

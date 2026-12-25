@@ -123,7 +123,8 @@ export const startTest = async (userId: string, testId: string) => {
   const seeker = await Seeker.findOne({ userId }).select("badges").lean();
   if (!seeker) throw new AppError("Create your profile first. That is where the badge is shown", 409);
   if (seeker.badges?.some((badge) => String(badge.testId) === testId)) throw new AppError("You already have this badge", 409);
-  const last = await TestAttempt.findOne(filter).sort({ startedAt: -1 }).select("startedAt").lean();
+  const last = await TestAttempt.findOne(filter).sort({ startedAt: -1 }).lean<ITestAttempt>();
+  if (last?.open) return ownView(last); // Another tab started it since the first look.
   if (last?.startedAt && last.startedAt.getTime() + RETAKE_AFTER > Date.now())
     throw new AppError(`You can take this test again on ${new Date(last.startedAt.getTime() + RETAKE_AFTER).toISOString().slice(0, 10)}`, 409);
   const startedAt = new Date();

@@ -1,28 +1,32 @@
 "use client";
+import { toast } from "sonner";
+import { ui } from "@/src/components/layout/workspaceUi";
+import { Badge } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { apiErrorMessage } from "@/src/lib/apiErrors";
+import { confirmAction } from "@/src/lib/confirm";
 import { useGetUserApplicationsQuery, useUpdateATSMutation } from "@/src/redux/features/applications/applicationsApi";
 import { type ATSApplication } from "@/src/redux/features/hiring/hiringApi";
-import { confirmAction } from "@/src/lib/confirm";
-import { toast } from "sonner";
-import { MailCheck } from "lucide-react";
+
+/** Job offers and the candidate's answer. Nothing to show, nothing on the page; the list below reports loading errors. */
 export default function CandidateOffers() {
-  const {data,isLoading,isError,refetch} = useGetUserApplicationsQuery();
-  const [respond,{isLoading:saving}] = useUpdateATSMutation();
-  const applications = (data||[]) as unknown as ATSApplication[];
-  const offers = applications.filter(app=>app.status==="offer" && !!app.offer);
-  if (!isLoading && !isError && !offers.length) return null;
-  return <section className="rounded-xl border border-line bg-white p-5"><h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-ink"><MailCheck size={20}/> Offers and decisions</h2>
-    {isLoading && <div className="h-16 animate-pulse rounded-lg bg-gray-100" aria-label="Loading offers"/>}
-    {isError && <p role="alert" className="text-sm text-red-700">Unable to load offers. <button className="underline" onClick={()=>refetch()}>Retry</button></p>}
-    <div className="space-y-3">{offers.map(app=><div key={app._id} className="rounded-lg border border-gray-200 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold text-ink">{app.job_id?.title||"Job offer"}</p>
-        <p className="mt-1 text-sm text-gray-600">{app.offer?.currency} {app.offer?.salary?.toLocaleString()} · Expires {app.offer && new Date(app.offer.expiresAt).toLocaleDateString()}</p>
-        {app.offer?.message && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-600">{app.offer.message}</p>}</div>
-        {app.offer?.status==="sent" && new Date(app.offer.expiresAt).getTime()>Date.now() ? <div className="flex gap-2"><button className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white" disabled={saving}
-          onClick={async()=>{try{await respond({applicationId:app._id,body:{action:"offer-response",decision:"accepted"}}).unwrap();toast.success("Offer accepted; the recruiter has been notified");}catch(error:any){toast.error(error?.data?.message||"Unable to accept offer");}}}>Accept</button>
-          <button className="rounded-full border border-red-200 px-4 py-2 text-sm text-red-700" disabled={saving}
-          onClick={async()=>{if(!await confirmAction({ title: "Decline this job offer?", description: "The employer will be told, and you cannot undo this.", confirmLabel: "Decline", danger: true })) return;try{await respond({applicationId:app._id,body:{action:"offer-response",decision:"declined"}}).unwrap();toast.success("Offer declined");}catch(error:any){toast.error(error?.data?.message||"Unable to decline offer");}}}>Decline</button></div>
-          : <span className="rounded-full bg-gray-100 px-3 py-1 text-xs capitalize">{new Date(app.offer?.expiresAt || 0).getTime()<=Date.now() && app.offer?.status==="sent"?"Expired":app.offer?.status}</span>}
-      </div>
-    </div>)}</div>
-  </section>;
+  const { data } = useGetUserApplicationsQuery();
+  const [respond, { isLoading }] = useUpdateATSMutation();
+  const offers = ((data || []) as unknown as ATSApplication[]).filter((app) => app.status === "offer" && !!app.offer);
+  if (!offers.length) return null;
+  const answer = async (applicationId: string, decision: "accepted" | "declined") => {
+    if (decision === "declined" && !await confirmAction({ title: "Decline this job offer?", description: "The employer will be told, and you cannot undo this.", confirmLabel: "Decline", danger: true })) return;
+    try { await respond({ applicationId, body: { action: "offer-response", decision } }).unwrap(); toast.success(decision === "accepted" ? "Offer accepted. We told the employer." : "Offer declined. We told the employer."); }
+    catch (error: unknown) { toast.error(apiErrorMessage(error, "Your answer was not sent. Please try again.")); }
+  };
+  return (
+    <section className={ui.card} aria-labelledby="job-offers"><h2 id="job-offers" className={ui.h2}>Job offers</h2>
+      <ul className="mt-4 divide-y divide-line">{offers.map(({ _id, job_id, offer }) => { if (!offer) return null; const late = Date.parse(offer.expiresAt) <= Date.now(); return (
+        <li key={_id} className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"><div className="min-w-0"><p className="font-semibold text-ink">{job_id?.title || "Job offer"}</p>
+          <p className="mt-1 text-sm text-ink-soft">{offer.currency} {offer.salary?.toLocaleString()} · Answer by {new Date(offer.expiresAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</p>
+          {offer.message && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink-soft">{offer.message}</p>}</div>
+          {offer.status === "sent" && !late ? <div className="flex gap-2.5"><Button disabled={isLoading} onClick={() => void answer(_id, "accepted")}>Accept</Button><Button variant="outline" disabled={isLoading} onClick={() => void answer(_id, "declined")}>Decline</Button></div>
+            : <Badge variant="secondary" className="capitalize">{late && offer.status === "sent" ? "Expired" : offer.status}</Badge>}</li>); })}</ul>
+    </section>
+  );
 }

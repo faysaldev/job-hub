@@ -1,21 +1,9 @@
 "use client";
-
-import { homeFor } from "@/src/lib/roles";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/src/hooks/useAuth";
+import type { ReactNode } from "react";
 import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
+import { useRequireAccount } from "@/src/hooks/useRequireAccount";
 
-/** Rehydration-aware role guard; resource-level permissions remain server-enforced. */
-export default function RecruiterGuardLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const { isAuthenticated, user, sessionChecked: ready } = useAuth();
-  const permitted = isAuthenticated && user?.role === "recruiter";
-  useEffect(() => {
-    if (!ready || permitted) return;
-    if (!isAuthenticated) router.replace("/auth");
-    else router.replace(homeFor(user?.role));
-  }, [ready, permitted, isAuthenticated, user?.role, router]);
-  if (!ready || !permitted) return <WorkspaceLoading />;
-  return <>{children}</>;
+/** Keeps recruiter pages from loading for anyone else. What a teammate may do is decided by the API. */
+export default function RecruiterGuardLayout({ children }: { children: ReactNode }) {
+  return useRequireAccount("recruiter") ? <>{children}</> : <WorkspaceLoading />;
 }

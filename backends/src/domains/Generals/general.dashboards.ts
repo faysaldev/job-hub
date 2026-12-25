@@ -1,0 +1,126 @@
+import { Types } from "mongoose";
+import { companyForActor } from "../Company/company.access";
+import { getUsage, currentEntitlement } from "../Billing/billing.entitlements";
+import { jobOwnerFilter, publicJobFilter, YEARLY_PAY_FACTORS } from "../Jobs/job.lifecycle";
+import Application from "../Applications/application.model";
+import InterviewInvite from "../Interviews/interview.invite.model";
+import Interview from "../Interviews/interviews.model";
+import Job from "../Jobs/job.model";
+import Message from "../Messages/message.model";
+import Seeker, { ISeeker } from "../Seeker/seeker.model";
+import { TestAttempt } from "../SkillTests/skill-test.model";
+import TalentOffer from "../Talent/talent.model";
+import User from "../User/user.model";
+import { profileStrength } from "../Seeker/profile-strength";
+
+const DAY = 86400_000;
+type Match = Record<string, unknown>;
+const live = { isWithdrawn: { $ne: true } };
+
+/** Older interviews have no exact start; those count until the end of their day. */
+const upcoming = (now: Date): Match => ({ status: "scheduled", $or: [
+  { endAt: { $gte: now } }, { endAt: { $exists: false }, startAt: { $gte: now } },
+  { endAt: { $exists: false }, startAt: { $exists: false }, date: { $gte: new Date(now.getTime() - DAY) } }] });
+const unreadMessages = (userId: string) => Message.countDocuments({ receiverId: userId, isRead: false });
+const stages = async (match: Match) =>
+  (await Application.aggregate<{ _id: string; count: number }>([{ $match: match }, { $group: { _id: "$status", count: { $sum: 1 } } }]))
+    .map(({ _id, count }) => ({ stage: _id, count }));
+
+/** One row for each period, also the empty ones, oldest first. `day` is the first day (UTC) of the period. */
+const overTime = async (match: Match, now: Date, periods: number, days: number) => {
+  const end = Math.floor(now.getTime() / DAY + 1) * DAY, start = end - periods * days * DAY;
+  const rows = await Application.aggregate<{ _id: number; count: number }>([
+    { $match: { ...match, createdAt: { $gte: new Date(start) } } },
+    { $group: { _id: { $floor: { $divide: [{ $subtract: ["$createdAt", new Date(start)] }, days * DAY] } }, count: { $sum: 1 } } }]);
+  const counts = new Map(rows.map((row) => [row._id, row.count]));
+  return Array.from({ length: periods }, (_, index) => ({ day: new Date(start + index * days * DAY).toISOString().slice(0, 10), count: counts.get(index) || 0 }));
+};
+
+const profileGaps = (seeker: Partial<ISeeker> | null, image?: string | null) => {
+  const checks: Array<[string, unknown]> = [["headline", seeker?.designation], ["skills", seeker?.skills?.length], ["experience", seeker?.workExperiences?.length],
+    ["resume", seeker?.resume?.resumeLink], ["about", seeker?.aboutMe], ["projects", seeker?.recentProjects?.length], ["education", seeker?.educations?.length],
+    ["photo", image], ["location", seeker?.userLocation]];
+  return checks.filter(([, value]) => !value).map(([name]) => name);
+};
+
+export const getSeekerDashboardStats = async (userId: string) => {
+  const now = new Date(), me = new Types.ObjectId(userId), mine = { applicant: me, ...live };
+  const [seeker, account, byStage, perWeek, thisWeek, interviewCount, interviews, interviewTimes, jobOffers, talkOffers, tests, messages, recent] = await Promise.all([
+    Seeker.findOne({ userId }).lean(), User.findById(userId).select("image").lean(),
+    stages(mine), overTime(mine, now, 8, 7),
+    Application.countDocuments({ ...mine, createdAt: { $gte: new Date(now.getTime() - 7 * DAY) } }),
+    Interview.countDocuments({ interviewee: me, ...upcoming(now) }),
+    Interview.find({ interviewee: me, ...upcoming(now) }).sort({ startAt: 1, date: 1 }).limit(3).select("job_id date start_time timeZone startAt endAt type meet_link")
+      .populate({ path: "job_id", select: "title company author", populate: { path: "company", select: "companyName companyLogo" } }).lean(),
+    InterviewInvite.countDocuments({ interviewee: me, status: "open", expiresAt: { $gt: now } }),
+    Application.countDocuments({ ...mine, status: "offer", "offer.status": "sent", "offer.expiresAt": { $gt: now } }),
+    TalentOffer.countDocuments({ userId: me, status: "sent", expiresAt: { $gt: now } }),
+    TestAttempt.countDocuments({ userId: me, status: "invited", $or: [{ expiresAt: { $gt: now } }, { expiresAt: { $exists: false } }] }),
+    unreadMessages(userId),
+    Application.find(mine).sort({ updatedAt: -1 }).limit(4).select("job_id status viewedAt createdAt updatedAt")
+      .populate({ path: "job_id", select: "title company author", populate: { path: "company", select: "companyName companyLogo" } }).lean(),
+  ]);
+  return {
+    profileStrength: profileStrength(seeker as Partial<ISeeker> | null, account?.image),
+    profileGaps: profileGaps(seeker as Partial<ISeeker> | null, account?.image),
+    resumeLink: seeker?.resume?.resumeLink || "",
+    applications: { total: byStage.reduce((sum, { count }) => sum + count, 0), thisWeek, hired: byStage.find(({ stage }) => stage === "hired")?.count || 0, stages: byStage, perWeek },
+    interviews: { total: interviewCount, next: interviews },
+    waiting: { interviewTimes, jobOffers, talkOffers, tests, messages },
+    recent,
+  };
+};
+
+export const getRecruiterDashboardStats = async (recruiterId: string) => {
+  const { company, teamRole } = await companyForActor(recruiterId, "view");
+  // Interviewers see their own interviews, not everyone's applicants.
+  const seesApplicants = teamRole !== "interviewer";
+  const owner = jobOwnerFilter(company), kept = { ...owner, isDeleted: { $ne: true } }, now = new Date();
+  const monthAgo = new Date(now.getTime() - 30 * DAY), twoMonthsAgo = new Date(now.getTime() - 60 * DAY);
+  const jobIds = (await Job.find(kept).select("_id").lean()).map(({ _id }) => _id);
+  const received = { job_id: { $in: jobIds }, ...live };
+  const interviewScope = seesApplicants ? { job_id: { $in: jobIds } } : { job_id: { $in: jobIds }, interviewer: new Types.ObjectId(recruiterId) };
+  const [usage, { entitlement }, recentJobs, previousJobs, recentApplicants, previousApplicants, byStage, perDay, interviewCount, interviews, toFinish,
+    offersOut, offersAccepted, messages, drafts, closing, newest, salaryStats] = await Promise.all([
+    getUsage(company), currentEntitlement(String(company._id)),
+    Job.countDocuments({ ...kept, createdAt: { $gte: monthAgo } }), Job.countDocuments({ ...kept, createdAt: { $gte: twoMonthsAgo, $lt: monthAgo } }),
+    Application.countDocuments({ ...received, createdAt: { $gte: monthAgo } }), Application.countDocuments({ ...received, createdAt: { $gte: twoMonthsAgo, $lt: monthAgo } }),
+    stages(received), overTime(received, now, 30, 1),
+    Interview.countDocuments({ ...interviewScope, ...upcoming(now) }),
+    Interview.find({ ...interviewScope, ...upcoming(now) }).sort({ startAt: 1, date: 1 }).limit(4).select("job_id interviewee date start_time timeZone startAt endAt type meet_link")
+      .populate("job_id", "title").populate("interviewee", "name image").lean(),
+    Interview.countDocuments({ ...interviewScope, status: "scheduled", endAt: { $lt: now } }),
+    Application.countDocuments({ ...received, status: "offer", "offer.status": "sent", "offer.expiresAt": { $gt: now } }),
+    Application.countDocuments({ ...received, status: "offer", "offer.status": "accepted" }),
+    unreadMessages(recruiterId),
+    Job.countDocuments({ ...kept, status: "draft" }),
+    Job.aggregate([{ $match: { ...owner, ...publicJobFilter(now), applicationDeadline: { $gt: now, $lte: new Date(now.getTime() + 7 * DAY) } } },
+      { $sort: { applicationDeadline: 1 } }, { $limit: 3 }, { $project: { title: 1, applicationDeadline: 1 } },
+      { $lookup: { from: "applications", let: { job: "$_id" }, as: "received", pipeline: [{ $match: { $expr: { $eq: ["$job_id", "$$job"] }, ...live } }, { $count: "all" }] } },
+      { $project: { title: 1, applicationDeadline: 1, applicants: { $ifNull: [{ $first: "$received.all" }, 0] } } }]),
+    seesApplicants ? Application.find(received).sort({ createdAt: -1 }).limit(5).select("applicant job_id status createdAt viewedAt")
+      .populate("applicant", "name image").populate("job_id", "title").lean() : [],
+    Job.aggregate([
+      { $match: { ...owner, ...publicJobFilter(now), salaryMin: { $gte: 0 }, salaryMax: { $gte: 0 } } },
+      // Yearly equivalent, in the currency this company advertises in most.
+      { $addFields: { factor: { $switch: { default: 1, branches: Object.entries(YEARLY_PAY_FACTORS).map(([period, factor]) =>
+        ({ case: { $eq: ["$salaryPeriod", period] }, then: factor })) } } } },
+      { $group: { _id: { $ifNull: ["$salaryCurrency", "USD"] }, jobs: { $sum: 1 },
+        avgMin: { $avg: { $multiply: ["$salaryMin", "$factor"] } }, avgMax: { $avg: { $multiply: ["$salaryMax", "$factor"] } } } },
+      { $sort: { jobs: -1, _id: 1 } }]),
+  ]);
+  const percentage = (current: number, previous: number) => previous === 0 ? (current > 0 ? 100 : 0) : Math.round((current - previous) / previous * 100);
+  const pay = salaryStats[0], limit = entitlement.limits.activeJobs;
+  return {
+    activeJobs: { total: usage.activeJobs, percentage: limit ? Math.round(100 * usage.activeJobs / limit) : 0 },
+    openJobs: usage.openJobs, scheduledJobs: usage.scheduledJobs, publishedJobs: usage.publishedJobs,
+    quota: { used: usage.activeJobs, limit, overLimit: Math.max(0, usage.activeJobs - limit) },
+    jobsCreated: { recent: recentJobs, previous: previousJobs },
+    applicants: { total: byStage.reduce((sum, { count }) => sum + count, 0), percentage: percentage(recentApplicants, previousApplicants),
+      recent: recentApplicants, previous: previousApplicants, stages: byStage, perDay, newest },
+    interviews: { total: interviewCount, next: interviews },
+    waiting: { newApplicants: seesApplicants ? byStage.find(({ stage }) => stage === "applied")?.count || 0 : 0, toFinish, offersOut, offersAccepted, drafts, messages },
+    closing, teamRole,
+    avgSalary: pay && Number.isFinite(pay.avgMin) && Number.isFinite(pay.avgMax) ? Math.round((pay.avgMin + pay.avgMax) / 2) : 0, avgSalaryCurrency: pay?._id || "USD",
+  };
+};

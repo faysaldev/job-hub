@@ -2,8 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, BriefcaseBusiness, CheckCircle2, Mail, RefreshCw, ShieldCheck } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import AuthShell from "@/src/components/auth/AuthShell";
+import CodeField from "@/src/components/auth/CodeField";
+import { Button } from "@/src/components/ui/button";
+import { Field } from "@/src/components/ui/field";
+import { Notice } from "@/src/components/ui/notice";
+import { afterSignIn } from "@/src/lib/signIn";
+import { homeFor } from "@/src/lib/roles";
 import { useVerifyEmailMutation, useResendVerificationMutation } from "@/src/redux/features/auth/authApi";
 import { useAppDispatch } from "@/src/redux/hooks";
 import { setUser } from "@/src/redux/features/auth/authSlice";
@@ -17,6 +23,7 @@ export default function EmailVerificationPage() {
   const dispatch = useAppDispatch();
   const linkEmail = params.get("email") || "";
   const linkCode = params.get("code") || "";
+  const next = params.get("next");
   const [email, setEmail] = useState(linkEmail);
   const [code, setCode] = useState(linkCode);
   const [feedback, setFeedback] = useState("");
@@ -54,12 +61,12 @@ export default function EmailVerificationPage() {
         invalidatePendingRefresh();
         dispatch(setUser({ user: result.data.user, token: result.data.accessToken }));
         setFeedback("Email verified successfully. Opening your dashboard…");
-        router.replace(result.data.user.role === "recruiter" ? "/recruiter" : "/job-seeker");
+        router.replace(afterSignIn(homeFor(result.data.user.role), next));
       } catch (failure: unknown) {
         setError(apiErrorMessage(failure, "Could not verify this link. Request another code if it expired."));
       }
     },
-    [verifyEmail, dispatch, router]
+    [verifyEmail, dispatch, router, next]
   );
 
   useEffect(() => {
@@ -87,133 +94,16 @@ export default function EmailVerificationPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
-      <div className="w-full max-w-[480px]">
-        {/* Top Header */}
-        <div className="mb-6 flex items-center justify-between">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xl font-semibold tracking-tight text-gray-900"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand">
-              <BriefcaseBusiness size={20} />
-            </span>
-            JobHub
-          </Link>
-          <Link
-            href="/auth"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeft size={14} /> Back to sign in
-          </Link>
-        </div>
-
-        {/* Card */}
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-7 sm:p-10 shadow-xs">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand">
-            <Mail size={22} />
-          </div>
-
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
-            Verify your email
-          </h1>
-          <p className="mt-2 text-xs leading-relaxed text-gray-500 sm:text-sm">
-            We&apos;ve sent a six-digit verification code to your email. Enter it below to activate your account.
-          </p>
-
-          {feedback && (
-            <div
-              role="status"
-              className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs text-emerald-900"
-            >
-              <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" />
-              <span>{feedback}</span>
-            </div>
-          )}
-
-          {error && (
-            <div
-              role="alert"
-              className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800 font-medium"
-            >
-              {error}
-            </div>
-          )}
-
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void verify(email, code);
-            }}
-            className="mt-6 space-y-4"
-          >
-            <div className="space-y-1.5">
-              <label
-                htmlFor="verify-email"
-                className="block text-xs font-bold uppercase tracking-wider text-gray-700"
-              >
-                Email address
-              </label>
-              <Input
-                id="verify-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-               
-                placeholder="you@example.com"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="verify-code"
-                className="block text-xs font-bold uppercase tracking-wider text-gray-700"
-              >
-                Verification code
-              </label>
-              <Input
-                id="verify-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                required
-                className="tracking-[.25em]"
-                placeholder="000000"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isVerifying}
-              className="w-full h-11 rounded-full bg-ink hover:bg-gray-800 active:bg-gray-900 text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-ink mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
-            >
-              <ShieldCheck size={16} />
-              {isVerifying ? "Verifying…" : "Verify Email"}
-            </button>
-          </form>
-
-          <div className="mt-6 border-t border-gray-100 pt-5">
-            <p className="text-xs text-gray-500">
-              Didn&apos;t get the email? Check your spam folder or request a new code.
-            </p>
-            <button
-              type="button"
-              onClick={() => void resend()}
-              disabled={isResending || cooldown > 0}
-              className="mt-3 w-full h-11 rounded-full border border-ink bg-white text-xs font-bold uppercase tracking-widest text-ink hover:bg-gray-50 active:bg-gray-100 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
-            >
-              <RefreshCw size={14} />
-              {cooldown > 0 ? `Resend available in ${cooldown}s` : isResending ? "Requesting…" : "Resend Verification Code"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </main>
+    <AuthShell title="Check your email" back={{ href: "/sign-in", label: "Back to sign in" }} intro="We sent you a link and a six-digit code. Use either one to finish your account.">
+      <form method="post" onSubmit={(event) => { event.preventDefault(); void verify(email, code); }} className="space-y-5">
+        {feedback && !error && <Notice tone="success">{feedback}</Notice>}
+        {error && <Notice tone="error">{error}</Notice>}
+        <Field id="verify-email" label="Email"><Input id="verify-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></Field>
+        <CodeField id="verify-code" label="Code" value={code} onChange={setCode} />
+        <Button type="submit" size="lg" className="w-full" loading={isVerifying}>Verify email</Button>
+        <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => void resend()} disabled={isResending || cooldown > 0}><RefreshCw />{cooldown > 0 ? `Send again in ${cooldown}s` : "Send again"}</Button>
+        <p className="text-center text-sm text-ink-soft">Nothing in your inbox? Look in the spam folder too.</p>
+      </form>
+    </AuthShell>
   );
 }

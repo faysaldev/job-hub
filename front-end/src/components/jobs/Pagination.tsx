@@ -109,7 +109,7 @@ const Pagination = ({
             size="sm"
             className="h-9 w-9 p-0 text-ink-soft hover:bg-brand-50 hover:text-ink disabled:opacity-50"
           >
-            <ChevronsLeft className="h-4 w-4" />
+            <ChevronsLeft className="size-4" />
           </Button>
 
           {/* Previous page */}
@@ -121,7 +121,7 @@ const Pagination = ({
             size="sm"
             className="h-9 w-9 p-0 text-ink-soft hover:bg-brand-50 hover:text-ink disabled:opacity-50"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="size-4" />
           </Button>
 
           {/* Page numbers */}
@@ -143,7 +143,7 @@ const Pagination = ({
                     :" text-ink-soft hover:bg-brand-50 hover:text-ink"
                 }`}
               >
-                {page === -1 ? <MoreHorizontal className="h-4 w-4" /> : page}
+                {page === -1 ? <MoreHorizontal className="size-4" /> : page}
               </Button>
             ))}
           </div>
@@ -157,7 +157,7 @@ const Pagination = ({
             size="sm"
             className="h-9 w-9 p-0 text-ink-soft hover:bg-brand-50 hover:text-ink disabled:opacity-50"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="size-4" />
           </Button>
 
           {/* Last page */}
@@ -169,7 +169,7 @@ const Pagination = ({
             size="sm"
             className="h-9 w-9 p-0 text-ink-soft hover:bg-brand-50 hover:text-ink disabled:opacity-50"
           >
-            <ChevronsRight className="h-4 w-4" />
+            <ChevronsRight className="size-4" />
           </Button>
         </nav>
       </div>

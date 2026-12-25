@@ -9,15 +9,11 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/src/components/ui/dialog";
-import { Button } from "@/src/components/ui/button";
+import { Button, buttonVariants } from "@/src/components/ui/button";
 import { Textarea } from "@/src/components/ui/textarea";
-import { Label } from "@/src/components/ui/label";
-import {
-  Send,
-  Loader2,
-  FileText,
-  Link as LinkIcon,
-} from "lucide-react";
+import { Field } from "@/src/components/ui/field";
+import { Notice } from "@/src/components/ui/notice";
+import { Check, FileText, Send } from "lucide-react";
 import { useApplyToJobMutation } from "@/src/redux/features/applications/applicationsApi";
 import { useGetBoostOfferQuery } from "@/src/redux/features/stripe/stripeApi";
 import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
@@ -32,6 +28,7 @@ import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
 import { useGetJobByIdQuery } from "@/src/redux/features/jobs/jobsApi";
 import { forgetReferral, referralFor } from "@/src/lib/referral";
 import ScreeningAnswers from "./ScreeningAnswers";
+import { signInPath } from "@/src/lib/signIn";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useGetAppliedJobIdsQuery, useGetSavedJobIdsQuery } from "@/src/redux/features/generals/generalsApi";
 
@@ -118,7 +115,7 @@ export default function ApplyJobModal({
     }
 
     if (boostSelected && !canBoost) {
-      toast.error("Highlight pricing is unavailable. Uncheck the highlight option to submit a Standard application.");
+      toast.error("The highlight is not available. Untick it to send your application.");
       return;
     }
     try {
@@ -138,7 +135,7 @@ export default function ApplyJobModal({
       } else {
         if (res?.data?.paymentUnavailable) {
           toast.warning(res?.data?.paymentMessage || "Application submitted as Standard. Optional payment is unavailable.");
-        } else toast.success("Application submitted successfully!");
+        } else toast.success("Application sent");
         setOpen(false);
         router.push("/applied-successfully");
         setCoverLetter("");
@@ -156,193 +153,39 @@ export default function ApplyJobModal({
 
   const handleApplyClick = () => {
     if (!isAuthenticated) {
-      toast.error("Please login to apply for this job.");
-      router.push("/auth");
+      toast.info("Sign in to apply. You will come back to this job.");
+      router.push(signInPath(`/job/${jobId}`));
       return;
     }
     setReferral(referralFor(jobId));
     setOpen(true);
   };
 
+  const written = coverLetter.length, letterReady = written >= 150 && written <= 1300;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        onClick={handleApplyClick}
-        disabled={isApplied || (isAuthenticated && checkingApplications)}
-        aria-label={isApplied ? "Already applied to this job" : "Apply for this job"}
-        className={cn(
-         "w-full h-12 font-semibold mb-4 group transition-all",
-          isApplied
-            ?"bg-gray-300 text-gray-500 cursor-not-allowed hover:from-transparent hover:to-transparent"
-            :"bg-ink text-white hover:bg-ink-hover"
-        )}
-      >
-        <Send className="h-4 w-4 mr-2 group-hover:translate-x-1 transition-transform" />
-        {isApplied ? "Applied" : isAuthenticated && checkingApplications ? "Checking application..." : "Apply Now"}
-      </Button>
-      <DialogContent className="w-[95vw] sm:max-w-[620px] md:max-w-[680px] bg-white border-none p-0 overflow-hidden">
-        <form onSubmit={handleApply} className="relative">
-          {/* Top Section - Blurred when boosting */}
-          <div
-            className="transition-all duration-300"
-          >
-            <div className="bg-ink p-8 text-white">
-              <DialogHeader>
-                <DialogTitle className="text-2xl font-semibold tracking-tight flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <span className="break-words max-w-full">Apply for {jobTitle}</span>
-                  {isSaved && (
-                    <span className="w-fit flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-white">
-                      ★ Saved
-                    </span>
-                  )}
-                </DialogTitle>
-                <DialogDescription className="text-brand-100/80 font-medium break-words">
-                  at {companyName}
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-
-            <div className="p-8 pb-0 space-y-6 max-h-[45vh] overflow-y-auto">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-ink flex items-center gap-2 uppercase tracking-widest">
-                    <LinkIcon className="h-4 w-4" />
-                    Resume
-                  </Label>
-
-                  {resumeUrl ? (
-                    <div className="flex items-center justify-between p-4 bg-green-50 rounded-2xl border border-green-100 group/resume w-full min-w-0">
-                      <div className="flex items-center gap-3 min-w-0 w-full">
-                        <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0">
-                          <FileText className="h-5 w-5 text-green-600" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-green-900 truncate">
-                            {uploadedResumeName || currentResumeName}
-                          </p>
-                          <p className="text-xs font-bold text-green-700/70 uppercase tracking-wider truncate">
-                            {uploadedResumeName ? "New resume, ready to send" : "From your profile"}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between p-4 bg-red-50 rounded-2xl border border-red-100 animate-in fade-in duration-300 w-full min-w-0">
-                      <div className="flex items-center gap-3 min-w-0 w-full">
-                        <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
-                          <FileText className="h-5 w-5 text-red-600" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-red-900 truncate">
-                            No Resume Uploaded
-                          </p>
-                          <p className="text-xs font-bold text-red-700/70 uppercase tracking-wider truncate">
-                            Choose a PDF or DOCX file below
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink focus-within:ring-2 focus-within:ring-brand">
-                    <FileText className="h-4 w-4" /> {isUploadingResume ? "Uploading..." : "Upload or replace resume"}
-                    <input type="file" className="sr-only" disabled={isUploadingResume}
-                      accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                      onChange={(event) => { void handleResumeFile(event.target.files?.[0]); event.target.value = ""; }} />
-                  </label>
-                </div>
-
-                {questionsError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">Could not load the employer&apos;s questions.{" "}
-                  <button type="button" className="underline" onClick={() => void reloadQuestions()}>Retry</button></p>}
-                <ScreeningAnswers questions={questions} answers={answers} onChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))} />
-
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="coverLetter"
-                    className="text-sm font-semibold text-ink flex items-center gap-2 uppercase tracking-widest"
-                  >
-                    <FileText className="h-4 w-4" />
-                    Cover Letter
-                  </Label>
-                  <Textarea
-                    id="coverLetter"
-                    placeholder="Why are you a great fit? (Min 150 chars, Max 1300 chars)"
-                    value={coverLetter}
-                    onChange={(e) => setCoverLetter(e.target.value)}
-                    maxLength={1300}
-                    className="min-h-[180px] max-h-[220px] overflow-y-auto p-5 leading-relaxed"
-                    required
-                  />
-                  <div className="flex justify-between items-center px-1">
-                    <span
-                      className={`text-xs font-semibold uppercase tracking-widest ${
-                        coverLetter.length < 150
-                          ? "text-red-500"
-                          : coverLetter.length > 1300
-                            ? "text-red-500"
-                            : "text-emerald-500"
-                      }`}
-                    >
-                      {coverLetter.length < 150
-                        ? `${150 - coverLetter.length} more needed`
-                        : coverLetter.length > 1300
-                          ? "Limit exceeded"
-                          : "Requirement met"}
-                    </span>
-                    <p className="text-xs font-semibold text-ink-soft uppercase tracking-widest">
-                      {coverLetter.length} / 1300 max
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {referral && <p className="flex items-center justify-between gap-3 px-8 pt-4 text-xs text-gray-600"><span>You came through a referral link. The employer will see who referred you.</span>
-            <button type="button" className="shrink-0 font-semibold text-ink underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></p>}
-
+      <Button size="lg" className="w-full" onClick={handleApplyClick} disabled={isApplied || (isAuthenticated && checkingApplications)} aria-label={isApplied ? "Already applied to this job" : "Apply for this job"}>
+        {isApplied ? <Check /> : <Send />}{isApplied ? "Applied" : isAuthenticated && checkingApplications ? "One moment…" : "Apply now"}</Button>
+      <DialogContent className="sm:max-w-2xl sm:p-8">
+        <form onSubmit={handleApply} className="min-w-0 space-y-6">
+          <DialogHeader className="pr-8 text-left"><DialogTitle className="text-2xl font-semibold tracking-tight wrap-break-word text-ink">Apply for {jobTitle}</DialogTitle><DialogDescription>{companyName}{isSaved && " · on your saved jobs"}</DialogDescription></DialogHeader>
+          <div className="space-y-1.5"><p className="text-sm font-medium text-ink">Resume</p>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-canvas p-3.5"><FileText aria-hidden="true" className="size-5 shrink-0 text-brand" />
+              <div className="min-w-0 flex-1 basis-40"><p className="truncate text-sm font-medium text-ink">{resumeUrl ? uploadedResumeName || currentResumeName : "No resume yet"}</p><p className="text-xs text-ink-soft">{!resumeUrl ? "PDF or DOCX, up to 10 MB" : uploadedResumeName ? "New file, ready to send" : "From your profile"}</p></div>
+              <label className={buttonVariants({ variant: "outline", size: "sm", className: "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand" })}>{isUploadingResume ? "Uploading…" : resumeUrl ? "Use another file" : "Choose file"}
+                <input type="file" className="sr-only" disabled={isUploadingResume} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => { void handleResumeFile(event.target.files?.[0]); event.target.value = ""; }} /></label></div></div>
+          {questionsError && <Notice tone="error">The employer&rsquo;s questions could not be loaded.{" "}<button type="button" className="font-semibold underline" onClick={() => void reloadQuestions()}>Try again</button></Notice>}
+          <ScreeningAnswers questions={questions} answers={answers} onChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))} />
+          <Field id="coverLetter" label="Cover letter" hint={<span aria-live="polite">{written < 150 ? `Write ${150 - written} more characters.` : `${written} of 1300 characters`}</span>}>
+            <Textarea id="coverLetter" rows={7} placeholder="Why this job, and what you would bring to it." value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} maxLength={1300} required /></Field>
+          {referral && <Notice>You came through a referral link. The employer will see who referred you.{" "}<button type="button" className="font-semibold underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></Notice>}
           {/* Optional, server-priced checkout; no bids or ranking guarantees. */}
-          <div className="px-8 py-5">
-            <label className={`flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 ${canBoost ? "cursor-pointer" : "opacity-75"}`}>
-              <input type="checkbox" checked={boostSelected} disabled={!canBoost || boostPriceLoading}
-                onChange={(event) => setBoostSelected(event.target.checked)}
-                className="mt-1 h-4 w-4 accent-brand" />
-              <span>
-                <span className="block text-sm font-semibold text-ink">Optional application highlight</span>
-                <span className="mt-1 block text-sm font-semibold text-ink" aria-live="polite">
-                  {boostPriceLoading ? "Checking price…" : formattedBoostPrice ? `${formattedBoostPrice} USD, one-time` : "Highlight unavailable — Standard applications remain free"}
-                </span>
-                <span className="block text-xs text-gray-600 mt-1">You can review payment in secure Stripe Checkout. Highlight activates only after verified payment; it does not guarantee an interview or an offer.</span>
-              </span>
-            </label>
-          </div>
-
-          {/* Footer */}
-          <div className="px-8 pb-8">
-            <DialogFooter className="gap-3 sm:gap-0 pt-2 border-t border-gray-50 mt-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setOpen(false)}
-                className="h-14 px-8 text-ink-soft font-semibold uppercase tracking-widest text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={isLoading || questionsLoading || questionsError || coverLetter.length < 150 || coverLetter.length > 1300 || !resumeUrl || (boostSelected && !canBoost)}
-                className="h-14 px-10 bg-ink text-white hover:bg-ink-hover font-semibold text-sm shadow-brand-900/10 min-w-[180px] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <>
-                    <Send className="h-5 w-5 mr-2" />
-                    {boostSelected ? "Submit & continue to payment" : "Submit Standard application"}
-                  </>
-                )}
-              </Button>
-            </DialogFooter>
-          </div>
+          <label className={cn("flex items-start gap-3 rounded-xl border border-line p-4", canBoost ? "cursor-pointer hover:border-line-strong" : "opacity-75")}>
+            <input type="checkbox" checked={boostSelected} disabled={!canBoost || boostPriceLoading} onChange={(event) => setBoostSelected(event.target.checked)} className="mt-1" />
+            <span className="text-sm"><span className="block font-medium text-ink">Highlight my application{formattedBoostPrice && <span aria-live="polite">, {formattedBoostPrice} once</span>}</span>
+              <span className="mt-1 block leading-6 text-ink-soft">{boostPriceLoading ? "Checking the price…" : canBoost ? "Optional. You pay on the next page. It marks your application in the employer's list and does not promise an interview or an offer." : "Not available right now. Applying is free."}</span></span></label>
+          <DialogFooter><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={isLoading} disabled={questionsLoading || questionsError || !letterReady || !resumeUrl || (boostSelected && !canBoost)}>{boostSelected ? "Send and continue to payment" : "Send application"}</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

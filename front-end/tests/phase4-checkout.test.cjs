@@ -7,13 +7,13 @@ test('Applicant sees server quote and can re-enter existing checkout',()=>{
   assert.match(apply,/boostOffer\.priceCents \/ 100/);
   assert.match(apply,/boostSelected && !canBoost/);
   assert.match(applied,/useCreateCheckoutSessionMutation/);
-  assert.match(applied,/Resume highlight checkout/);
+  assert.match(applied,/Finish highlight payment/);
 });
 test('Stripe success requires backend verified benefits and polls for webhook',()=>{
   const success=read('Page/Jobs/AppliedSuccessfullyPage.tsx');
-  assert.match(success,/paymentData\?\.completed === true/);
-  assert.match(success,/pollingInterval: sessionId \? 5000 : 0/);
-  assert.match(success,/Check payment status again/);
+  assert.match(success,/if \(payment\?\.completed\) return/);
+  assert.match(success,/pollingInterval: session \? 5000 : 0/);
+  assert.match(success,/Check the payment again/);
 });
 test('Owner can upgrade from paid plan, team limit links to real billing page',()=>{
   const billing=read('components/billing/BillingWorkspace.tsx');

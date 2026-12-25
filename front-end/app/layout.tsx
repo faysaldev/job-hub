@@ -21,5 +21,5 @@ export const metadata: Metadata = {
   category: "jobs",
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className={font.variable}><body className="font-sans antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" richColors closeButton /><PushKeeper />{children}<ConfirmHost /><CookieNotice /></SocketProvider></ReduxProvider></body></html>;
+  return <html lang="en" className={font.variable}><body className="font-sans antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" style={{ fontFamily: "inherit" }} richColors closeButton /><PushKeeper />{children}<ConfirmHost /><CookieNotice /></SocketProvider></ReduxProvider></body></html>;
 }

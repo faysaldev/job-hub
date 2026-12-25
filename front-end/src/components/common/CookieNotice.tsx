@@ -34,7 +34,7 @@ export function CookieChoice() {
     <fieldset className="mt-5 grid gap-3 sm:grid-cols-2"><legend className="mb-3 text-sm font-medium text-ink">Your choice on this device</legend>
       {([["necessary", "Only necessary", "Referral links are forgotten when you close the page."], ["all", "Allow both", "Referral links are remembered for 30 days."]] as const).map(([value, title, text]) => (
         <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 has-checked:border-brand has-checked:bg-brand-50">
-          <input type="radio" name="storage-choice" className="mt-1 accent-brand" checked={choice === value} onChange={() => choose(value)} /><span><span className="block text-sm font-semibold text-ink">{title}</span><span className="text-sm text-ink-soft">{text}</span></span></label>))}
+          <input type="radio" name="storage-choice" className="mt-1" checked={choice === value} onChange={() => choose(value)} /><span><span className="block text-sm font-semibold text-ink">{title}</span><span className="text-sm text-ink-soft">{text}</span></span></label>))}
     </fieldset>
   );
 }

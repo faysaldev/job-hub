@@ -1,25 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { Card } from "@/src/components/ui/card";
-import { Button } from "@/src/components/ui/button";
-import { Input } from "@/src/components/ui/input";
-import { Label } from "@/src/components/ui/label";
-import { Textarea } from "@/src/components/ui/textarea";
+import { useForm, type RegisterOptions } from "react-hook-form";
 import { toast } from "sonner";
-import {
-  Upload,
-  Building2,
-  Globe,
-  MapPin,
-  Users,
-  Briefcase,
-  Loader2,
-  Save,
-  Sparkles,
-} from "lucide-react";
-import { Badge } from "@/src/components/ui/badge";
+import CompanyLogo from "@/src/components/common/CompanyLogo";
+import { TableLoading } from "@/src/components/feedback/LoadingStates";
+import { DetailCard } from "@/src/components/public/DetailHeader";
+import { Button, buttonVariants } from "@/src/components/ui/button";
+import { Field } from "@/src/components/ui/field";
+import { Input } from "@/src/components/ui/input";
+import { NativeSelect } from "@/src/components/ui/native-select";
+import { Textarea } from "@/src/components/ui/textarea";
 import {
   useGetCompanyQuery,
   useUpdateCompanyMutation,
@@ -41,7 +32,7 @@ type CompanyFormValues = {
   description: string;
 };
 
-const CompanyProfile = ({ userId }: { userId: string }) => {
+const CompanyProfile = () => {
   const { data: companyResponse, isLoading: isFetching } = useGetCompanyQuery();
   const [updateCompany, { isLoading: isUpdating }] = useUpdateCompanyMutation();
   const [createCompany, { isLoading: isCreating }] = useCreateCompanyMutation();
@@ -73,8 +64,6 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
     },
   });
 
-  const watchedValues = watch();
-
   useEffect(() => {
     if (companyResponse?.data) {
       const data = companyResponse.data;
@@ -101,7 +90,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
       setPendingLogo(null);
       setLogoPreview("");
       setLogoError("");
-      toast.success("Logo uploaded. Save your company profile to publish it.");
+      toast.success("Logo added. Save your changes to show it.");
     } catch (error: unknown) {
       const reason = assetErrorMessage(error, "Logo upload failed. Try again.");
       setLogoError(reason);
@@ -131,10 +120,10 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
 
       if (companyResponse?.data) {
         await updateCompany(payload).unwrap();
-        toast.success(pendingLogo ? "Company details saved; logo still needs uploading" : "Company profile updated successfully!");
+        toast.success(pendingLogo ? "Company details saved; logo still needs uploading" : "Company profile saved");
       } else {
         await createCompany(payload).unwrap();
-        toast.success(pendingLogo ? "Company created; logo still needs uploading" : "Company profile created successfully!");
+        toast.success(pendingLogo ? "Company created; logo still needs uploading" : "Company profile created");
       }
     } catch (error: unknown) {
       const refused = Object.entries(apiFieldErrors(error)).filter(([field]) => field in data);
@@ -143,286 +132,31 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
     }
   };
 
-  if (isFetching) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-line bg-canvas py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-ink" />
-        <p className="mt-3 text-sm font-medium text-ink-soft">
-          Loading company profile...
-        </p>
-      </div>
-    );
-  }
+  if (isFetching) return <TableLoading rows={5} />;
+  const saving = isUpdating || isCreating, logo = logoPreview || logoUrl;
+  const text = (name: "companyName" | "industries" | "companyLocation" | "website", label: string, placeholder: string, rules: RegisterOptions<CompanyFormValues>, more?: React.ComponentProps<"input">) => (
+    <Field id={name} label={label} error={errors[name]?.message}><Input id={name} placeholder={placeholder} {...more} {...register(name, rules as never)} {...errorProps(name, errors[name]?.message)} /></Field>);
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit, () => { toast.error("Your changes are not saved. Check the marked fields."); })} className="space-y-6">
-      <Card className="relative overflow-hidden border border-line bg-white p-6 md:p-8">
-
-        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="flex items-center gap-4">
-            <div className="rounded-2xl bg-brand-50 p-3">
-              <Building2 className="h-6 w-6 text-ink" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-semibold text-ink">
-                Company Identity
-              </h2>
-              <p className="font-medium text-ink-soft">
-                Define your brand presence
-              </p>
-            </div>
-          </div>
-
-          <Button
-            type="submit"
-            disabled={isUpdating || isCreating || isUploading || (!isDirty && !pendingLogo)}
-            className="h-12 bg-ink px-8 font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50"
-          >
-            {isUpdating || isCreating ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            Save Changes
-          </Button>
+    <form noValidate onSubmit={handleSubmit(onSubmit, () => { toast.error("Your changes are not saved. Check the marked fields."); })}>
+      <DetailCard title="About your company"><div className="space-y-6">
+        <div className="flex flex-wrap items-center gap-5"><CompanyLogo key={logo} name={watch("companyName") || "Company"} src={logo || undefined} className="size-20" />
+          <div><p className="text-sm font-medium text-ink">Logo</p><p className="mt-0.5 text-xs text-ink-soft">JPEG, PNG or WebP, up to 5 MB</p>
+            <div className="mt-2.5 flex flex-wrap gap-2.5"><label className={buttonVariants({ variant: "outline", size: "sm", className: "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand" })}>{isUploading ? "Uploading…" : logo ? "Change logo" : "Add logo"}
+              <input id="logo-upload" type="file" className="sr-only" disabled={isUploading} accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handleLogoUpload} /></label>
+              {pendingLogo && logoError && <Button type="button" size="sm" variant="outline" disabled={isUploading} onClick={() => void uploadLogo(pendingLogo)}>Try again</Button>}</div>
+            <div className="mt-2"><FieldError id="logo" message={logoError && `Logo not saved: ${logoError}`} /></div></div></div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {text("companyName", "Company name", "Northwind Labs", { validate: (value) => !!String(value).trim() || "Enter your company's name", maxLength: { value: 140, message: "Use 140 characters or fewer" } })}
+          {text("industries", "Industry", "Information technology", { validate: (value) => !!String(value).trim() || "Enter your industry, such as Healthcare" }, { list: "company-industries" })}
+          <datalist id="company-industries">{INDUSTRIES.map((name) => <option key={name} value={name} />)}</datalist>
+          <Field id="companySize" label="People"><NativeSelect id="companySize" {...register("companySize")}>{["1-10", "11-50", "51-200", "201-500", "501-1000"].map((size) => <option key={size} value={size}>{size.replace("-", " to ")}</option>)}<option value="1000+">More than 1000</option></NativeSelect></Field>
+          {text("companyLocation", "Location", "Dhaka, Bangladesh", { validate: (value) => !!String(value).trim() || "Enter a city and country" })}
         </div>
-
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* Left: Branding & Preview */}
-          <div className="space-y-8 lg:col-span-4">
-            <div className="group relative">
-              <Label className="mb-3 block text-sm font-semibold text-ink">
-                Company Logo
-              </Label>
-              <div className="group relative mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-line bg-canvas transition-colors group-hover:border-brand-300">
-                {(logoPreview || logoUrl) ? (
-                  <img
-                    src={logoPreview || logoUrl}
-                    alt="Company logo"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="p-6 text-center">
-                    <Upload className="mx-auto mb-2 h-10 w-10 text-gray-400" />
-                    <p className="text-xs font-semibold text-ink-soft">
-                      JPEG, PNG or WebP up to 5 MB
-                    </p>
-                  </div>
-                )}
-
-                <div className="absolute inset-0 flex items-center justify-center bg-ink/55 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Input
-                    id="logo-upload"
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                    onChange={handleLogoUpload}
-                    className="hidden"
-                    disabled={isUploading}
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => document.getElementById("logo-upload")?.click()}
-                    className="bg-white/90 font-semibold text-ink hover:bg-white"
-                  >
-                    {isUploading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      "Change Logo"
-                    )}
-                  </Button>
-                </div>
-              </div>
-              {isUploading && <p role="status" className="mt-2 text-xs text-ink-soft">Uploading your logo…</p>}
-              {logoError && <div role="alert" className="mt-2 space-y-2 text-xs text-red-700">
-                <p>Logo not saved: {logoError}</p>
-                {pendingLogo && <Button type="button" variant="outline" disabled={isUploading} onClick={() => void uploadLogo(pendingLogo)}>Retry upload</Button>}
-              </div>}
-            </div>
-
-            <div className="rounded-3xl border border-line bg-canvas p-6">
-              <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink">
-                <Sparkles className="h-4 w-4" />
-                Live Preview
-              </h4>
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 shadow-sm">
-                    {(logoPreview || logoUrl) ? (
-                      <img src={logoPreview || logoUrl} alt="" className="object-contain" />
-                    ) : (
-                      <Building2 className="h-5 w-5 text-ink-soft" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="line-clamp-1 text-sm font-semibold text-ink">
-                      {watchedValues.companyName || "Your Company Name"}
-                    </p>
-                    <p className="text-xs font-medium text-ink-soft">
-                      {watchedValues.industries || "Industry"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Badge
-                    variant="secondary"
-                    className="border-line bg-white px-2 py-1 text-xs text-ink-soft"
-                  >
-                    <Users className="mr-1 h-3 w-3" />{" "}
-                    {watchedValues.companySize}
-                  </Badge>
-                  <Badge
-                    variant="secondary"
-                    className="border-line bg-white px-2 py-1 text-xs text-ink-soft"
-                  >
-                    <MapPin className="mr-1 h-3 w-3" />{" "}
-                    {watchedValues.companyLocation || "Location"}
-                  </Badge>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Form Fields */}
-          <div className="space-y-6 lg:col-span-8">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="companyName"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Company Name
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
-                    <Building2 className="h-4 w-4" />
-                  </div>
-                  <Input
-                    id="companyName"
-                    {...register("companyName", { validate: (value) => !!value.trim() || "Enter your company's name", maxLength: { value: 140, message: "Use 140 characters or fewer" } })}
-                    {...errorProps("companyName", errors.companyName?.message)}
-                    placeholder="e.g. TechCorp Inc."
-                    className="pl-11"
-                  />
-                </div>
-                <FieldError id="companyName" message={errors.companyName?.message} />
-              </div>
-
-              <div className="space-y-2">
-                <Label
-                  htmlFor="industries"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Industries
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
-                    <Briefcase className="h-4 w-4" />
-                  </div>
-                  <Input
-                    id="industries"
-                    {...register("industries", { validate: (value) => !!value.trim() || "Enter your industry, such as Healthcare" })}
-                    {...errorProps("industries", errors.industries?.message)}
-                    list="company-industries"
-                    placeholder="e.g. Information Technology"
-                    className="pl-11"
-                  />
-                </div>
-                <FieldError id="industries" message={errors.industries?.message} />
-                <datalist id="company-industries">{INDUSTRIES.map((name) => <option key={name} value={name} />)}</datalist>
-              </div>
-
-              <div className="space-y-2">
-                <Label
-                  htmlFor="companySize"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Company Size
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
-                    <Users className="h-4 w-4" />
-                  </div>
-                  <select
-                    id="companySize"
-                    {...register("companySize")}
-                    className="flex h-12 w-full appearance-none rounded-2xl border border-line bg-canvas py-2 pl-11 pr-3 text-sm font-medium focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-                  >
-                    <option value="1-10">1-10 employees</option>
-                    <option value="11-50">11-50 employees</option>
-                    <option value="51-200">51-200 employees</option>
-                    <option value="201-500">201-500 employees</option>
-                    <option value="501-1000">501-1000 employees</option>
-                    <option value="1000+">1000+ employees</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label
-                  htmlFor="companyLocation"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Location
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
-                    <MapPin className="h-4 w-4" />
-                  </div>
-                  <Input
-                    id="companyLocation"
-                    {...register("companyLocation", { validate: (value) => !!value.trim() || "Enter a city and country" })}
-                    {...errorProps("companyLocation", errors.companyLocation?.message)}
-                    placeholder="e.g. San Francisco, CA"
-                    className="pl-11"
-                  />
-                </div>
-                <FieldError id="companyLocation" message={errors.companyLocation?.message} />
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <Label
-                  htmlFor="website"
-                  className="text-sm font-semibold text-ink"
-                >
-                  Website
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
-                    <Globe className="h-4 w-4" />
-                  </div>
-                  <Input
-                    id="website"
-                    {...register("website", { validate: (value) => webAddress(value) !== null || "Enter a web address, such as https://example.com" })}
-                    {...errorProps("website", errors.website?.message)}
-                    placeholder="https://techcorp.com"
-                    className="pl-11"
-                  />
-                </div>
-                <FieldError id="website" message={errors.website?.message} />
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <Label
-                  htmlFor="description"
-                  className="text-sm font-semibold text-ink"
-                >
-                  About Company
-                </Label>
-                <Textarea
-                  id="description"
-                  {...register("description", { validate: (value) => !!value.trim() || "Tell candidates what your company does", maxLength: { value: COMPANY_ABOUT_MAX, message: `Use ${COMPANY_ABOUT_MAX} characters or fewer` } })}
-                  {...errorProps("description", errors.description?.message)}
-                  placeholder="We build great software..."
-                  rows={6}
-                  className="p-4"
-                />
-                <FieldError id="description" message={errors.description?.message} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </Card>
+        {text("website", "Website", "https://example.com", { validate: (value) => webAddress(String(value)) !== null || "Enter a web address, such as https://example.com" })}
+        <Field id="description" label="What your company does" error={errors.description?.message} hint={`${watch("description").length} of ${COMPANY_ABOUT_MAX} characters`}><Textarea id="description" rows={7} placeholder="What you make, for whom, and what working with you is like." {...register("description", { validate: (value) => !!value.trim() || "Tell candidates what your company does", maxLength: { value: COMPANY_ABOUT_MAX, message: `Use ${COMPANY_ABOUT_MAX} characters or fewer` } })} {...errorProps("description", errors.description?.message)} /></Field>
+        <Button type="submit" loading={saving} disabled={isUploading || (!isDirty && !pendingLogo)}>Save changes</Button>
+      </div></DetailCard>
     </form>
   );
 };

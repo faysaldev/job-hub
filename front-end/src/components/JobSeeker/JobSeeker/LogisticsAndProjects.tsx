@@ -1,347 +1,58 @@
 "use client";
-
 import { memo } from "react";
-import { useFormContext, useFieldArray, useFormState } from "react-hook-form";
-import { Card } from "@/src/components/ui/card";
+import { useFieldArray, useFormContext, useFormState } from "react-hook-form";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { errorProps } from "@/src/components/feedback/FieldError";
+import { DetailCard } from "@/src/components/public/DetailHeader";
 import { Button } from "@/src/components/ui/button";
+import { Field } from "@/src/components/ui/field";
 import { Input } from "@/src/components/ui/input";
-import { Badge } from "@/src/components/ui/badge";
-import {
-  Briefcase,
-  Clock,
-  Layers,
-  Map,
-  Plus,
-  Trash2,
-  ExternalLink,
-  Github,
-  Linkedin,
-  Twitter,
-  Layout,
-  Star,
-} from "lucide-react";
-import { ProfileFormValues } from "@/src/types";
-import FieldError, { errorProps } from "@/src/components/feedback/FieldError";
+import { NativeSelect } from "@/src/components/ui/native-select";
+import { Textarea } from "@/src/components/ui/textarea";
+import { webAddress } from "@/src/lib/profileRules";
+import type { ProfileFormValues } from "@/src/types";
+
+const CHOICES = {
+  experienceLevel: { label: "Level", options: { "entry-level": "Entry level", "mid-level": "Mid level", "senior-level": "Senior level", expert: "Expert" } },
+  availability: { label: "Can start", options: { immediately: "Right away", "1-week": "In 1 week", "2-weeks": "In 2 weeks", "1-month": "In 1 month" } },
+  jobType: { label: "Where to work", options: { remote: "Remote", onsite: "On site", hybrid: "Hybrid" } },
+} as const;
 
 export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
-  const { register, watch } = useFormContext<ProfileFormValues>();
-  const totalExperience = watch("totalExperience");
-  const experienceLevel = watch("experienceLevel");
-  const availability = watch("availability");
-  const jobType = watch("jobType");
-
-  return (
-    <Card className="p-8 border-line bg-white">
-      <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 bg-brand-50 rounded-xl">
-          <Layers className="h-5 w-5 text-ink" />
-        </div>
-        <h3 className="text-xl font-bold text-ink">Career Logistics</h3>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
-        {/* Total Experience */}
-        <div className="space-y-3">
-          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
-            <Briefcase className="h-4 w-4" />
-            Experience
-          </label>
-          {editing ? (
-            <Input
-              {...register("totalExperience")}
-              placeholder="e.g. 5+ Years"
-             
-            />
-          ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink">
-              {totalExperience || "Not specified"}
-            </div>
-          )}
-        </div>
-
-        {/* Experience Level */}
-        <div className="space-y-3">
-          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
-            <Star className="h-4 w-4" /> Seniority Level
-          </label>
-          {editing ? (
-            <select
-              {...register("experienceLevel")}
-              className="w-full h-12 px-4 border border-line focus:outline-none focus:ring-2 focus:ring-brand bg-white text-ink font-medium"
-            >
-              <option value="">Select Level</option>
-              <option value="entry-level">Entry Level</option>
-              <option value="mid-level">Mid Level</option>
-              <option value="senior-level">Senior Level</option>
-              <option value="expert">Expert / Principal</option>
-            </select>
-          ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink capitalize">
-              {experienceLevel?.replace("-", " ") || "Not specified"}
-            </div>
-          )}
-        </div>
-
-        {/* Availability */}
-        <div className="space-y-3">
-          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
-            <Clock className="h-4 w-4" /> Availability
-          </label>
-          {editing ? (
-            <select
-              {...register("availability")}
-              className="w-full h-12 px-4 border border-line focus:outline-none focus:ring-2 focus:ring-brand bg-white text-ink font-medium"
-            >
-              <option value="">Select Availability</option>
-              <option value="immediately">Immediately</option>
-              <option value="1-week">1 Week</option>
-              <option value="2-weeks">2 Weeks</option>
-              <option value="1-month">1 Month</option>
-            </select>
-          ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink capitalize">
-              {availability?.replace("-", " ") || "Not specified"}
-            </div>
-          )}
-        </div>
-
-        {/* Job Type */}
-        <div className="space-y-3">
-          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
-            <Map className="h-4 w-4" /> Job Preference
-          </label>
-          {editing ? (
-            <select
-              {...register("jobType")}
-              className="w-full h-12 px-4 border border-line focus:outline-none focus:ring-2 focus:ring-brand bg-white text-ink font-medium"
-            >
-              <option value="">Select Type</option>
-              <option value="remote">Remote Only</option>
-              <option value="onsite">On-site Only</option>
-              <option value="hybrid">Hybrid</option>
-            </select>
-          ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink capitalize">
-              {jobType || "Not specified"}
-            </div>
-          )}
-        </div>
-      </div>
-    </Card>
-  );
+  const { register, watch } = useFormContext<ProfileFormValues>(), names = Object.keys(CHOICES) as Array<keyof typeof CHOICES>;
+  if (!editing) return <DetailCard title="Work details"><dl className="space-y-3 text-sm">{[["Experience", watch("totalExperience")], ...names.map((name) => [CHOICES[name].label, (CHOICES[name].options as Record<string, string>)[watch(name)]])].map(([label, value]) =>
+    <div key={label} className="flex justify-between gap-4"><dt className="text-ink-soft">{label}</dt><dd className="text-right font-medium text-ink">{value || "Not given"}</dd></div>)}</dl></DetailCard>;
+  return <DetailCard title="Work details"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+    <Field id="totalExperience" label="Experience"><Input id="totalExperience" placeholder="5 years" {...register("totalExperience")} /></Field>
+    {names.map((name) => <Field key={name} id={name} label={CHOICES[name].label}><NativeSelect id={name} {...register(name)}><option value="">Choose</option>{Object.entries(CHOICES[name].options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></Field>)}</div></DetailCard>;
 });
 LogisticsSection.displayName = "LogisticsSection";
 
 export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
-  const { register, control } = useFormContext<ProfileFormValues>();
-  const { errors } = useFormState({ control });
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "recentProjects",
-  });
-
+  const { register, control } = useFormContext<ProfileFormValues>(), { errors } = useFormState({ control });
+  const { fields, append, remove } = useFieldArray({ control, name: "recentProjects" });
   return (
-    <Card className="p-8 border-line bg-white">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-brand-50 rounded-xl">
-            <Layout className="h-5 w-5 text-ink" />
-          </div>
-          <h3 className="text-xl font-bold text-ink">Recent Projects</h3>
-        </div>
-        {editing && (
-          <Button
-            type="button"
-            onClick={() =>
-              append({ project_name: "", description: "", live_url: "" })
-            }
-            className="h-11 bg-ink px-5 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
-          >
-            <Plus className="h-4 w-4 mr-2" /> Add Project
-          </Button>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {fields.map((field, index) => (
-          <div
-            key={field.id}
-            className="relative p-6 bg-gray-50 rounded-2xl border border-gray-100 group transition-all hover:border-brand-100 hover:shadow-md"
-          >
-            {editing && (
-              <button
-                type="button"
-                onClick={() => remove(index)}
-                aria-label="Remove project"
-                className="absolute top-4 right-4 p-2 text-gray-400 hover:text-red-500 transition-colors"
-              >
-                <Trash2 className="h-5 w-5" />
-              </button>
-            )}
-
-            <div className="space-y-4">
-              {editing ? (
-                <>
-                  <Input
-                    aria-label="Project name"
-                    {...register(`recentProjects.${index}.project_name`, { validate: (value) => !!value.trim() || "Enter the project name" })}
-                    {...errorProps(`recentProjects-${index}-project_name`, errors.recentProjects?.[index]?.project_name?.message)}
-                    placeholder="Project Name"
-                    className="text-lg"
-                  />
-                  <FieldError id={`recentProjects-${index}-project_name`} message={errors.recentProjects?.[index]?.project_name?.message} />
-                  <textarea
-                    aria-label="Project description"
-                    {...register(`recentProjects.${index}.description`, { validate: (value) => !!value.trim() || "Describe the project" })}
-                    {...errorProps(`recentProjects-${index}-description`, errors.recentProjects?.[index]?.description?.message)}
-                    placeholder="Brief project description..."
-                    className="w-full p-3 text-sm border border-line rounded-xl focus:ring-brand h-24 bg-white"
-                  />
-                  <FieldError id={`recentProjects-${index}-description`} message={errors.recentProjects?.[index]?.description?.message} />
-                  <div className="flex items-center gap-2">
-                    <ExternalLink className="h-4 w-4 text-gray-400" />
-                    <Input
-                      aria-label="Project link"
-                    {...register(`recentProjects.${index}.live_url`)}
-                    {...errorProps(`recentProjects-${index}-live_url`, errors.recentProjects?.[index]?.live_url?.message)}
-                      placeholder="https://..."
-                     
-                    />
-                  </div>
-                  <FieldError id={`recentProjects-${index}-live_url`} message={errors.recentProjects?.[index]?.live_url?.message} />
-                </>
-              ) : (
-                <>
-                  <div className="flex justify-between items-start">
-                    <h4 className="text-xl font-semibold text-ink">
-                      {field.project_name}
-                    </h4>
-                    {field.live_url && (
-                      <a
-                        href={field.live_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="p-2 bg-white rounded-lg shadow-sm text-brand-500 hover:text-brand-600 transition-colors"
-                      >
-                        <ExternalLink className="h-5 w-5" />
-                      </a>
-                    )}
-                  </div>
-                  <p className="text-ink-soft text-sm leading-relaxed">
-                    {field.description}
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
-        ))}
-
-        {fields.length === 0 && !editing && (
-          <div className="col-span-full py-12 text-center bg-gray-50 rounded-2xl border-2 border-dashed border-gray-100">
-            <Layout className="h-12 w-12 text-gray-200 mx-auto mb-4" />
-            <p className="text-ink-soft font-medium">No projects added yet.</p>
-          </div>
-        )}
-      </div>
-    </Card>
+    <DetailCard title="Projects">
+      {!fields.length && !editing && <p className="text-sm text-ink-soft">No projects added yet.</p>}
+      <ul className="grid gap-4 xl:grid-cols-2">{fields.map((field, index) => { const id = `recentProjects-${index}`, wrong = errors.recentProjects?.[index], link = webAddress(field.live_url); return editing ? (
+        <li key={field.id} className="space-y-4 rounded-2xl bg-canvas p-4 sm:p-5">
+          <Field id={`${id}-name`} label="Project name" error={wrong?.project_name?.message}><Input id={`${id}-name`} {...register(`recentProjects.${index}.project_name`, { validate: (value) => !!value.trim() || "Enter the project name" })} {...errorProps(`${id}-name`, wrong?.project_name?.message)} /></Field>
+          <Field id={`${id}-text`} label="What it is" error={wrong?.description?.message}><Textarea id={`${id}-text`} {...register(`recentProjects.${index}.description`, { validate: (value) => !!value.trim() || "Describe the project" })} {...errorProps(`${id}-text`, wrong?.description?.message)} /></Field>
+          <Field id={`${id}-link`} label="Link" error={wrong?.live_url?.message}><Input id={`${id}-link`} placeholder="https://" {...register(`recentProjects.${index}.live_url`)} {...errorProps(`${id}-link`, wrong?.live_url?.message)} /></Field>
+          <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => remove(index)}><Trash2 />Remove</Button></li>
+      ) : <li key={field.id} className="rounded-2xl border border-line p-5"><h3 className="font-semibold text-ink">{field.project_name}</h3><p className="mt-2 text-sm leading-6 text-ink-soft">{field.description}</p>
+        {link && <a href={link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">Open project<ExternalLink aria-hidden="true" className="size-3.5" /></a>}</li>; })}</ul>
+      {editing && <Button type="button" variant="outline" className={fields.length ? "mt-4" : ""} onClick={() => append({ project_name: "", description: "", live_url: "" })}><Plus />Add a project</Button>}
+    </DetailCard>
   );
 });
 ProjectsSection.displayName = "ProjectsSection";
 
+const NETWORKS = [["linkedin", "LinkedIn"], ["github", "GitHub"], ["twitter", "X"]] as const;
 export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
-  const { register, watch, control } = useFormContext<ProfileFormValues>();
-  const { errors } = useFormState({ control });
-  const linkedin = watch("socialProfiles.linkedin");
-  const github = watch("socialProfiles.github");
-  const twitter = watch("socialProfiles.twitter");
-
-  return (
-    <Card className="p-6 border-line bg-white">
-      <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 bg-brand-50 rounded-xl">
-          <Github className="h-5 w-5 text-ink" />
-        </div>
-        <h3 className="text-xl font-bold text-ink">Online Presence</h3>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 mb-2">
-            <Linkedin className="h-4 w-4 text-ink-soft" />
-            <span className="text-xs font-semibold text-ink-soft uppercase">
-              LinkedIn
-            </span>
-          </div>
-          {editing ? (
-            <><Input
-              aria-label="LinkedIn profile"
-              {...register("socialProfiles.linkedin")}
-              {...errorProps("linkedin", errors.socialProfiles?.linkedin?.message)}
-              placeholder="LinkedIn Profile link or username"
-             
-            />
-            <FieldError id="linkedin" message={errors.socialProfiles?.linkedin?.message} /></>
-          ) : (
-            <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
-              <span className="text-sm font-medium text-ink truncate">
-                {linkedin || "Not linked"}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 mb-2">
-            <Github className="h-4 w-4 text-ink" />
-            <span className="text-xs font-semibold text-ink-soft uppercase">
-              GitHub
-            </span>
-          </div>
-          {editing ? (
-            <><Input
-              aria-label="GitHub profile"
-              {...register("socialProfiles.github")}
-              {...errorProps("github", errors.socialProfiles?.github?.message)}
-              placeholder="GitHub Profile link or username"
-             
-            />
-            <FieldError id="github" message={errors.socialProfiles?.github?.message} /></>
-          ) : (
-            <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
-              <span className="text-sm font-medium text-ink truncate">
-                {github || "Not linked"}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 mb-2">
-            <Twitter className="h-4 w-4 text-ink-soft" />
-            <span className="text-xs font-semibold text-ink-soft uppercase">
-              {" "}
-              X
-            </span>
-          </div>
-          {editing ? (
-            <><Input
-              aria-label="X profile"
-              {...register("socialProfiles.twitter")}
-              {...errorProps("twitter", errors.socialProfiles?.twitter?.message)}
-              placeholder="X Profile link or username"
-             
-            />
-            <FieldError id="twitter" message={errors.socialProfiles?.twitter?.message} /></>
-          ) : (
-            <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
-              <span className="text-sm font-medium text-ink truncate">
-                {twitter || "Not linked"}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-    </Card>
-  );
+  const { register, watch, control } = useFormContext<ProfileFormValues>(), { errors } = useFormState({ control });
+  return <DetailCard title="Online profiles">{editing ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">{NETWORKS.map(([key, label]) => { const problem = errors.socialProfiles?.[key]?.message; return (
+      <Field key={key} id={key} label={label} error={problem}><Input id={key} placeholder="Link or user name" {...register(`socialProfiles.${key}`)} {...errorProps(key, problem)} /></Field>); })}</div>
+    : <dl className="space-y-3 text-sm">{NETWORKS.map(([key, label]) => <div key={key} className="flex justify-between gap-4"><dt className="shrink-0 text-ink-soft">{label}</dt><dd className="min-w-0 truncate font-medium text-ink">{watch(`socialProfiles.${key}`) || "Not given"}</dd></div>)}</dl>}</DetailCard>;
 });
 SocialLinksSection.displayName = "SocialLinksSection";

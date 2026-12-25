@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/src/components/ui/button";
 import { useEffect, useState } from "react";
 import { Briefcase, DollarSign, MapPin, Search } from "lucide-react";
 import { JOB_TYPES, PAY_BANDS, payLabel, type JobSearch } from "@/src/lib/jobSearch";
@@ -7,8 +8,8 @@ import LocationOptions, { LOCATION_OPTIONS_ID } from "@/src/components/jobs/Loca
 
 interface SearchSectionProps { search: JobSearch; onChange: (change: Partial<JobSearch>) => void }
 
-const field = "flex min-h-10 items-center gap-2 rounded-lg px-2.5 focus-within:bg-gray-50 lg:border-l lg:border-gray-200 lg:rounded-none";
-const control = "w-full min-w-0 bg-transparent py-2 text-sm text-ink placeholder:text-gray-500";
+const field = "flex min-h-10 items-center gap-2 rounded-lg px-2.5 focus-within:bg-gray-50 lg:border-l lg:border-line lg:rounded-none";
+const control = "w-full min-w-0 bg-transparent py-2 text-sm text-ink placeholder:text-ink-soft";
 
 /** Typed text is searched on Enter or the button; the menus act at once. */
 export default function SearchSection({ search, onChange }: SearchSectionProps) {
@@ -34,18 +35,18 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
         <form role="search" onSubmit={submit} className="rounded-3xl border border-line bg-white p-2 shadow-lg lg:rounded-full">
           <div className="flex flex-col gap-1 lg:flex-row lg:items-center">
             <div className="flex min-h-10 flex-[2] items-center gap-2 px-2.5">
-              <Search size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
+              <Search size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
               <input type="search" aria-label="Job title, skill or keyword" placeholder="Job title, skill or keyword" maxLength={120}
                 value={words} onChange={(event) => setWords(event.target.value)} className={control} />
             </div>
             <div className={`${field} flex-1`}>
-              <MapPin size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
+              <MapPin size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
               <input aria-label="City or country" placeholder="City, country or Remote" maxLength={120} list={LOCATION_OPTIONS_ID}
                 value={place} onChange={(event) => setPlace(event.target.value)} className={control} />
               <LocationOptions />
             </div>
             <div className={field}>
-              <Briefcase size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
+              <Briefcase size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
               <select aria-label="Job type" value={typeValue} className={control}
                 onChange={(event) => onChange({ ...typed(), types: event.target.value ? [event.target.value] : [] })}>
                 <option value="">Any job type</option>
@@ -54,7 +55,7 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
               </select>
             </div>
             <div className={field}>
-              <DollarSign size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
+              <DollarSign size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />
               <select aria-label="Yearly pay" value={payValue} className={control}
                 onChange={(event) => onChange({ ...typed(), ...(event.target.value ? PAY_BANDS[Number(event.target.value)] : { min: undefined, max: undefined }) })}>
                 <option value="">Any pay</option>
@@ -62,7 +63,7 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
                 {PAY_BANDS.map(({ min, max }, index) => <option key={index} value={index}>{payLabel(min, max)}</option>)}
               </select>
             </div>
-            <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-white hover:bg-gray-800">Search</button>
+            <Button className="min-h-11" type="submit">Search</Button>
           </div>
         </form>
       </div>

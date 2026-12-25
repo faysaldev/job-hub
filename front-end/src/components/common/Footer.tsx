@@ -12,7 +12,7 @@ export default function Footer() {
   const { user, isAuthenticated } = useAuth();
   const account = isAuthenticated
     ? { label: user?.role === "admin" ? "Admin portal" : "Dashboard", href: homeFor(user?.role) }
-    : { label: "Sign In", href: "/auth" };
+    : { label: "Sign In", href: "/sign-in" };
   const sections = FOOTER_LINKS.map((section) => section.title === "JobHub" ? { ...section, links: [account, ...section.links] } : section);
   return (
     <footer className="border-t border-line bg-white">

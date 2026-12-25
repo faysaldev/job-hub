@@ -43,18 +43,6 @@ export const interviewsApi = baseApi.injectEndpoints({
       query: ({ interviewId, ...body }) => ({ url: `/interviews/${interviewId}/scorecard`, method: "PATCH", body }),
       invalidatesTags: ["applications"],
     }),
-    // POST /interviews/hire - Hire a candidate
-    hireCandidate: builder.mutation<
-      { success: boolean },
-      { jobId: string; applicantId: string }
-    >({
-      query: (data) => ({
-        url: "/interviews/hire",
-        method: "POST",
-        body: data,
-      }),
-      invalidatesTags: ["applications", "conversations"],
-    }),
     // PATCH /interviews/:interviewId/reschedule - Reschedule an interview
     rescheduleInterview: builder.mutation<
       Interview,
@@ -75,6 +63,5 @@ export const {
   useScheduleInterviewMutation,
   useGetMyInterviewsQuery,
   useUpdateInterviewStatusMutation,
-  useHireCandidateMutation,
   useRescheduleInterviewMutation,
 } = interviewsApi;

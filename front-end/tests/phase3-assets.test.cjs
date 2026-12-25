@@ -28,12 +28,12 @@ test('upload errors expose the specific backend or R2 reason',()=>{
 });
 const read=relative=>fs.readFileSync(path.join(__dirname,'../src',relative),'utf8');
 test('job uploader, rendering and independent profile saves are integrated',()=>{
-  assert.match(read('Page/Recruiter/CreateJobPage.tsx'),/kind: "job-banner"/);
+  assert.match(read('components/hiring/JobFormSteps.tsx'),/kind: "job-banner"/);
   assert.match(read('Page/Jobs/JobsPage.tsx'),/job\.bannerUrl/);
   assert.match(read('Page/Jobs/JobDetailsPage.tsx'),/job\.bannerUrl/);
   const profile=read('components/JobSeeker/JobSeekerProfile.tsx');
   assert.match(profile,/Other profile changes were saved, but the photo was not/);
   assert.match(profile,/if \(editing \|\|/);
   const company=read('components/Recruiter/CompanyProfile.tsx');
-  assert.match(company,/Retry upload/);
+  assert.match(company,/pendingLogo && logoError && <Button/);
 });

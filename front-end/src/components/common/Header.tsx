@@ -11,6 +11,7 @@ import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle, DialogTr
 import { Content as MenuPanel } from "@radix-ui/react-dialog";
 import { useAuth } from "@/src/hooks/useAuth";
 import { activeHref, SITE_LINKS } from "@/src/lib/siteLinks";
+import { signUpPath } from "@/src/lib/signIn";
 import { homeFor } from "@/src/lib/roles";
 import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsApi";
 
@@ -59,8 +60,8 @@ export default function Header({ wide = false }: { wide?: boolean }) {
             </>
           ) : (
             <>
-              <Button asChild variant="ghost"><Link href="/auth">Sign In</Link></Button>
-              <Button asChild><Link href="/auth">Post a Job</Link></Button>
+              <Button asChild variant="ghost"><Link href="/sign-in">Sign In</Link></Button>
+              <Button asChild><Link href={signUpPath("recruiter", "/recruiter/create-job")}>Post a Job</Link></Button>
             </>
           )}
         </div>
@@ -91,8 +92,8 @@ export default function Header({ wide = false }: { wide?: boolean }) {
                     </>
                   ) : (
                     <>
-                      <Button asChild size="lg"><Link href="/auth">Post a Job</Link></Button>
-                      <Button asChild size="lg" variant="outline"><Link href="/auth">Sign In</Link></Button>
+                      <Button asChild size="lg"><Link href={signUpPath("recruiter", "/recruiter/create-job")}>Post a Job</Link></Button>
+                      <Button asChild size="lg" variant="outline"><Link href="/sign-in">Sign In</Link></Button>
                     </>
                   )}
                 </div>

@@ -1,396 +1,96 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useAuth } from "@/src/hooks/useAuth";
-import {
-  Briefcase,
-  Calendar,
-  Award,
-  TrendingUp,
-  Target,
-  CheckCircle,
-  Clock,
-  FileText,
-  Sparkles,
-  ArrowUpRight,
-  Bell,
-  Zap,
-  BarChart3,
-  Activity,
-  ArrowRight,
-  Shield,
-} from "lucide-react";
-import { Card } from "@/src/components/ui/card";
-import { Button } from "@/src/components/ui/button";
-import { Badge } from "@/src/components/ui/badge";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import gsap from "gsap";
+import { BadgeCheck, BriefcaseBusiness, CalendarCheck2, CalendarClock, CalendarDays, FileText, HandCoins, MailOpen, MessageSquare, PartyPopper, Search, Target, UserRound } from "lucide-react";
 import JobSeekerLayout from "@/src/components/JobSeeker/JobSeekerLayout";
-import { useOpenAsset } from "@/src/components/assets/SecureAssetLink";
-import { useGetActivitiesQuery } from "@/src/redux/features/seeker/seekerApi";
+import CompanyLogo from "@/src/components/common/CompanyLogo";
+import { StageBars, TimeBars } from "@/src/components/dashboard/charts";
+import { DashboardLoading, InterviewRow, Panel, Quiet, StatTile, TodoList, type Todo } from "@/src/components/dashboard/parts";
+import { ErrorState } from "@/src/components/feedback/StateViews";
+import { PageHeader } from "@/src/components/layout/workspaceUi";
+import { Badge } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { useAuth } from "@/src/hooks/useAuth";
+import { formatJobSalary, hasValidSalary } from "@/src/lib/jobPresentation";
+import { counted, stageOf } from "@/src/lib/stages";
+import { useGetSeekerDashboardStatsQuery, type ProfileGap, type SeekerDashboardStats } from "@/src/redux/features/generals/generalsApi";
 import { useGetRecommendedJobsQuery } from "@/src/redux/features/matching/matchingApi";
-import { useGetSeekerDashboardStatsQuery } from "@/src/redux/features/generals/generalsApi";
 
-interface StatDef {
-  title: string;
-  value: number | string;
-  icon: React.ElementType;
-  trend: string;
-  trendUp: boolean;
-  href: string;
+const GAPS: Record<ProfileGap, string> = { headline: "Add a headline", skills: "Add your skills", experience: "Add your work experience", resume: "Upload a resume", about: "Write a few lines about yourself",
+  projects: "Show a project", education: "Add your education", photo: "Add a photo", location: "Add your location" };
+
+function todos({ waiting }: SeekerDashboardStats): Todo[] {
+  return [
+    waiting.jobOffers > 0 && { href: "/job-seeker/applications", icon: PartyPopper, title: `Answer ${counted(waiting.jobOffers, "job offer")}`, text: "Accept or decline before it runs out" },
+    waiting.interviewTimes > 0 && { href: "/job-seeker/interviews", icon: CalendarClock, title: `Choose a time for ${counted(waiting.interviewTimes, "interview")}`, text: "The employer is waiting for your pick" },
+    waiting.tests > 0 && { href: "/job-seeker/tests", icon: BadgeCheck, title: `Take ${counted(waiting.tests, "skill test")}`, text: "An employer asked you to do this" },
+    waiting.talkOffers > 0 && { href: "/job-seeker/offers", icon: HandCoins, title: `Answer ${counted(waiting.talkOffers, "offer to talk", "offers to talk")}`, text: "Companies that found your profile" },
+    waiting.messages > 0 && { href: "/job-seeker/messages", icon: MessageSquare, title: `Read ${counted(waiting.messages, "new message")}`, text: "From employers" },
+  ].filter((item) => !!item);
 }
 
-function StatCard({ stat }: { stat: StatDef }) {
+function Overview({ data }: { data: SeekerDashboardStats }) {
+  const { applications, interviews, profileStrength, profileGaps, recent } = data;
+  const { data: matches } = useGetRecommendedJobsQuery({ page: 1, limit: 3 }, { refetchOnMountOrArgChange: true });
   return (
-    <Link href={stat.href}>
-      <Card className="stats-card group relative h-full overflow-hidden border border-line bg-white/95 p-6 backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-brand-300">
-        <div className="mb-5 flex items-start justify-between">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-white shadow-lg transition-transform duration-300 group-hover:scale-105">
-            <stat.icon className="h-6 w-6" />
-          </div>
-          {stat.trendUp && (
-            <Badge className="border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-700">
-              <ArrowUpRight className="mr-1 h-3 w-3" />
-              Up
-            </Badge>
-          )}
-        </div>
-        <p className="text-3xl font-semibold tracking-tight text-ink">
-          {stat.value ?? "-"}
-        </p>
-        <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-ink-soft">
-          {stat.title}
-        </p>
-        <p className="mt-2 text-sm font-medium text-ink-soft">
-          {stat.trend}
-        </p>
-      </Card>
-    </Link>
-  );
-}
-
-const JobSeekerDashboard = () => {
-  const { openAsset } = useOpenAsset();
-  const { user, isAuthenticated, sessionChecked: rehydrated } = useAuth();
-  const router = useRouter();
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (rehydrated && !isAuthenticated) router.replace("/auth");
-  }, [isAuthenticated, rehydrated, router]);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".dashboard-header",
-        { opacity: 0, y: -20 },
-        { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" },
-      );
-      gsap.fromTo(
-        ".stats-card",
-        { opacity: 0, y: 24 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.5,
-          stagger: 0.08,
-          delay: 0.2,
-          ease: "power2.out",
-        },
-      );
-      gsap.fromTo(
-        ".main-content",
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.6, delay: 0.45, ease: "power2.out" },
-      );
-    }, containerRef);
-    return () => ctx.revert();
-  }, []);
-
-  const { data: activityData } = useGetActivitiesQuery(undefined, { skip: !isAuthenticated });
-  const { data: seekerStatsData } = useGetSeekerDashboardStatsQuery(undefined, { skip: !isAuthenticated });
-  const { data: recommended } = useGetRecommendedJobsQuery({ page: 1, limit: 3 }, { skip: !isAuthenticated, refetchOnMountOrArgChange: true });
-
-  const apiStats = seekerStatsData as any;
-  const activities: any[] = (activityData as any)?.slice(0, 5) ?? [];
-  const profileStrength = apiStats?.profileStrength ?? 0;
-
-  const stats: StatDef[] = [
-    {
-      title: "Applied Jobs",
-      value: apiStats?.applications?.total ?? "-",
-      icon: Briefcase,
-      trend: apiStats?.applications?.thisWeek
-        ? `+${apiStats.applications.thisWeek} this week`
-        : "Total applications",
-      trendUp: (apiStats?.applications?.thisWeek ?? 0) > 0,
-      href: "/job-seeker/applications",
-    },
-    {
-      title: "Interviews",
-      value: apiStats?.interviews?.total ?? "-",
-      icon: Calendar,
-      trend: "Scheduled and upcoming",
-      trendUp: (apiStats?.interviews?.total ?? 0) > 0,
-      href: "/job-seeker/interviews",
-    },
-    {
-      title: "Hired",
-      value: apiStats?.applications?.hired ?? "-",
-      icon: Award,
-      trend: "Successful placements",
-      trendUp: (apiStats?.applications?.hired ?? 0) > 0,
-      href: "/job-seeker/applications",
-    },
-    {
-      title: "Profile Strength",
-      value: profileStrength ? `${profileStrength}%` : "-",
-      icon: TrendingUp,
-      trend: "Profile completion score",
-      trendUp: profileStrength >= 70,
-      href: "/job-seeker/profile",
-    },
-  ];
-
-  if (!user) return null;
-
-  return (
-    <JobSeekerLayout>
-      <div ref={containerRef} className="mx-auto max-w-7xl space-y-8">
-        <section className="dashboard-header">
-          <div className="relative overflow-hidden rounded-3xl bg-ink p-7 text-white shadow-2xl md:p-9">
-            <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/20 to-transparent" />
-            <div className="relative z-10 grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
-              <div>
-                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white/90 backdrop-blur-sm">
-                  <Shield className="h-4 w-4" />
-                  <span>Your job search</span>
-                </div>
-                <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
-                  Welcome back, {user.name}!
-                </h1>
-                <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-white/75">
-                  Track your applications, strengthen your profile, and keep
-                  momentum toward the right opportunity.
-                </p>
-              </div>
-              <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                <Link href="/job">
-                  <Button className="h-12 w-full bg-white px-6 font-semibold text-ink hover:bg-gray-200">
-                    <Briefcase className="mr-2 h-4 w-4" />
-                    Browse Jobs
-                  </Button>
-                </Link>
-                {apiStats && <Button
-                  variant="outline"
-                  className="h-12 border-white/30 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
-                  onClick={() => { if (apiStats.resumeLink) void openAsset(apiStats.resumeLink); else router.push("/job-seeker/profile"); }}
-                >
-                  <FileText className="mr-2 h-4 w-4" />
-                  {apiStats.resumeLink ? "View Resume" : "Add a Resume"}
-                </Button>}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => (
-            <StatCard key={stat.title} stat={stat} />
-          ))}
-        </section>
-
-        <section className="main-content grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <Card className="relative overflow-hidden border border-line bg-white/95 p-7 backdrop-blur">
-              <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="mb-3 flex items-center gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink text-white">
-                      <Zap className="h-5 w-5" />
-                    </div>
-                    <span className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
-                      Profile Boost
-                    </span>
-                  </div>
-                  <h2 className="text-2xl font-semibold tracking-tight text-ink">
-                    Get noticed by recruiters
-                  </h2>
-                  <p className="mt-2 max-w-md text-sm font-medium leading-6 text-ink-soft">
-                    Complete your profile to improve matching quality and make
-                    your applications stronger.
-                  </p>
-                </div>
-                <Link href="/job-seeker/profile" className="shrink-0">
-                  <Button className="h-12 bg-ink px-7 font-semibold text-white hover:bg-ink-hover">
-                    Update Profile
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </Link>
-              </div>
-              <Sparkles className="absolute -bottom-8 -right-8 h-44 w-44 rotate-12 text-ink/5" />
-            </Card>
-
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <Card className="border border-line bg-white/95 p-6 backdrop-blur">
-                <div className="mb-5 flex items-center justify-between">
-                  <h3 className="flex items-center gap-2 font-semibold text-ink">
-                    <Activity className="h-5 w-5" />
-                    Recent Activity
-                  </h3>
-                  {activities.length > 0 && (
-                    <Badge className="border border-line bg-canvas text-xs font-semibold uppercase tracking-wide text-ink">
-                      {activities.length} events
-                    </Badge>
-                  )}
-                </div>
-                <div className="space-y-4">
-                  {activities.length > 0 ? (
-                    activities.map((act: any, i: number) => (
-                      <div
-                        key={act._id ?? i}
-                        className="flex items-start gap-3 rounded-2xl bg-canvas p-3"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-ink">
-                          <Clock className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-ink">
-                            {act.activityTitle || "Activity"}
-                          </p>
-                          <p className="mt-0.5 text-xs font-semibold text-ink-soft">
-                            {act.date
-                              ? new Date(act.date).toLocaleDateString(
-                                  "en-US",
-                                  {
-                                    month: "short",
-                                    day: "numeric",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  },
-                                )
-                              : "Recently"}
-                          </p>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="rounded-3xl border border-dashed border-line bg-canvas py-8 text-center">
-                      <BarChart3 className="mx-auto mb-2 h-10 w-10 text-gray-400" />
-                      <p className="text-sm font-medium text-ink-soft">
-                        No activity yet. Start applying!
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </Card>
-
-              <Card className="relative overflow-hidden border-none bg-ink p-6 text-white">
-                <div className="absolute right-0 top-0 h-28 w-28 rounded-bl-[3rem] bg-white/10" />
-                <div className="relative z-10">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-                    <Sparkles className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-xl font-semibold">Jobs for you</h3>
-                  {recommended?.jobs.length ? (
-                    <ul className="mt-4 space-y-2">
-                      {recommended.jobs.map((job) => (
-                        <li key={job._id}>
-                          <Link href={`/job/${job._id}`} className="flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-sm hover:bg-white/20">
-                            <span className="min-w-0"><span className="block truncate font-bold">{job.title}</span><span className="block truncate text-xs text-white/75">{job.company?.companyName}</span></span>
-                            <span className="shrink-0 font-semibold">{job.match.score}%</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-3 text-sm leading-6 text-white/75">
-                      {recommended?.needsSkills ? "Add skills to your profile to see jobs that fit you." : "New jobs that fit your profile appear here."}
-                    </p>
-                  )}
-                  <Link href={recommended?.needsSkills ? "/job-seeker/profile" : "/job-seeker/recommended"}>
-                    <Button className="mt-6 h-11 w-full bg-white font-semibold text-ink hover:bg-gray-200">
-                      {recommended?.needsSkills ? "Add skills" : "See all jobs for you"}
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                </div>
-                <Target className="absolute -bottom-10 -right-10 h-36 w-36 text-white/10" />
-              </Card>
-            </div>
-          </div>
-
-          <aside className="space-y-6">
-            <Card className="border border-line bg-white/95 p-6 backdrop-blur">
-              <h3 className="mb-5 flex items-center gap-2 text-lg font-semibold text-ink">
-                <BarChart3 className="h-5 w-5" />
-                Profile Strength
-              </h3>
-              <div className="mb-3 flex items-end justify-between">
-                <span className="text-sm font-semibold text-ink-soft">
-                  Completion
-                </span>
-                <span className="text-3xl font-semibold text-ink">
-                  {profileStrength}%
-                </span>
-              </div>
-              <div className="mb-5 h-3 w-full overflow-hidden rounded-full bg-gray-200">
-                <div
-                  className="h-3 rounded-full bg-ink shadow-sm transition-all duration-700"
-                  style={{ width: `${profileStrength}%` }}
-                />
-              </div>
-              <ul className="space-y-3">
-                {[
-                  { label: "Basic info completed", done: profileStrength > 0 },
-                  { label: "Resume uploaded", done: !!apiStats?.resumeLink },
-                  { label: "Add portfolio link", done: profileStrength >= 90 },
-                ].map((item) => (
-                  <li
-                    key={item.label}
-                    className={`flex items-center gap-3 rounded-2xl p-3 text-sm font-semibold ${
-                      item.done
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "border border-dashed border-line text-ink-soft"
-                    }`}
-                  >
-                    {item.done ? (
-                      <CheckCircle className="h-4 w-4 shrink-0" />
-                    ) : (
-                      <div className="h-4 w-4 shrink-0 rounded-full border-2 border-line" />
-                    )}
-                    {item.label}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-
-            <Card className="border border-line bg-white/95 p-6 backdrop-blur">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-ink">
-                <Bell className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-semibold text-ink">
-                Stay interview-ready
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-ink-soft">
-                Keep your resume and profile current so recruiters can evaluate
-                you faster.
-              </p>
-              <Link href="/job-seeker/interviews">
-                <Button
-                  variant="outline"
-                  className="mt-5 h-11 w-full border-line font-semibold text-ink hover:bg-canvas"
-                >
-                  View Interviews
-                </Button>
-              </Link>
-            </Card>
-          </aside>
-        </section>
+    <div className="jh-rise space-y-6">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <StatTile href="/job-seeker/applications" icon={BriefcaseBusiness} label="Applications" value={applications.total} note={applications.thisWeek ? `${applications.thisWeek} in the last 7 days` : "None in the last 7 days"} />
+        <StatTile href="/job-seeker/interviews" icon={CalendarDays} label="Interviews ahead" value={interviews.total} note={interviews.total ? "On your calendar" : "Nothing planned"} />
+        <StatTile href="/job-seeker/applications" icon={CalendarCheck2} label="Hired" value={applications.hired} note={applications.hired ? "Well done" : "Your next step"} />
+        <StatTile href="/job-seeker/profile" icon={UserRound} label="Profile" value={`${profileStrength}%`} note={profileGaps.length ? `${counted(profileGaps.length, "part")} to add` : "Complete"} />
       </div>
-    </JobSeekerLayout>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-6">
+          <Panel title="Waiting for you"><TodoList items={todos(data)} done="Nothing is waiting for your answer." /></Panel>
+          <Panel title="Your latest applications" link={{ href: "/job-seeker/applications", label: "See all" }}>
+            {!recent.length ? <Quiet icon={Search}>You have not applied yet. <Link href="/job" className="font-medium text-ink underline">Find a job</Link></Quiet> :
+              <ul>{recent.map((row) => { const stage = stageOf(row.status), company = row.job_id?.company?.companyName || "Company"; return (
+                <li key={row._id} className="flex items-center gap-3.5 border-b border-line py-3.5 first:pt-0 last:border-0 last:pb-0"><CompanyLogo name={company} src={row.job_id?.company?.companyLogo} />
+                  <span className="min-w-0 flex-1">{row.job_id ? <Link href={`/job/${row.job_id._id}`} className="block truncate font-medium text-ink hover:underline">{row.job_id.title}</Link> : <span className="block text-ink-soft">This job was removed</span>}
+                    <span className="flex items-center gap-1.5 truncate text-sm text-ink-soft">{company}{row.viewedAt && row.status === "applied" && <><span aria-hidden="true">·</span><MailOpen aria-hidden="true" className="size-3.5 shrink-0" />Seen by the employer</>}</span></span>
+                  <Badge variant={stage.badge}>{stage.label}</Badge></li>); })}</ul>}
+          </Panel>
+          {applications.total > 0 && <div className="grid gap-6 md:grid-cols-2">
+            <Panel title="Where they stand"><StageBars rows={applications.stages} /></Panel>
+            <Panel title="Sent each week"><TimeBars rows={applications.perWeek} label="Applications sent each week" weekly /></Panel></div>}
+        </div>
+        <div className="grid min-w-0 gap-6">
+          <Panel title="Next interviews" link={interviews.total ? { href: "/job-seeker/interviews", label: "See all" } : undefined}>
+            {!interviews.next.length ? <Quiet icon={CalendarDays}>No interviews planned. They appear here as soon as one is set.</Quiet> :
+              <ul>{interviews.next.map((row) => <InterviewRow key={row._id} interview={row} title={row.job_id?.title || "Interview"} text={row.job_id?.company?.companyName} />)}</ul>}
+          </Panel>
+          <Panel title="Your profile" link={{ href: "/job-seeker/profile", label: "Edit" }}>
+            <div className="flex items-center justify-between text-sm"><span className="text-ink-soft">Complete</span><span className="font-semibold text-ink tabular-nums">{profileStrength}%</span></div>
+            <progress value={profileStrength} max={100} aria-label="Profile completed" className="jh-progress mt-2" />
+            {profileGaps.length ? <ul className="mt-4 space-y-2.5 text-sm">{profileGaps.slice(0, 4).map((gap) => <li key={gap}><Link href="/job-seeker/profile" className="flex items-center gap-2.5 text-ink hover:underline"><span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-line-strong" />{GAPS[gap]}</Link></li>)}</ul>
+              : <p className="mt-4 text-sm text-ink-soft">Everything is filled in.</p>}
+          </Panel>
+          <Panel title="Jobs for you" link={matches?.jobs.length ? { href: "/job-seeker/recommended", label: "See all" } : undefined}>
+            {matches?.jobs.length ? <ul className="-mx-2 space-y-1">{matches.jobs.map((job) => <li key={job._id}><Link href={`/job/${job._id}`} className="flex items-center gap-3.5 rounded-xl px-2 py-2.5 hover:bg-gray-50">
+              <CompanyLogo name={job.company?.companyName || job.title} src={job.company?.companyLogo} /><span className="min-w-0 flex-1"><span className="block truncate font-medium text-ink">{job.title}</span>
+                <span className="block truncate text-sm text-ink-soft">{hasValidSalary(job.salaryMin, job.salaryMax) ? formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency) : job.company?.companyName}</span></span>
+              <Badge variant="brand">{job.match.score}% match</Badge></Link></li>)}</ul>
+              : <Quiet icon={Target}>{matches?.needsSkills ? <><Link href="/job-seeker/profile" className="font-medium text-ink underline">Add your skills</Link> to see jobs that fit you.</> : "Jobs that fit your profile appear here."}</Quiet>}
+          </Panel>
+        </div>
+      </div>
+    </div>
   );
-};
+}
 
-export default JobSeekerDashboard;
+function Dashboard() {
+  const { user } = useAuth();
+  const { data, isError, refetch } = useGetSeekerDashboardStatsQuery(undefined, { refetchOnMountOrArgChange: true });
+  return (
+    <div className="space-y-8">
+      <PageHeader kicker="Overview" title={`Hello, ${user?.name?.split(" ")[0] || "there"}`} action={<div className="flex flex-wrap gap-2.5">
+        <Button asChild variant="outline"><Link href="/job-seeker/profile"><FileText />{data && !data.resumeLink ? "Add a resume" : "My profile"}</Link></Button><Button asChild><Link href="/job"><Search />Find jobs</Link></Button></div>}>
+        Your job search today.</PageHeader>
+      {data ? <Overview data={data} /> : isError ? <ErrorState title="Your overview could not be loaded" description="Check your connection and try again." onRetry={() => void refetch()} /> : <DashboardLoading />}
+    </div>
+  );
+}
+
+// The layout decides who may be here, so nothing is asked from the API before that.
+export default function JobSeekerDashboard() { return <JobSeekerLayout><Dashboard /></JobSeekerLayout>; }

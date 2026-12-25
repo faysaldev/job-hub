@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { NativeSelect } from "@/src/components/ui/native-select";
 import { useState, useEffect, useCallback, useMemo, memo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -176,7 +177,7 @@ const Jobs = () => {
             <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
               <aside className="filters-section flex-shrink-0 lg:w-80" aria-label="Job filters">
                 <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-gray-300 bg-white text-sm font-semibold text-ink lg:hidden">
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line-strong bg-white text-sm font-semibold text-ink lg:hidden">
                   <SlidersHorizontal size={16} aria-hidden="true" /> {showFilters ? "Hide filters" : `Filters${active.length ? ` (${active.length})` : ""}`}
                 </button>
                 <div className={`space-y-5 max-lg:mt-4 ${showFilters ? "" : "max-lg:hidden"}`}>
@@ -201,20 +202,20 @@ const Jobs = () => {
                       </p>
                     </div>
                     <label className="flex items-center gap-2 text-sm font-medium text-ink-soft">Sort by
-                      <select value={search.sort} onChange={(event) => update({ sort: event.target.value })}
-                        className="rounded-control border border-line-strong bg-white px-3 py-2 text-sm text-ink">
+                      <NativeSelect className="mt-1.5" value={search.sort} onChange={(event) => update({ sort: event.target.value })}
+                       >
                         {SORTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-                      </select>
+                      </NativeSelect>
                     </label>
                   </div>
                   {active.length > 0 && (
                     <ul aria-label="Active filters" className="mt-4 flex flex-wrap gap-2">
                       {active.map(({ key, label, remove }) => (
                         <li key={key}>
-                          <button type="button" onClick={() => update(remove)} aria-label={`Remove filter ${label}`}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100">
+                          <Button variant="outline" type="button" onClick={() => update(remove)} aria-label={`Remove filter ${label}`}
+                           >
                             {label} <X size={12} aria-hidden="true" />
-                          </button>
+                          </Button>
                         </li>
                       ))}
                       <li><button type="button" onClick={reset} className="px-2 py-1 text-xs font-semibold text-brand underline">Clear all</button></li>

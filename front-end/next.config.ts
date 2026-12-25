@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
       ...(mediaHost ? [{ protocol: "https" as const, hostname: mediaHost }] : []),
     ],
   },
+  // Pages that moved. Links in emails, notifications and bookmarks keep working.
+  redirects: async () => [
+    { source: "/auth", destination: "/sign-in", permanent: true },
+    { source: "/recruiter/interviews", destination: "/recruiter/interview-schedule", permanent: true },
+  ],
   turbopack: {
     root: path.resolve(__dirname),
   },

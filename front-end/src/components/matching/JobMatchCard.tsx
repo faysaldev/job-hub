@@ -17,7 +17,7 @@ export default function JobMatchCard({ jobId }: { jobId: string }) {
     <h3 className="flex items-center gap-2 text-lg font-semibold text-ink"><Target className="h-5 w-5" /> How you match</h3>
     {!match ? <p className="mt-3 text-sm text-ink-soft"><Link href="/job-seeker/profile" className="font-bold text-ink underline underline-offset-4">Add your skills</Link> to see how well this job fits you.</p> : <>
       <p className="mt-3 flex items-baseline gap-2 text-ink"><span className="text-3xl font-semibold">{match.score}%</span><span className="text-sm font-semibold text-ink-soft">{matchLevel(match.score)}</span></p>
-      <dl className="my-4 space-y-1.5 border-y border-gray-100 py-4 text-sm">{(Object.entries(match.parts) as [MatchPart, number][]).map(([part, value]) =>
+      <dl className="my-4 space-y-1.5 border-y border-line py-4 text-sm">{(Object.entries(match.parts) as [MatchPart, number][]).map(([part, value]) =>
         <div key={part} className="flex justify-between gap-3"><dt className="text-ink-soft">{PART_LABELS[part]}</dt><dd className="font-semibold text-ink">
           {part === "skills" ? `${match.matchedSkills.length} of ${match.matchedSkills.length + match.missingSkills.length}` : partLevel(value)}</dd></div>)}</dl>
       <MatchSkills match={match} />

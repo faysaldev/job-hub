@@ -39,13 +39,13 @@ export const useAuth = (): UseAuthReturn => {
     dispatch(baseApi.util.resetApiState());
     localStorage.removeItem("user");
     localStorage.removeItem("token");
-    router.replace("/auth");
+    router.replace("/sign-in");
   }, [dispatch, router]);
 
   const redirectIfUnauthorized = useCallback(
     (allowedRoles?: AuthUser["role"][]): boolean => {
       if (!sessionChecked) return false;
-      if (!user || !token) { router.replace("/auth"); return false; }
+      if (!user || !token) { router.replace("/sign-in"); return false; }
       if (allowedRoles && !allowedRoles.includes(user.role)) {
         router.replace(homeFor(user.role));
         return false;

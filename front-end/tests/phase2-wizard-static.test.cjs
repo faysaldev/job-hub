@@ -6,19 +6,18 @@ const path=require('node:path');
 const src = p => fs.readFileSync(path.join(__dirname,'..','src',p),'utf8');
 test('create wizard supports native mouse selections, date and inline API validation',()=>{
   const content=src('Page/Recruiter/CreateJobPage.tsx');
-  assert.match(content, /<select[\s\S]+aria-label="Job subcategory"/);
-  assert.match(content, /type="date"/);
+  const steps=src('components/hiring/JobFormSteps.tsx');
+  assert.match(steps, /<NativeSelect[\s\S]+id="subcategory"/);
+  assert.match(steps, /id="applicationDeadline" type="date"/);
   assert.match(content, /localDeadlineToISO/);
   assert.match(content, /apiFieldErrors\(error\)/);
-  assert.match(content, /errors\.applicationDeadline/);
-  assert.match(content, /errors\.requirements/);
+  assert.match(steps, /errors\.applicationDeadline/);
+  assert.match(steps, /errorProps\(`list-\$\{name\}`/);
 });
 test('review displays responsibilities, benefits and separate skill chips',()=>{
-  const content=src('Page/Recruiter/CreateJobPage.tsx');
-  assert.match(content,/const responsibilities = useWatch/);
-  assert.match(content,/const benefits = useWatch/);
-  assert.match(content,/skills\?\.map/);
-  assert.match(content,/val\.split\(\/\[,\\n\]\+\//);
+  const content=src('components/hiring/JobFormSteps.tsx');
+  for (const list of ['requirements','responsibilities','benefits','skills']) assert.match(content,new RegExp(`job\\.${list}`),list);
+  assert.match(content,/name === "skills" \? text\.split\(\/\[,\\n\]\+\//);
 });
 test('job search uses a structured remote filter and server-driven facets',()=>{
   const content=src('Page/Jobs/JobsPage.tsx');

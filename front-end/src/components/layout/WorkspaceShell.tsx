@@ -1,31 +1,23 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { Content as MenuPanel } from "@radix-ui/react-dialog";
 import Header from "@/src/components/common/Header";
 import SideMenu from "@/src/components/layout/SideMenu";
 import { Button } from "@/src/components/ui/button";
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from "@/src/components/ui/dialog";
-import { useAuth } from "@/src/hooks/useAuth";
+import { useRequireAccount } from "@/src/hooks/useRequireAccount";
 import { WORKSPACES } from "@/src/lib/navigation";
-import { homeFor } from "@/src/lib/roles";
 import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
 
 export default function WorkspaceShell({ role, children }: { role: "recruiter" | "seeker"; children: ReactNode }) {
-  const { user, isAuthenticated, sessionChecked } = useAuth();
-  const router = useRouter();
+  const allowed = useRequireAccount(role);
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   useEffect(() => { setMobileOpen(false); }, [pathname]);
-  useEffect(() => {
-    if (!sessionChecked) return;
-    if (user && user.role !== role) router.replace(homeFor(user.role));
-    else if (!isAuthenticated) router.replace("/auth");
-  }, [isAuthenticated, sessionChecked, role, router, user]);
-
-  if (!sessionChecked || !isAuthenticated || !user || user.role !== role) return <WorkspaceLoading />;
+  if (!allowed) return <WorkspaceLoading />;
   const { title, label, groups } = WORKSPACES[role];
   return (
     <div className="jobhub-workspace min-h-screen bg-canvas">

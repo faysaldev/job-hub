@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { baseApi } from "@/src/redux/baseApi/baseApi";
+import type { NextInterview } from "@/src/components/dashboard/parts";
+import type { DayCount } from "@/src/lib/stages";
 import { ApiResponse, Job } from "@/src/types";
 
 export interface DiscoveryJob {
@@ -50,17 +52,18 @@ export interface SubcategoryStat {
   count: number;
 }
 
+interface DashboardJob { _id: string; title: string; company?: { _id?: string; companyName?: string; companyLogo?: string } | null }
+interface StageCount { stage: string; count: number }
+export type ProfileGap = "headline" | "skills" | "experience" | "resume" | "about" | "projects" | "education" | "photo" | "location";
 export interface SeekerDashboardStats {
   profileStrength: number;
+  profileGaps: ProfileGap[];
   resumeLink: string;
-  applications: {
-    total: number;
-    thisWeek: number;
-    hired: number;
-  };
-  interviews: {
-    total: number;
-  };
+  applications: { total: number; thisWeek: number; hired: number; stages: StageCount[]; perWeek: DayCount[] };
+  /** Only interviews that are still ahead. */
+  interviews: { total: number; next: Array<NextInterview & { job_id?: DashboardJob | null }> };
+  waiting: { interviewTimes: number; jobOffers: number; talkOffers: number; tests: number; messages: number };
+  recent: Array<{ _id: string; status: string; viewedAt?: string; createdAt: string; updatedAt: string; job_id?: DashboardJob | null }>;
 }
 
 export interface ContactFormData {
@@ -72,21 +75,21 @@ export interface ContactFormData {
 }
 
 export interface RecruiterDashboardStats {
-  activeJobs: {
-    total: number;
-    percentage: number;
-  };
-  applicants: {
-    total: number;
-    percentage: number;
-  };
+  activeJobs: { total: number; percentage: number };
+  /** `percentage` compares the last 30 days with the 30 before. */
+  applicants: { total: number; percentage: number; recent: number; previous: number; stages: StageCount[]; perDay: DayCount[];
+    newest: Array<{ _id: string; status: string; createdAt: string; viewedAt?: string; applicant?: { _id: string; name: string; image?: string } | null; job_id?: { title: string } | null }> };
   avgSalary: number;
   avgSalaryCurrency?: string;
   openJobs: number;
   scheduledJobs: number;
   publishedJobs: number;
   quota: { used: number; limit: number; overLimit: number };
-  interviews: { total: number };
+  /** Only interviews that are still ahead. */
+  interviews: { total: number; next: Array<NextInterview & { job_id?: { title: string } | null; interviewee?: { name: string; image?: string } | null }> };
+  waiting: { newApplicants: number; toFinish: number; offersOut: number; offersAccepted: number; drafts: number; messages: number };
+  closing: Array<{ _id: string; title: string; applicationDeadline: string; applicants: number }>;
+  teamRole: "owner" | "admin" | "recruiter" | "interviewer";
 }
 
 export const generalsApi = baseApi.injectEndpoints({
@@ -153,7 +156,7 @@ export const generalsApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiResponse<SeekerDashboardStats>) =>
         response.data,
-      providesTags: ["applications", "jobs", "activities"],
+      providesTags: ["applications", "jobs", "activities", "jobSeekerProfile", "messages", "interviews", "skillTests", "talent"],
     }),
 
     // GET /generals/applied-job-ids - Get IDs of jobs user has applied for
@@ -193,7 +196,7 @@ export const generalsApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiResponse<RecruiterDashboardStats>) =>
         response.data,
-      providesTags: ["applications", "jobs"],
+      providesTags: ["applications", "jobs", "messages", "interviews", "billing"],
     }),
   }),
 });

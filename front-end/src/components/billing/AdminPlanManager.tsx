@@ -28,7 +28,7 @@ export default function AdminPlanManager() {
   const [copyKey, setCopyKey] = useState("");
   const [copyName, setCopyName] = useState("");
   const [showEditor, setShowEditor] = useState(false);
-  useEffect(() => { if (rehydrated && !user) router.replace("/auth"); }, [rehydrated, user, router]);
+  useEffect(() => { if (rehydrated && !user) router.replace("/sign-in"); }, [rehydrated, user, router]);
   const open = (plan?: BillingPlan) => {
     setEditing(plan || null); const value = plan ? { ...plan, limits: { ...plan.limits }, features: [...plan.features] } : { ...blank, limits: { ...blank.limits } };
     setDraft(value); setFeatures(value.features.join("\n")); setShowEditor(true);

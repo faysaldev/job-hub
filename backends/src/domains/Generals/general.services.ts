@@ -1,17 +1,12 @@
-import mongoose from "mongoose";
-import { activeOwnerFilter, companyForActor } from "../Company/company.access";
+import { activeOwnerFilter } from "../Company/company.access";
 import Company from "../Company/company.model";
 import Review from "../Reviews/review.model";
-import { getUsage, currentEntitlement } from "../Billing/billing.entitlements";
-import { jobOwnerFilter, postedAtField, publicJobFilter, YEARLY_PAY_FACTORS } from "../Jobs/job.lifecycle";
-import Interview from "../Interviews/interviews.model";
+import { postedAtField, publicJobFilter } from "../Jobs/job.lifecycle";
 import Job from "../Jobs/job.model";
 import Notification from "../Notifications/notifications.model";
 import SavedJob from "../SavedJobs/savedjob.model";
 import Application from "../Applications/application.model";
-import Seeker, { ISeeker } from "../Seeker/seeker.model";
-import User from "../User/user.model";
-import { profileStrength } from "../Seeker/profile-strength";
+import { getRecruiterDashboardStats, getSeekerDashboardStats } from "./general.dashboards";
 import Contact, { IContact } from "./contact.model";
 
 const getHeaderStats = async (userId: string) => {
@@ -119,41 +114,6 @@ const getTopJobs = async () => {
     .lean();
 };
 
-const getSeekerDashboardStats = async (userId: string) => {
-  const startOfWeek = new Date();
-  startOfWeek.setDate(startOfWeek.getDate() - 7);
-
-  const [seeker, account, totalApplications, weeklyApplications, hiredApplications] =
-    await Promise.all([
-      Seeker.findOne({ userId }).lean(),
-      User.findById(userId).select("image").lean(),
-      Application.countDocuments({ applicant: userId, isWithdrawn: { $ne: true } }),
-      Application.countDocuments({
-        applicant: userId, isWithdrawn: { $ne: true },
-        createdAt: { $gte: startOfWeek },
-      }),
-      Application.countDocuments({ applicant: userId, status: "hired", isWithdrawn: { $ne: true } }),
-    ]);
-
-  // Dynamic import or mongoose.model to avoid circular dependency if any
-  const interviewCount = await mongoose
-    .model("Interview")
-    .countDocuments({ interviewee: userId });
-
-  return {
-    profileStrength: profileStrength(seeker as Partial<ISeeker> | null, account?.image),
-    resumeLink: seeker?.resume?.resumeLink || "",
-    applications: {
-      total: totalApplications,
-      thisWeek: weeklyApplications,
-      hired: hiredApplications,
-    },
-    interviews: {
-      total: interviewCount,
-    },
-  };
-};
-
 const getAppliedJobIds = async (userId: string) => {
   const applications = await Application.find({ applicant: userId, isWithdrawn: { $ne: true } })
     .select("job_id")
@@ -169,48 +129,6 @@ const getSavedJobIds = async (userId: string) => {
 const submitContactForm = async (contactData: Partial<IContact>) => {
   const contact = new Contact(contactData);
   return await contact.save();
-};
-
-const getRecruiterDashboardStats = async (recruiterId: string) => {
-  const { company } = await companyForActor(recruiterId, "view");
-  const owner = jobOwnerFilter(company);
-  const now = new Date();
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400_000);
-  const sixtyDaysAgo = new Date(now.getTime() - 60 * 86400_000);
-  const jobs = await Job.find({ ...owner, isDeleted: { $ne: true } }).select("_id").lean();
-  const jobIds = jobs.map(job => job._id);
-  const [usage, { entitlement }, recentJobs, previousJobs, totalApplicants, recentApplicants,
-    previousApplicants, interviews, salaryStats] = await Promise.all([
-    getUsage(company), currentEntitlement(String(company._id)),
-    Job.countDocuments({ ...owner, isDeleted: { $ne: true }, createdAt: { $gte: thirtyDaysAgo } }),
-    Job.countDocuments({ ...owner, isDeleted: { $ne: true }, createdAt: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo } }),
-    Application.countDocuments({ job_id: { $in: jobIds }, isWithdrawn: { $ne: true } }),
-    Application.countDocuments({ job_id: { $in: jobIds }, isWithdrawn: { $ne: true }, createdAt: { $gte: thirtyDaysAgo } }),
-    Application.countDocuments({ job_id: { $in: jobIds }, isWithdrawn: { $ne: true }, createdAt: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo } }),
-    Interview.countDocuments({ job_id: { $in: jobIds }, status: "scheduled", date: { $gte: now } }),
-    Job.aggregate([
-      { $match: { ...owner, ...publicJobFilter(now), salaryMin: { $gte: 0 }, salaryMax: { $gte: 0 } } },
-      // Yearly equivalent, in the currency this company advertises in most.
-      { $addFields: { factor: { $switch: { default: 1, branches: Object.entries(YEARLY_PAY_FACTORS).map(([period, factor]) =>
-        ({ case: { $eq: ["$salaryPeriod", period] }, then: factor })) } } } },
-      { $group: { _id: { $ifNull: ["$salaryCurrency", "USD"] }, jobs: { $sum: 1 },
-        avgMin: { $avg: { $multiply: ["$salaryMin", "$factor"] } }, avgMax: { $avg: { $multiply: ["$salaryMax", "$factor"] } } } },
-      { $sort: { jobs: -1, _id: 1 } },
-    ]),
-  ]);
-  const percentage = (current: number, previous: number) => previous === 0 ?
-    (current > 0 ? 100 : 0) : Math.round((current - previous) / previous * 100);
-  const avgSalary = salaryStats[0] && Number.isFinite(salaryStats[0].avgMin) && Number.isFinite(salaryStats[0].avgMax) ?
-    Math.round((salaryStats[0].avgMin + salaryStats[0].avgMax) / 2) : 0;
-  return {
-    activeJobs: { total: usage.activeJobs,
-      percentage: entitlement.limits.activeJobs ? Math.round(100 * usage.activeJobs / entitlement.limits.activeJobs) : 0 },
-    openJobs: usage.openJobs, scheduledJobs: usage.scheduledJobs, publishedJobs: usage.publishedJobs,
-    quota: { used: usage.activeJobs, limit: entitlement.limits.activeJobs, overLimit: Math.max(0, usage.activeJobs - entitlement.limits.activeJobs) },
-    jobsCreated: { recent: recentJobs, previous: previousJobs },
-    applicants: { total: totalApplicants, percentage: percentage(recentApplicants, previousApplicants) },
-    interviews: { total: interviews }, avgSalary, avgSalaryCurrency: salaryStats[0]?._id || "USD",
-  };
 };
 
 export default {

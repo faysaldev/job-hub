@@ -1,125 +1,33 @@
 "use client";
-
-import { memo, useRef, useCallback } from "react";
+import { memo, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { Card } from "@/src/components/ui/card";
+import { Plus, X } from "lucide-react";
+import SkillOptions, { SKILL_OPTIONS_ID } from "@/src/components/common/SkillOptions";
+import { DetailCard } from "@/src/components/public/DetailHeader";
 import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
-import { Sparkles, Plus, X } from "lucide-react";
-import SkillOptions, { SKILL_OPTIONS_ID } from "@/src/components/common/SkillOptions";
-import { ProfileFormValues } from "@/src/types";
+import type { ProfileFormValues } from "@/src/types";
 
-interface SkillsSectionProps {
-  editing: boolean;
-  profileSkills: string[];
-}
-
-const SkillsSection = memo(({ editing, profileSkills }: SkillsSectionProps) => {
-  const { getValues, setValue } = useFormContext<ProfileFormValues>();
-  const skillInputRef = useRef<HTMLInputElement>(null);
-
-  // Only watch skills when editing to avoid re-renders in view mode
-  const watchedSkills = useWatch({ name: "skills", defaultValue: [] });
-
-  const addSkill = useCallback(() => {
-    const value = skillInputRef.current?.value.trim();
-    const currentSkills = getValues("skills") || [];
-    if (value && !currentSkills.some((skill: string) => skill.toLowerCase() === value.toLowerCase())) {
-      setValue("skills", [...currentSkills, value], { shouldDirty: true });
-      if (skillInputRef.current) skillInputRef.current.value = "";
-    }
-  }, [getValues, setValue]);
-
-  const removeSkill = useCallback(
-    (index: number) => {
-      const currentSkills = getValues("skills") || [];
-      setValue(
-        "skills",
-        currentSkills.filter((_, i) => i !== index),
-        { shouldDirty: true },
-      );
-    },
-    [getValues, setValue],
-  );
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addSkill();
-      }
-    },
-    [addSkill],
-  );
-
+const SkillsSection = memo(({ editing }: { editing: boolean }) => {
+  const { getValues, setValue, control } = useFormContext<ProfileFormValues>(), box = useRef<HTMLInputElement>(null);
+  const skills = useWatch({ control, name: "skills" }) || [];
+  const change = (next: string[]) => setValue("skills", next, { shouldDirty: true });
+  const add = () => {
+    const value = box.current?.value.trim(), now = getValues("skills") || [];
+    if (!value || !box.current) return;
+    if (!now.some((skill) => skill.toLowerCase() === value.toLowerCase())) change([...now, value]);
+    box.current.value = ""; box.current.focus();
+  };
   return (
-    <Card className="p-8 border-line bg-white">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-brand-50 rounded-xl">
-          <Sparkles className="h-5 w-5 text-ink" />
-        </div>
-        <h3 className="text-xl font-bold text-ink">Skills & Expertise</h3>
-      </div>
-
-      {editing ? (
-        <div className="space-y-6">
-          <div className="flex flex-wrap gap-3">
-            {watchedSkills?.map((skill: string, index: number) => (
-              <Badge
-                key={`${skill}-${index}`}
-                className="px-4 py-2 text-sm bg-ink text-white border-none flex items-center gap-2"
-              >
-                {skill}
-                <button
-                  type="button"
-                  onClick={() => removeSkill(index)}
-                  className="hover:text-red-200 transition-colors"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </Badge>
-            ))}
-          </div>
-          <div className="flex gap-3">
-            <Input
-              ref={skillInputRef}
-              list={SKILL_OPTIONS_ID}
-              aria-label="Add a skill"
-              placeholder="Add a skill (e.g. React, UI Design)"
-              className="flex-1"
-              onKeyDown={handleKeyDown}
-            />
-            <SkillOptions />
-            <Button
-              type="button"
-              onClick={addSkill}
-              className="h-12 bg-ink px-6 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
-            >
-              <Plus className="h-5 w-5 mr-1" /> Add
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-3">
-          {profileSkills?.length > 0 ? (
-            profileSkills.map((skill, index) => (
-              <Badge
-                key={index}
-                variant="secondary"
-                className="px-5 py-2.5 text-base bg-brand-50 text-ink hover:bg-brand-50 border-none"
-              >
-                {skill}
-              </Badge>
-            ))
-          ) : (
-            <p className="text-ink-soft italic">No skills added yet.</p>
-          )}
-        </div>
-      )}
-    </Card>
+    <DetailCard title="Skills">
+      {!skills.length && !editing && <p className="text-sm text-ink-soft">No skills added yet. Jobs are matched on your skills.</p>}
+      {skills.length > 0 && <ul className="flex flex-wrap gap-2">{skills.map((skill) => <li key={skill}><Badge variant="brand" className="px-3 py-1 text-sm">{skill}
+        {editing && <button type="button" aria-label={`Remove ${skill}`} className="-mr-1 rounded-full p-0.5 hover:bg-brand-100" onClick={() => change(skills.filter((item) => item !== skill))}><X aria-hidden="true" className="size-3.5" /></button>}</Badge></li>)}</ul>}
+      {editing && <div className="mt-4 flex gap-2.5"><Input ref={box} list={SKILL_OPTIONS_ID} aria-label="Add a skill" placeholder="Add a skill, such as React" onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} /><SkillOptions />
+        <Button type="button" variant="outline" onClick={add}><Plus />Add</Button></div>}
+    </DetailCard>
   );
 });
-
 SkillsSection.displayName = "SkillsSection";
 export default SkillsSection;
