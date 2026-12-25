@@ -42,8 +42,8 @@ export interface DiscoveryPayload {
 export interface HeaderStats {
   unreadNotificationsCount: number;
   savedJobsCount: number;
-  /** What is still open, for the side menu of a candidate. */
-  menu?: { applications: number; interviews: number; messages: number; offers: number };
+  /** What is still open, for the numbers in the side menu. Which ones depends on the kind of account. */
+  menu?: { interviews: number; messages: number; applications?: number; offers?: number; applicants?: number; company?: { name: string; logo?: string; plan: string } };
 }
 
 export interface CategoryStat {
@@ -85,7 +85,7 @@ export interface RecruiterDashboardStats {
   activeJobs: { total: number; percentage: number };
   /** `percentage` compares the last 30 days with the 30 before. */
   applicants: { total: number; percentage: number; recent: number; previous: number; stages: StageCount[]; perDay: DayCount[];
-    newest: Array<{ _id: string; status: string; createdAt: string; viewedAt?: string; applicant?: { _id: string; name: string; image?: string } | null; job_id?: { title: string } | null }> };
+    newest: Array<{ _id: string; status: string; createdAt: string; viewedAt?: string; applicant?: { _id: string; name: string; image?: string } | null; job_id?: { title: string } | null; match?: { score: number } | null }> };
   avgSalary: number;
   avgSalaryCurrency?: string;
   openJobs: number;
@@ -93,7 +93,13 @@ export interface RecruiterDashboardStats {
   publishedJobs: number;
   quota: { used: number; limit: number; overLimit: number };
   /** Only interviews that are still ahead. */
-  interviews: { total: number; next: Array<NextInterview & { job_id?: { title: string } | null; interviewee?: { name: string; image?: string } | null }> };
+  interviews: { total: number; next: Array<NextInterview & { job_id?: { title: string } | null; application_id?: string; round?: string; interviewee?: { name: string; image?: string } | null }> };
+  /** The newest open jobs with the people at each stage. */
+  jobs: Array<{ _id: string; title: string; applicationDeadline?: string; stages: Record<string, number> }>;
+  /** Talks this person held and has not rated. */
+  toRate: Array<{ _id: string; endAt: string; interviewee?: { name: string } | null }>;
+  unread: Array<{ _id: string; at: string; name?: string }>;
+  planName: string;
   waiting: { newApplicants: number; toFinish: number; offersOut: number; offersAccepted: number; drafts: number; messages: number };
   closing: Array<{ _id: string; title: string; applicationDeadline: string; applicants: number }>;
   teamRole: "owner" | "admin" | "recruiter" | "interviewer";

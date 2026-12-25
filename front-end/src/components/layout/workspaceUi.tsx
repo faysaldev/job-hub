@@ -19,7 +19,7 @@ export const ui = {
 };
 export function PageHeader({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return <header className="flex flex-wrap items-end justify-between gap-4"><div>
-    <h1 className="text-page font-bold tracking-[-.025em] text-ink">{title}</h1>{children && <p className="mt-1.5 max-w-155 text-field text-ink-soft">{children}</p>}</div>{action}</header>;
+    <h1 className="text-page font-bold tracking-[-.025em] text-ink">{title}</h1>{children && <p className="mt-1.5 max-w-155 text-field text-ink-soft">{children}</p>}</div>{action && <div className="flex flex-wrap gap-2.5">{action}</div>}</header>;
 }
 export function ListState({ loading, error, retry, what }: { loading: boolean; error: boolean; retry: () => void; what: string }) {
   if (loading) return <div role="status" className="space-y-3"><span className="sr-only">Loading {what}</span><Skeleton className="h-20" /><Skeleton className="h-20" /></div>;

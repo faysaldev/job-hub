@@ -22,12 +22,11 @@ test('untrusted notification links never open external or unsafe protocols',()=>
   assert.equal(safeNotificationHref('/job-seeker/interviews'),'/job-seeker/interviews');
 });
 test('ATS only renders server-permitted transitions and sends correct interview reference',()=>{
-  const s=src('src/components/hiring/ApplicantDetails.tsx');
-  assert.match(s,/application\.allowedTransitions/);
-  assert.match(s,/application_id: application\._id/);
-  assert.match(s,/application\.stageHistory/);
-  // A new person means a new panel, so a half-written note cannot be saved on the wrong applicant.
-  assert.match(src('src/components/hiring/ATSWorkspace.tsx'),/<ApplicantDetails key=/);
+  assert.match(src('src/hooks/useMoveApplicant.ts'),/allowedTransitions/);
+  assert.match(src('src/components/hiring/PlanInterview.tsx'),/application_id: person\._id/);
+  assert.match(src('src/components/hiring/ApplicantDetails.tsx'),/person\.stageHistory/);
+  // A new person means a new page, so a half-written note cannot be saved on the wrong applicant.
+  assert.match(src('app/(recruiter)/recruiter/applicants/[id]/page.tsx'),/<ApplicantPage key=\{id\}/);
 });
 test('candidate engagement is role gated and company follow has UI actions',()=>{
   assert.match(src('src/Page/Candidates/CandidateDetailsPage.tsx'),/skip: !candidateId \|\| !sessionChecked \|\| !isRecruiter/);

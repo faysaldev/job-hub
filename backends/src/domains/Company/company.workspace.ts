@@ -8,6 +8,7 @@ import { enqueueTeamInvitation, deliverQueuedEmails, cancelPendingTeamInvitation
 import Company from "./company.model";
 import CompanyMember from "./company.member.model";
 import { activeOwnerFilter, companyForActor } from "./company.access";
+import AuthSession from "../Auth/auth.session.model";
 import User from "../User/user.model";
 import Job from "../Jobs/job.model";
 import { publicJobFilter } from "../Jobs/job.lifecycle";
@@ -25,10 +26,15 @@ const members = asyncHandler(async (req: ProtectedRequest, res: Response) => {
     const { company, teamRole } = await companyForActor(actor._id);
     const team = await CompanyMember.find({ companyId: company._id, status: { $ne: "removed" } })
       .select("email role status userId invitedAt joinedAt expiresAt").sort({ invitedAt: -1 }).limit(100).lean();
+    const ids = [company.userId, ...team.flatMap((row) => row.status === "active" && row.userId ? [row.userId] : [])];
+    const [people, visits] = await Promise.all([User.find({ _id: { $in: ids } }).select("name email image").lean(),
+      // A session is renewed while someone works, so its last change is about when they were here.
+      AuthSession.aggregate<{ _id: unknown; at: Date }>([{ $match: { userId: { $in: ids } } }, { $group: { _id: "$userId", at: { $max: "$updatedAt" } } }])]);
+    const personOf = (id: unknown) => { const row = people.find((user) => String(user._id) === String(id)); return { name: row?.name, image: row?.image, lastHere: visits.find((visit) => String(visit._id) === String(id))?.at }; };
     const { entitlement } = await currentEntitlement(String(company._id));
     const reserved = await CompanyMember.countDocuments({ companyId: company._id,
       $or: [{ status: "active" }, { status: "invited", expiresAt: { $gt: new Date() } }] });
-    workspace = { company, teamRole, members: team,
+    workspace = { company, teamRole, owner: { ...personOf(company.userId), email: people.find((user) => String(user._id) === String(company.userId))?.email }, members: team.map((row) => ({ ...row, ...(row.status === "active" ? personOf(row.userId) : {}) })),
       capacity: { teamSeats: reserved + 1, limit: entitlement.limits.teamSeats } };
   } catch (error) {
     if (!(error instanceof AppError) || ![403, 404].includes(error.statusCode)) throw error;

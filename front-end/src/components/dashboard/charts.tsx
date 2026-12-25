@@ -1,5 +1,5 @@
 "use client";
-import { stageOf, STAGES, type DayCount } from "@/src/lib/stages";
+import type { DayCount } from "@/src/lib/stages";
 
 const dayName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -25,14 +25,17 @@ export function TimeBars({ rows, label, weekly = false }: { rows: DayCount[]; la
   );
 }
 
-/** How many applications are in each stage now. */
-export function StageBars({ rows }: { rows: Array<{ stage: string; count: number }> }) {
-  const counts = new Map(rows.map((row) => [row.stage, row.count])), most = Math.max(1, ...rows.map((row) => row.count));
-  const known = STAGES.map((stage) => stage.value as string), shown = [...known, ...rows.map((row) => row.stage).filter((stage) => !known.includes(stage))];
-  return (
-    <dl className="space-y-3">{shown.map((stage) => { const count = counts.get(stage) || 0; return (
-      <div key={stage} className="grid grid-cols-[6.5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm"><dt className="text-ink-soft">{stageOf(stage).label}</dt>
-        <dd aria-hidden="true" className="h-2.5"><span className="block h-full rounded-r-sm bg-brand" style={{ width: count ? `max(${count / most * 100}%, 4px)` : 0 }} /></dd>
-        <dd className="text-right font-semibold text-ink tabular-nums">{count}</dd></div>); })}</dl>
-  );
+/** The same as a filled line, for a page where the time is the main thing. Point at a day for its number. */
+export function DayArea({ rows, label }: { rows: DayCount[]; label: string }) {
+  const most = Math.max(2, ...rows.map((row) => row.count)), top = most % 2 ? most + 1 : most, last = Math.max(1, rows.length - 1);
+  const points = rows.map((row, index) => `${(index / last * 100).toFixed(2)} ${(100 - row.count / top * 100).toFixed(2)}`), end = rows.at(-1), marks = [0, Math.round(last / 3), Math.round(last * 2 / 3), last];
+  return <figure className="relative">
+    <div aria-hidden="true" className="flex gap-2.5"><div className="flex h-37 w-5 shrink-0 -translate-y-1.5 flex-col justify-between text-right text-xs leading-3 text-ink-soft tabular-nums"><span>{top}</span><span>{top / 2}</span><span className="translate-y-3">0</span></div>
+      <div className="min-w-0 flex-1"><div className="relative h-37 border-b border-line"><span className="absolute inset-x-0 top-0 border-t border-line" /><span className="absolute inset-x-0 top-1/2 border-t border-line" />
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible"><path d={`M${points.join("L")}L100 100L0 100Z`} className="fill-brand-100" /><path d={`M${points.join("L")}`} fill="none" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-brand" /></svg>
+        {end && <span className="absolute right-0 size-3 translate-x-1/2 translate-y-1/2 rounded-full border-2 border-white bg-brand" style={{ bottom: `${end.count / top * 100}%` }} />}
+        <div className="absolute inset-0 flex">{rows.map((row, index) => <div key={row.day} className="group relative h-full flex-1"><span className="absolute inset-y-0 left-1/2 hidden w-px bg-gray-400 group-hover:block" /><span className={`pointer-events-none absolute top-0 z-10 hidden rounded-lg bg-ink px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg group-hover:block ${index < rows.length / 2 ? "left-full" : "right-full"}`}>{dayName(row.day)}: <strong className="font-semibold">{row.count}</strong></span></div>)}</div></div>
+        <div className="mt-2 flex justify-between text-xs text-ink-soft">{marks.map((index) => <span key={index}>{rows[index] && dayName(rows[index].day)}</span>)}</div></div></div>
+    <div className="sr-only"><table><caption>{label}</caption><thead><tr><th scope="col">Day</th><th scope="col">Count</th></tr></thead><tbody>{rows.map((row) => <tr key={row.day}><th scope="row">{dayName(row.day)}</th><td>{row.count}</td></tr>)}</tbody></table></div>
+  </figure>;
 }

@@ -1,7 +1,8 @@
 import { baseApi } from "@/src/redux/baseApi/baseApi";
 
 export interface SkillTestSummary { _id: string; title: string; skill: string; description?: string; status: "draft" | "published" | "archived"; timeLimitMinutes: number; passPercent: number;
-  questionCount: number; updatedAt: string; taken?: number; passed?: number }
+  questionCount: number; updatedAt: string; sent?: number; taken?: number; passed?: number }
+export interface TestResult { person?: { name?: string; image?: string } | null; title: string; skill: string; status: TestAttempt["status"]; score?: number; passed?: boolean; right?: number; questionCount?: number; createdAt: string; submittedAt?: string; applicationId?: string }
 export interface TestQuestionInput { text: string; options: string[]; correct: number }
 export interface SkillTestInput { title: string; skill: string; description?: string; questions: TestQuestionInput[]; questionsPerAttempt?: number; timeLimitMinutes: number; passPercent: number }
 export interface TestAttempt { _id: string; testId: string; title: string; skill: string; status: "invited" | "active" | "submitted" | "expired"; timeLimitMinutes: number; passPercent: number;
@@ -22,7 +23,7 @@ const skillTestsApi = baseApi.injectEndpoints({ endpoints: (builder) => ({
   submitTest: builder.mutation<TestAttempt, { id: string; answers: (number | null)[] }>({
     query: ({ id, answers }) => ({ url: `/skill-tests/attempts/${id}/submit`, method: "POST", body: { answers } }), transformResponse: data, invalidatesTags: ["skillTests", "jobSeekerProfile"],
   }),
-  getManagedTests: builder.query<SkillTestSummary[], void>({ query: () => "/skill-tests/manage", transformResponse: tests, providesTags: ["skillTests"] }),
+  getManagedTests: builder.query<{ tests: SkillTestSummary[]; results?: TestResult[] }, void>({ query: () => "/skill-tests/manage", transformResponse: data, providesTags: ["skillTests"] }),
   getManagedTest: builder.query<SkillTestInput & { _id: string }, string>({ query: (id) => `/skill-tests/manage/${id}`, transformResponse: data, providesTags: ["skillTests"] }),
   saveTest: builder.mutation<{ data: SkillTestSummary }, { id?: string; body: SkillTestInput }>({
     query: ({ id, body }) => ({ url: id ? `/skill-tests/${id}` : "/skill-tests", method: id ? "PUT" : "POST", body }), invalidatesTags: ["skillTests"],

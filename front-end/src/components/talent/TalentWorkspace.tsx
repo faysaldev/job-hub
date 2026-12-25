@@ -1,68 +1,82 @@
 "use client";
-import { Notice } from "@/src/components/ui/notice";
-import { Button } from "@/src/components/ui/button";
-import { Input } from "@/src/components/ui/input";
-import { NativeSelect } from "@/src/components/ui/native-select";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { BadgeCheck, CalendarCheck, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
-import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
-import { Empty, ListState, PageHeader, ui } from "@/src/components/layout/workspaceUi";
-import MatchBadge from "@/src/components/matching/MatchBadge";
+import { ListState, PageHeader } from "@/src/components/layout/workspaceUi";
 import Pager from "@/src/components/matching/Pager";
-import BadgeList from "@/src/components/skill-tests/BadgeList";
+import { Facts, Panel, Rows, Tags, textLink } from "@/src/components/public/blocks";
+import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import { Badge, type BadgeVariant } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { Field } from "@/src/components/ui/field";
+import { Input } from "@/src/components/ui/input";
+import { NativeSelect } from "@/src/components/ui/native-select";
+import { Notice } from "@/src/components/ui/notice";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
-import { daysLeft, payText } from "@/src/lib/offers";
-import { useGetWorkspaceJobsQuery, type WorkspaceJob } from "@/src/redux/features/jobs/jobsApi";
-import { useGetSentOffersQuery, useGetTalentQuery, useWithdrawOfferMutation, type TalentFilters, type TalentPerson } from "@/src/redux/features/talent/talentApi";
-import OfferForm from "./OfferForm";
 import { confirmAction } from "@/src/lib/confirm";
+import { pastDay } from "@/src/lib/dates";
+import { jobPay } from "@/src/lib/jobPresentation";
+import { daysLeft } from "@/src/lib/offers";
+import { LEVEL_WORDS, START_WORDS } from "@/src/lib/profileWords";
+import { counted } from "@/src/lib/stages";
+import { useGetWorkspaceJobsQuery } from "@/src/redux/features/jobs/jobsApi";
+import { useGetSentOffersQuery, useGetTalentQuery, useWithdrawOfferMutation, type OfferStatus, type SentOffer, type TalentFilters, type TalentPerson } from "@/src/redux/features/talent/talentApi";
+import OfferForm, { NoFace } from "./OfferForm";
 
-const LEVELS = { "entry-level": "Entry level", "mid-level": "Mid level", "senior-level": "Senior level", expert: "Expert" } as Record<string, string>;
-const AVAILABLE = { immediately: "available now", "1-week": "available in 1 week", "2-weeks": "available in 2 weeks", "1-month": "available in 1 month" } as Record<string, string>;
-function Person({ person, job, full }: { person: TalentPerson; job?: WorkspaceJob; full: boolean }) {
-  const [writing, setWriting] = useState(false);
-  const facts = [LEVELS[person.experienceLevel || ""], person.totalExperience, person.userLocation, AVAILABLE[person.availability || ""]].filter(Boolean).join(" · "), pay = person.expectedPay;
-  return <li className="p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-ink">{person.designation || "No headline shown"}</h3>{facts && <p className="mt-0.5 text-sm text-ink-soft">{facts}</p>}
-    {pay && <p className="mt-0.5 text-sm text-ink-soft">Hopes for {pay.currency} {pay.min.toLocaleString("en-US")}{pay.max ? ` – ${pay.max.toLocaleString("en-US")}` : " or more"} a year</p>}</div>{person.match && <MatchBadge match={person.match} />}</div>
-    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Skills">{person.skills.slice(0, 15).map((skill) => <li key={skill} className={ui.chip}>{skill}</li>)}</ul>{person.badges.length > 0 && <div className="mt-3"><BadgeList skills={person.badges} /></div>}
-    {writing ? <OfferForm talentId={person.talentId} job={job} onClose={() => setWriting(false)} /> : <Button variant="outline" className="mt-4" type="button" disabled={full} onClick={() => setWriting(true)}>Offer to talk</Button>}</li>;
+const wishOf = ({ expectedPay: pay }: TalentPerson) => !pay ? undefined : pay.max ? jobPay({ salaryMin: pay.min, salaryMax: pay.max, salaryCurrency: pay.currency }, false) : `${jobPay({ salaryMin: pay.min, salaryMax: pay.min, salaryCurrency: pay.currency }, false).split(" to ")[0]} or more`;
+
+function Person({ person, full, onOffer }: { person: TalentPerson; full: boolean; onOffer: () => void }) {
+  const wish = wishOf(person);
+  return <li className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
+    <div className="flex items-start gap-3"><NoFace /><div className="min-w-0 flex-1"><h2 className="text-base leading-snug font-bold wrap-break-word text-ink">{person.designation || "No headline"}</h2><p className="text-note text-ink-soft">{[LEVEL_WORDS[person.experienceLevel || ""], person.totalExperience].filter(Boolean).join(", ")}</p></div>{person.match && <Badge variant="brand">{person.match.score}% fit</Badge>}</div>
+    <Facts items={[[MapPin, person.userLocation], [CalendarCheck, START_WORDS[person.availability || ""]]]} /><Tags items={person.skills} max={8} label="Skills" />
+    {person.badges.length > 0 && <p className="flex items-center gap-1.5 text-note text-ink"><BadgeCheck aria-hidden="true" className="size-4.25 shrink-0 text-brand" />Has a badge for {person.badges.slice(0, 2).join(" and ")}{person.badges.length > 2 && ` and ${person.badges.length - 2} more`}</p>}
+    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5"><div>{wish && <><p className="text-note text-ink-soft">Hopes for</p><p className="text-field leading-snug font-bold text-ink">{wish}</p></>}</div><Button type="button" disabled={full} onClick={onOffer}>Offer to talk</Button></div>
+  </li>;
 }
+
 function Find() {
-  const [text, setText] = useState({ skill: "", location: "" });
-  const [filters, setFilters] = useState<TalentFilters>({ page: 1 });
+  const [text, setText] = useState({ jobId: "", experienceLevel: "", skill: "", location: "" }), [filters, setFilters] = useState<TalentFilters>({ page: 1 }), [chosen, setChosen] = useState<TalentPerson | null>(null);
   const { data: jobs } = useGetWorkspaceJobsQuery({ status: "published", limit: 50 });
   const { data, isLoading, isFetching, isError, refetch } = useGetTalentQuery(filters, { refetchOnMountOrArgChange: true });
   const change = (next: TalentFilters) => setFilters((old) => Object.fromEntries(Object.entries({ ...old, page: 1, ...next }).filter(([, value]) => value)) as TalentFilters);
   if (data && !isFetching && (filters.page || 1) > Math.max(1, data.pagination.totalPages)) change({ page: Math.max(1, data.pagination.totalPages) });
   const open = (jobs?.data.jobs || []).filter((job) => !job.expired), full = !!data && data.plan.used >= data.plan.limit;
-  return <><form className={`${ui.card} grid gap-3 sm:grid-cols-2 lg:grid-cols-4`} onSubmit={(event: FormEvent) => { event.preventDefault(); change({ skill: text.skill.trim(), location: text.location.trim() }); }}>
-    <label className={ui.label}>For a job<NativeSelect className="mt-1.5" value={filters.jobId || ""} onChange={(event) => change({ jobId: event.target.value })}><option value="">Any</option>{open.map((job) => <option key={job._id} value={job._id}>{job.title}</option>)}</NativeSelect></label>
-    <label className={ui.label}>Level<NativeSelect className="mt-1.5" value={filters.experienceLevel || ""} onChange={(event) => change({ experienceLevel: event.target.value })}><option value="">Any</option>{Object.entries(LEVELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></label>
-    <label className={ui.label}>Skill<Input className="mt-1.5" maxLength={100} value={text.skill} onChange={(event) => setText({ ...text, skill: event.target.value })} /></label><label className={ui.label}>Location<Input className="mt-1.5" maxLength={100} value={text.location} onChange={(event) => setText({ ...text, location: event.target.value })} /></label>
-    <Button className="sm:w-fit">Search</Button></form>
-    {full && <Notice tone="warning">You have sent all {data.plan.limit} offers in your plan this month. <Link href="/recruiter/billing" className="font-semibold underline">See plans</Link></Notice>}
-    <section className={`overflow-hidden rounded-2xl border border-line bg-white shadow-sm ${isFetching && !isLoading ? "opacity-70" : ""}`} aria-label="People open to offers"><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="people" />
-      {data && !data.people.length && <p className="p-10 text-center text-sm text-ink-soft">Nobody matches right now. Try fewer filters, or come back later.</p>}
-      {!!data?.people.length && <ul className="divide-y divide-line">{data.people.map((person) => <Person key={`${person.talentId}-${filters.jobId || ""}`} person={person} full={full} job={open.find((job) => job._id === filters.jobId)} />)}</ul>}
-      <Pager pagination={data?.pagination} busy={isFetching} onPage={(page) => change({ page })} /></section></>;
+  const field = (name: keyof typeof text) => ({ id: `find-${name}`, value: text[name], onChange: (event: { target: { value: string } }) => setText({ ...text, [name]: event.target.value }) });
+  return <div className="flex flex-col gap-6">
+    <form className="grid items-end gap-3 rounded-2xl border border-line bg-white p-4.5 shadow-sm sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]" onSubmit={(event: FormEvent) => { event.preventDefault(); change({ ...text, skill: text.skill.trim(), location: text.location.trim() }); }}>
+      <Field id="find-jobId" label="For a job"><NativeSelect {...field("jobId")}><option value="">Any job</option>{open.map((job) => <option key={job._id} value={job._id}>{job.title}</option>)}</NativeSelect></Field>
+      <Field id="find-experienceLevel" label="Level"><NativeSelect {...field("experienceLevel")}><option value="">Any level</option>{Object.entries(LEVEL_WORDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></Field>
+      <Field id="find-skill" label="Skill"><Input maxLength={100} placeholder="Any skill" {...field("skill")} /></Field><Field id="find-location" label="Place"><Input maxLength={100} placeholder="Any place" {...field("location")} /></Field><Button><Search />Search</Button></form>
+    {full && <Notice tone="warning">You have sent all {data.plan.limit} offers of this month. <Link href="/recruiter/billing" className="font-bold underline">See plans</Link></Notice>}
+    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="people" />
+    {data && !data.people.length && <Panel as="div"><p className="text-field text-ink-soft">Nobody fits right now. Try fewer filters, or come back later.</p></Panel>}
+    {!!data?.people.length && <ul aria-label="People open to offers" className={`grid gap-4.5 sm:grid-cols-2 xl:grid-cols-3 ${isFetching ? "opacity-70" : ""}`}>{data.people.map((person) => <Person key={person.talentId} person={person} full={full} onOffer={() => setChosen(person)} />)}</ul>}
+    <Pager bare pagination={data?.pagination} busy={isFetching} onPage={(page) => change({ page })} />
+    {chosen && <OfferForm person={chosen} wish={wishOf(chosen)} jobs={open} jobId={filters.jobId} onClose={() => setChosen(null)} />}
+  </div>;
 }
-const STATUS = { sent: "Waiting for an answer", accepted: "Accepted", declined: "Declined", expired: "No answer", withdrawn: "Withdrawn" };
-function Sent() {
-  const { data, isLoading, isError, refetch } = useGetSentOffersQuery(undefined, { refetchOnMountOrArgChange: true });
-  const [withdraw, { isLoading: saving }] = useWithdrawOfferMutation();
-  if (!data) return <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="offers" />;
-  if (!data.offers.length) return <Empty>You have not sent any offers yet.</Empty>;
-  return <ul className="space-y-4">{data.offers.map((offer) => <li key={offer._id} className={ui.card}><div className="flex flex-wrap items-start justify-between gap-3"><div className="text-sm"><h3 className="font-semibold text-ink">{offer.person?.name || offer.seen.designation || "Anonymous candidate"}</h3>
-    {offer.person?.email && <a href={`mailto:${offer.person.email}`} className="text-ink underline">{offer.person.email}</a>}<p className="mt-1 text-ink-soft">{offer.title} · {payText(offer)}</p><p className="mt-1 text-ink-soft">{offer.seen.skills.slice(0, 8).join(", ")}</p></div>
-    <span className={ui.chip}>{STATUS[offer.status]}{offer.status === "sent" ? `, ${daysLeft(offer.expiresAt)} days left` : ""}</span></div>
-    {offer.status === "accepted" && offer.person?._id && <div className="mt-4 flex gap-2"><Link href="/recruiter/messages" className={ui.primary}>Open messages</Link>{offer.person.profileId && <Link href={`/candidates/${offer.person.profileId}`} className={ui.secondary}>View profile</Link>}</div>}
-    {offer.status === "sent" && <Button variant="outline" className="mt-4" type="button" disabled={saving} onClick={async () => { if (!await confirmAction({ title: "Withdraw this offer?", description: "It still counts towards this month.", confirmLabel: "Withdraw offer", danger: true })) return;
-      try { await withdraw(offer._id).unwrap(); toast.success("Offer withdrawn"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "The offer was not withdrawn")); } }}>Withdraw</Button>}</li>)}</ul>;
+
+const STATUS: Record<OfferStatus, [string, BadgeVariant]> = { sent: ["No answer yet", "secondary"], accepted: ["Accepted", "success"], declined: ["Declined", "secondary"], expired: ["No answer came", "secondary"], withdrawn: ["You took it back", "secondary"] };
+function SentRow({ offer }: { offer: SentOffer }) {
+  const [withdraw, { isLoading }] = useWithdrawOfferMutation(), [word, look] = STATUS[offer.status], left = daysLeft(offer.expiresAt), name = offer.status === "accepted" ? offer.person?.name : undefined;
+  const takeBack = async () => {
+    if (!await confirmAction({ title: "Take this offer back?", description: "It still counts towards this month.", confirmLabel: "Take it back", danger: true })) return;
+    try { await withdraw(offer._id).unwrap(); toast.success("Offer taken back"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "The offer was not taken back")); }
+  };
+  return <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"><div className="min-w-0 space-y-0.5"><p className="text-field leading-snug font-bold wrap-break-word text-ink">{offer.seen.designation || offer.title}</p><p className="text-note text-ink-soft">For {offer.title}, sent {pastDay(offer.createdAt)}{offer.status === "sent" && `, ${counted(left, "day")} left`}</p></div>
+    <div className="flex flex-wrap items-center gap-2"><Badge variant={look}>{name ? `Accepted: ${name}` : word}</Badge>
+      {offer.status === "sent" && <Button variant="outline" disabled={isLoading} onClick={() => void takeBack()}>Take back</Button>}
+      {offer.status === "accepted" && offer.person?._id && <>{offer.person.profileId && <Button asChild variant="outline"><Link href={`/candidates/${offer.person.profileId}`}>Profile</Link></Button>}<Button asChild variant="outline"><Link href="/recruiter/messages">Message</Link></Button></>}</div></li>;
 }
-export default function TalentWorkspace() {
-  const [tab, setTab] = useState<"find" | "sent">("find");
-  return <RecruiterLayout><div className="max-w-5xl space-y-6 pb-12"><PageHeader title="Offers to talk">Write first, with the pay shown. You see skills and wishes; the person&rsquo;s name appears once they accept.</PageHeader>
-    <div role="group" aria-label="View" className="flex gap-2">{([["find", "Find people"], ["sent", "Offers sent"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={tab === value ? ui.primary : ui.secondary}>{label}</button>)}</div>
-    {tab === "find" ? <Find /> : <Sent />}</div></RecruiterLayout>;
+export default function TalentWorkspace() { return <RecruiterLayout><Talent /></RecruiterLayout>; }
+function Talent() {
+  const { data, isLoading, isError, refetch } = useGetSentOffersQuery(undefined, { refetchOnMountOrArgChange: true }), plan = data?.plan, offers = data?.offers || [], [tab, setTab] = useState("find");
+  const list = (rows: SentOffer[], all?: boolean) => <Panel title="Sent" action={all ? undefined : <button type="button" onClick={() => setTab("sent")} className={`cursor-pointer text-sm ${textLink}`}>See all</button>}>{rows.length ? <Rows className="*:py-3.5">{rows.map((offer) => <SentRow key={offer._id} offer={offer} />)}</Rows> : <p className="text-field text-ink-soft">You have not written to anyone yet.</p>}</Panel>;
+  return <Tabs value={tab} onValueChange={setTab} className="gap-6"><PageHeader title="Offers to talk">Write first, with the pay shown. You see skills and wishes. The name appears when the person accepts.</PageHeader>
+    <div className="flex flex-wrap items-center justify-between gap-4"><TabsList aria-label="View"><TabsTrigger value="find">Find people</TabsTrigger><TabsTrigger value="sent">Sent{data ? ` ${offers.length}` : ""}</TabsTrigger></TabsList>{plan && plan.limit > 0 && <p className="text-note text-ink-soft">{Math.max(0, plan.limit - plan.used)} of {plan.limit} offers left this month</p>}</div>
+    <TabsContent value="find" className="flex flex-col gap-6"><Find />{offers.length > 0 && list(offers.slice(0, 3))}</TabsContent>
+    <TabsContent value="sent">{data ? list(offers, true) : <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="offers" />}</TabsContent></Tabs>;
 }

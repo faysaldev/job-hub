@@ -6,6 +6,7 @@ import Application from "../Applications/application.model";
 import InterviewInvite from "../Interviews/interview.invite.model";
 import Interview from "../Interviews/interviews.model";
 import Job from "../Jobs/job.model";
+import { applicationMatches } from "../Matching/match.services";
 import Message from "../Messages/message.model";
 import SavedJob from "../SavedJobs/savedjob.model";
 import Seeker, { ISeeker } from "../Seeker/seeker.model";
@@ -29,6 +30,17 @@ export const seekerMenuCounts = async (userId: string) => {
     Application.countDocuments({ applicant: me, ...live, status: { $ne: "rejected" } }), Interview.countDocuments({ interviewee: me, ...upcoming(now) }),
     unreadMessages(userId), TalentOffer.countDocuments({ userId: me, status: "sent", expiresAt: { $gt: now } })]);
   return { applications, interviews, messages, offers };
+};
+/** The same for a hiring team: who still waits for a first look, talks ahead and messages. */
+export const recruiterMenuCounts = async (userId: string) => {
+  const workspace = await companyForActor(userId, "view").catch(() => null);
+  if (!workspace) return undefined;
+  const { company, teamRole } = workspace, sees = teamRole !== "interviewer";
+  const jobIds = await Job.distinct("_id", { ...jobOwnerFilter(company), isDeleted: { $ne: true } }), received = { job_id: { $in: jobIds } };
+  const [applicants, interviews, messages, { entitlement }] = await Promise.all([
+    sees ? Application.countDocuments({ ...received, ...live, status: "applied" }) : 0,
+    Interview.countDocuments({ ...received, ...(sees ? {} : { interviewer: new Types.ObjectId(userId) }), ...upcoming(new Date()) }), unreadMessages(userId), currentEntitlement(String(company._id))]);
+  return { applicants, interviews, messages, company: { name: company.companyName, logo: company.companyLogo, plan: entitlement.name } };
 };
 const unreadMessages = (userId: string) => Message.countDocuments({ receiverId: userId, isRead: false });
 const stages = async (match: Match) =>
@@ -111,13 +123,13 @@ export const getRecruiterDashboardStats = async (recruiterId: string) => {
   const received = { job_id: { $in: jobIds }, ...live };
   const interviewScope = seesApplicants ? { job_id: { $in: jobIds } } : { job_id: { $in: jobIds }, interviewer: new Types.ObjectId(recruiterId) };
   const [usage, { entitlement }, recentJobs, previousJobs, recentApplicants, previousApplicants, byStage, perDay, interviewCount, interviews, toFinish,
-    offersOut, offersAccepted, messages, drafts, closing, newest, salaryStats] = await Promise.all([
+    offersOut, offersAccepted, messages, drafts, closing, newest, salaryStats, openList, toRate, unread] = await Promise.all([
     getUsage(company), currentEntitlement(String(company._id)),
     Job.countDocuments({ ...kept, createdAt: { $gte: monthAgo } }), Job.countDocuments({ ...kept, createdAt: { $gte: twoMonthsAgo, $lt: monthAgo } }),
     Application.countDocuments({ ...received, createdAt: { $gte: monthAgo } }), Application.countDocuments({ ...received, createdAt: { $gte: twoMonthsAgo, $lt: monthAgo } }),
     stages(received), overTime(received, now, 30, 1),
     Interview.countDocuments({ ...interviewScope, ...upcoming(now) }),
-    Interview.find({ ...interviewScope, ...upcoming(now) }).sort({ startAt: 1, date: 1 }).limit(4).select("job_id interviewee date start_time timeZone startAt endAt type meet_link")
+    Interview.find({ ...interviewScope, ...upcoming(now) }).sort({ startAt: 1, date: 1 }).limit(4).select("job_id interviewee date start_time timeZone startAt endAt type round meet_link application_id")
       .populate("job_id", "title").populate("interviewee", "name image").lean(),
     Interview.countDocuments({ ...interviewScope, status: "scheduled", endAt: { $lt: now } }),
     Application.countDocuments({ ...received, status: "offer", "offer.status": "sent", "offer.expiresAt": { $gt: now } }),
@@ -138,7 +150,16 @@ export const getRecruiterDashboardStats = async (recruiterId: string) => {
       { $group: { _id: { $ifNull: ["$salaryCurrency", "USD"] }, jobs: { $sum: 1 },
         avgMin: { $avg: { $multiply: ["$salaryMin", "$factor"] } }, avgMax: { $avg: { $multiply: ["$salaryMax", "$factor"] } } } },
       { $sort: { jobs: -1, _id: 1 } }]),
+    seesApplicants ? Job.find({ ...owner, ...publicJobFilter(now) }).sort({ publishedAt: -1, _id: -1 }).limit(3).select("title applicationDeadline").lean() : [],
+    // Only the person who held a talk can rate it.
+    Interview.find({ job_id: { $in: jobIds }, interviewer: new Types.ObjectId(recruiterId), status: { $ne: "cancelled" }, endAt: { $lt: now, $gte: twoMonthsAgo }, "scorecard.submittedAt": { $exists: false } })
+      .sort({ endAt: -1 }).limit(3).select("interviewee endAt").populate("interviewee", "name").lean(),
+    Message.aggregate<{ _id: Types.ObjectId; at: Date; name?: string }>([{ $match: { receiverId: new Types.ObjectId(recruiterId), isRead: false } }, { $sort: { createdAt: 1 } },
+      { $group: { _id: "$conversationId", at: { $first: "$createdAt" }, sender: { $first: "$senderId" } } }, { $sort: { at: -1 } }, { $limit: 3 },
+      { $lookup: { from: "users", localField: "sender", foreignField: "_id", as: "person", pipeline: [{ $project: { name: 1 } }] } }, { $project: { at: 1, name: { $first: "$person.name" } } }]),
   ]);
+  const [fits, flow] = await Promise.all([applicationMatches(newest), openList.length ? Application.aggregate<{ _id: { job: Types.ObjectId; stage: string }; count: number }>([
+    { $match: { job_id: { $in: openList.map(({ _id }) => _id) }, ...live } }, { $group: { _id: { job: "$job_id", stage: "$status" }, count: { $sum: 1 } } }]) : []]);
   const percentage = (current: number, previous: number) => previous === 0 ? (current > 0 ? 100 : 0) : Math.round((current - previous) / previous * 100);
   const pay = salaryStats[0], limit = entitlement.limits.activeJobs;
   return {
@@ -147,7 +168,9 @@ export const getRecruiterDashboardStats = async (recruiterId: string) => {
     quota: { used: usage.activeJobs, limit, overLimit: Math.max(0, usage.activeJobs - limit) },
     jobsCreated: { recent: recentJobs, previous: previousJobs },
     applicants: { total: byStage.reduce((sum, { count }) => sum + count, 0), percentage: percentage(recentApplicants, previousApplicants),
-      recent: recentApplicants, previous: previousApplicants, stages: byStage, perDay, newest },
+      recent: recentApplicants, previous: previousApplicants, stages: byStage, perDay, newest: newest.map((row, index) => ({ ...row, match: fits[index] ? { score: fits[index]!.score } : null })) },
+    jobs: openList.map((job) => ({ ...job, stages: Object.fromEntries(flow.filter(({ _id }) => String(_id.job) === String(job._id)).map(({ _id, count }) => [_id.stage, count])) })),
+    toRate, unread, planName: entitlement.name,
     interviews: { total: interviewCount, next: interviews },
     waiting: { newApplicants: seesApplicants ? byStage.find(({ stage }) => stage === "applied")?.count || 0 : 0, toFinish, offersOut, offersAccepted, drafts, messages },
     closing, teamRole,

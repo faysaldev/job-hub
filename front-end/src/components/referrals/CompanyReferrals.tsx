@@ -1,12 +1,18 @@
 "use client";
+import Avatar from "@/src/components/common/Avatar";
+import { ListState, PageHeader } from "@/src/components/layout/workspaceUi";
+import { Panel, Strip, Who } from "@/src/components/public/blocks";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
-import { Empty, ListState, PageHeader, ui } from "@/src/components/layout/workspaceUi";
+import { Table, TableCell, TableHead, TableRow } from "@/src/components/ui/table";
 import { useGetCompanyReferralsQuery } from "@/src/redux/features/referrals/referralsApi";
+
 export default function CompanyReferrals() {
   const { data, isLoading, isError, refetch } = useGetCompanyReferralsQuery(undefined, { refetchOnMountOrArgChange: true });
-  return <RecruiterLayout><div className="max-w-5xl space-y-6 pb-12"><PageHeader title="Referrals">Who is sending people to your jobs, and how far those people get.</PageHeader>
-    {data && <dl className="grid gap-3 sm:grid-cols-3">{([["Visits from links", data.totals.clicks], ["Applied", data.totals.applied], ["Hired", data.totals.hired]] as const).map(([label, value]) => <div key={label} className={ui.card}><dt className="text-sm text-ink-soft">{label}</dt><dd className="mt-1 text-2xl font-semibold text-ink">{value}</dd></div>)}</dl>}
-    <section className={ui.card} aria-label="Referral links"><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="referrals" />{data && !data.referrals.length && <Empty>No referrals yet. Anyone signed in can share a referral link from your job pages, including your own team.</Empty>}
-      {!!data?.referrals.length && <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-ink-soft"><tr>{["Referred by", "Job", "Visits", "Applied", "In progress", "Hired"].map((label) => <th key={label} scope="col" className="px-2 py-2 font-medium">{label}</th>)}</tr></thead>
-        <tbody className="divide-y divide-line">{data.referrals.map((row) => <tr key={row._id}><th scope="row" className="px-2 py-3 font-semibold text-ink">{row.referrer}</th><td className="px-2">{row.job.title}</td>{[row.clicks, row.applied, row.inProgress, row.hired].map((value, index) => <td key={index} className="px-2 tabular-nums">{value}</td>)}</tr>)}</tbody></table></div>}</section></div></RecruiterLayout>;
+  return <RecruiterLayout><div className="flex flex-col gap-6"><PageHeader title="Referrals">Who sends people to your jobs, and how far those people get.</PageHeader>
+    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="referrals" />
+    {data && <><Strip items={[["Visits from links", data.totals.clicks.toLocaleString("en-US")], ["Applied", String(data.totals.applied)], ["Hired", String(data.totals.hired)]]} />
+      {data.referrals.length ? <Table label="Links people shared" className="min-w-180"><thead><tr><TableHead className="w-[34%]">Who shared</TableHead><TableHead className="w-[28%]">Job</TableHead><TableHead className="text-right">Visits</TableHead><TableHead className="text-right">Applied</TableHead><TableHead className="text-right">Hired</TableHead></tr></thead>
+        <tbody>{data.referrals.map((row) => <TableRow key={row._id}><TableCell><Who picture={<Avatar name={row.referrer} src={row.image} className="size-9.5" />} name={row.referrer} note={row.team === undefined ? undefined : row.team ? "Your team" : "On JobHub"} /></TableCell><TableCell>{row.job.title}</TableCell>{[row.clicks, row.applied, row.hired].map((value, index) => <TableCell key={index} className="text-right tabular-nums">{value.toLocaleString("en-US")}</TableCell>)}</TableRow>)}</tbody></Table>
+        : <Panel as="div"><p className="text-field text-ink-soft">Nobody has shared a link yet. Anyone signed in can share one from a job page, also your own team.</p></Panel>}</>}
+  </div></RecruiterLayout>;
 }

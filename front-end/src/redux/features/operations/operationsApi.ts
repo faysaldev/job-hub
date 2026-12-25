@@ -40,7 +40,10 @@ export type OpsAction =
 export interface RecruiterAnalytics {
   generatedAt: string; windowDays: number;
   totals: { totalJobs: number; openJobs: number; applications: number; completedInterviews: number;
-    activePromotions: number; paidPromotions: number };
+    activePromotions: number; paidPromotions: number; paidPromotionCents: number; creditBalance: number };
+  /** How far the people got who applied in this time. */
+  progress: { applied: number; read: number; interview: number; offer: number; hired: number };
+  jobs: Array<{ _id: string; title?: string; views: number; applied: number; interview: number; offer: number }>; usualReply: { medianHours: number } | null;
   funnel: { stage: string; count: number }[];
   applicationsPerDay: { day: string; count: number }[];
   caveat: string;
@@ -59,8 +62,8 @@ const api = baseApi.injectEndpoints({ endpoints: builder => ({
     query: body => ({ url: "/operations/actions", method: "POST", body }),
     invalidatesTags: ["operations", "jobs", "billing", "company", "reviews"],
   }),
-  recruiterAnalytics: builder.query<{ data: RecruiterAnalytics }, void>({
-    query: () => "/operations/recruiter/analytics", providesTags: ["analytics"],
+  recruiterAnalytics: builder.query<{ data: RecruiterAnalytics }, 30 | 90>({
+    query: (days) => ({ url: "/operations/recruiter/analytics", params: { days } }), providesTags: ["analytics"],
   }),
   appearance: builder.query<{ data: Appearance }, void>({ query: () => "/appearance", providesTags: ["appearance"] }),
   saveAppearance: builder.mutation<{ data: Appearance }, Appearance>({

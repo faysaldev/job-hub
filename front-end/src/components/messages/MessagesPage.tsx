@@ -12,21 +12,23 @@ import CompanyLogo from "@/src/components/common/CompanyLogo";
 import { EmptyState } from "@/src/components/feedback/StateViews";
 import { PageHeader } from "@/src/components/layout/workspaceUi";
 import ReportDialog from "@/src/components/jobs/ReportDialog";
-import { Who } from "@/src/components/public/blocks";
-import { Badge } from "@/src/components/ui/badge";
+import { Tags, Who } from "@/src/components/public/blocks";
 import { Button } from "@/src/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/components/ui/dropdown-menu";
 import { Input } from "@/src/components/ui/input";
+import { Textarea } from "@/src/components/ui/textarea";
+import ApplicantWindow from "@/src/components/hiring/ApplicantWindow";
 import { useAuth } from "@/src/hooks/useAuth";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { storyStep } from "@/src/lib/applicationStory";
 import { waitingTime } from "@/src/lib/companyInsights";
 import { confirmAction } from "@/src/lib/confirm";
-import { clockTime, shortPast } from "@/src/lib/dates";
+import { clockTime, pastDay, shortPast } from "@/src/lib/dates";
 import { jobPay } from "@/src/lib/jobPresentation";
-import { stageOf } from "@/src/lib/stages";
 import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
 import { useDeleteConversationMutation } from "@/src/redux/features/conversations/conversationsApi";
+import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsApi";
+import { useGetApplicantQuery, useGetTemplatesQuery } from "@/src/redux/features/hiring/hiringApi";
 import { useGetInterviewInvitesQuery } from "@/src/redux/features/interviews/invitesApi";
 import { useGetReplyTimeQuery } from "@/src/redux/features/reviews/reviewsApi";
 import { useSetBlockedMutation } from "@/src/redux/features/user/userApi";
@@ -40,11 +42,11 @@ const firstName = (name?: string) => name?.split(" ")[0] || "They";
 
 /** The same screen for people looking for work and for employers. */
 export default function MessagesPage({ role }: { role: "seeker" | "recruiter" }) {
-  const { user } = useAuth(), box = useRef<HTMLDivElement>(null), chat = useChat(user?._id || "", box), about = role === "seeker" ? chat.open?.about : undefined;
+  const { user } = useAuth(), box = useRef<HTMLDivElement>(null), chat = useChat(user?._id || "", box), about = role === "seeker" ? chat.open?.about : undefined, applicant = role === "recruiter" ? chat.open?.about?.application?._id : undefined;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Messages" />
-      <div className={cn("grid h-[calc(100dvh-14.5rem)] min-h-120 overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:min-h-160 lg:grid-cols-[300px_minmax(0,1fr)]", about && "xl:grid-cols-[300px_minmax(0,1fr)_270px]")}>
+      <div className={cn("grid h-[calc(100dvh-14.5rem)] min-h-120 overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:min-h-160 lg:grid-cols-[300px_minmax(0,1fr)]", (about || applicant) && "xl:grid-cols-[300px_minmax(0,1fr)_270px]")}>
         <aside aria-label="Conversations" className={cn("flex min-h-0 flex-col lg:border-r lg:border-line", chat.openId && "max-lg:hidden")}>
           <div className="relative p-4"><Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-7.5 size-4.5 -translate-y-1/2 text-gray-400" />
             <Input type="search" className="pl-11" placeholder="Search by name" aria-label="Search conversations by name" value={chat.search} onChange={(event) => chat.setSearch(event.target.value)} /></div>
@@ -59,12 +61,29 @@ export default function MessagesPage({ role }: { role: "seeker" | "recruiter" })
             : <div className="grid flex-1 place-items-center p-6"><EmptyState icon={<MessageSquare size={22} aria-hidden="true" />} title={chat.openId && chat.list ? "This conversation is not available" : "Choose a conversation"} description={chat.openId && chat.list ? "It may have been deleted." : "Your messages open here."}>
               {chat.openId && <Button variant="outline" className="lg:hidden" onClick={() => chat.choose(null)}>All conversations</Button>}</EmptyState></div>}
         </section>
-        {about && <About about={about} />}
+        {about && <About about={about} />}{applicant && <Applicant key={applicant} id={applicant} />}
       </div>
     </div>
   );
 }
 
+/** The person behind the chat, for the hiring team. */
+function Applicant({ id }: { id: string }) {
+  const { data: person } = useGetApplicantQuery(id), [planning, setPlanning] = useState(false), skills = person?.profile?.skills || person?.match?.matchedSkills;
+  if (!person) return <aside aria-label="Applicant" className="border-l border-line max-xl:hidden" />;
+  const steps = storyStep(person);
+  return <aside aria-label="Applicant" className="flex min-h-0 flex-col gap-4.5 overflow-y-auto border-l border-line p-5 max-xl:hidden"><h2 className="text-base font-bold text-ink">Applicant</h2>
+    <Who picture={<Avatar name={person.applicant?.name} src={person.applicant?.image} className="size-12" />} name={person.match ? `${person.match.score}% fit` : person.job_id?.title} note={`Applied ${pastDay(person.createdAt)}`} /><StageLine bare at={steps.at} stopped={steps.stopped} /><Tags items={skills} max={6} label="Skills" />
+    <Button asChild variant="outline" className="w-full"><Link href={`/recruiter/applicants/${id}`}>Open application</Link></Button>
+    {["applied", "under_review", "shortlisted", "interview"].includes(person.status) && <Button className="w-full" onClick={() => setPlanning(true)}>Plan an interview</Button>}{planning && <ApplicantWindow step="plan" id={id} onClose={() => setPlanning(false)} />}</aside>;
+}
+/** Message templates, with the names filled in. */
+function UseTemplate({ person, job, onPick }: { person: string; job?: string; onPick: (text: string) => void }) {
+  const { data: templates = [] } = useGetTemplatesQuery("message"), { data: stats } = useGetHeaderStatsQuery();
+  const fill = (text = "") => text.replaceAll("{{candidate_name}}", person).replace(/\{\{job_title\}\}/g, (sign) => job || sign).replace(/\{\{company_name\}\}/g, (sign) => stats?.menu?.company?.name || sign);
+  if (!templates.length) return null;
+  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" aria-label="Use a template" className="max-sm:size-11 max-sm:px-0"><FileText /><span className="max-sm:hidden">Use a template</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">{templates.map((row) => <DropdownMenuItem key={row._id} onSelect={() => onPick(fill(row.body))}>{row.name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>;
+}
 /** The job behind the chat, for the candidate. */
 function About({ about: { company, job, application } }: { about: NonNullable<Conversation["about"]> }) {
   const { data: invites } = useGetInterviewInvitesQuery(), name = company?.companyName || "Company", steps = application && storyStep(application);
@@ -109,11 +128,10 @@ function Thread({ chat, box, open, userId, role }: { chat: ReturnType<typeof use
       <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="All conversations" onClick={() => chat.choose(null)}><ArrowLeft /></Button>
       <Avatar name={person.name} src={person.image} className="size-10.5" />
       <div className="min-w-0 flex-1"><h2 className="truncate text-field font-bold text-ink">{person.name}</h2><p className="line-clamp-2 text-note text-ink-soft">{under}</p></div>
-      {role === "recruiter" && open.status && <Badge variant="secondary" className="max-sm:hidden">{stageOf(open.status).label}</Badge>}
-      {role === "recruiter" && <Button asChild variant="outline" className="max-sm:hidden"><Link href="/recruiter/applicants">Applicants</Link></Button>}
+      {role === "recruiter" && <UseTemplate person={person.name} job={open.about?.job?.title || open.role} onPick={setText} />}
       <Button variant="outline" size="icon" aria-label="Report this chat" onClick={() => setReporting(true)}><Flag /></Button>
       <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreVertical /></Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end">{open.about?.application && <DropdownMenuItem asChild className="xl:hidden"><Link href={`/job-seeker/applications/${open.about.application._id}`}><FileText />See application</Link></DropdownMenuItem>}
+        <DropdownMenuContent align="end">{open.about?.application && <DropdownMenuItem asChild className="xl:hidden"><Link href={`/${role === "seeker" ? "job-seeker/applications" : "recruiter/applicants"}/${open.about.application._id}`}><FileText />See application</Link></DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => void block()}><Ban />Block this person</DropdownMenuItem><DropdownMenuItem variant="destructive" onSelect={() => void drop()}><Trash2 />Delete conversation</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
     </header>
     {reporting && <ReportDialog title="Report this chat" note={`We read the report and look into it. ${firstName(person.name)} is not told who sent it.`} targetKind="user" targetId={person._id} onClose={() => setReporting(false)} />}
@@ -128,8 +146,8 @@ function Thread({ chat, box, open, userId, role }: { chat: ReturnType<typeof use
       {file && <div className="mb-3 flex items-center gap-2 rounded-xl bg-canvas px-3 py-2 text-sm text-ink"><FileText aria-hidden="true" className="size-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{file.fileName}</span>
         <button type="button" aria-label="Remove the file" className="rounded-full p-1 hover:bg-gray-200" onClick={() => setFile(null)}><X aria-hidden="true" className="size-4" /></button></div>}
       <input ref={picker} type="file" className="hidden" accept=".jpg,.jpeg,.png,.webp,.pdf,.docx" aria-label="File to send" onChange={(event) => { void attach(event.target.files?.[0]); event.target.value = ""; }} />
-      <div className="flex items-center gap-2.5"><Button type="button" variant="outline" size="icon" aria-label="Add a file" loading={uploading} onClick={() => picker.current?.click()}>{!uploading && <Paperclip />}</Button>
-        <Input aria-label="Your message" placeholder="Write a message" autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} /><Button type="submit" size="icon" aria-label="Send" disabled={uploading || (!text.trim() && !file)}><Send /></Button></div>
+      <div className="flex items-end gap-2.5"><Button type="button" variant="outline" size="icon" aria-label="Add a file" loading={uploading} onClick={() => picker.current?.click()}>{!uploading && <Paperclip />}</Button>
+        <Textarea aria-label="Your message" placeholder="Write a message" rows={1} maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }} className="field-sizing-content max-h-40 min-h-11.5 resize-none py-2.5" /><Button type="submit" size="icon" aria-label="Send" disabled={uploading || (!text.trim() && !file)}><Send /></Button></div>
     </form>
   </>);
 }

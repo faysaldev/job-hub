@@ -150,6 +150,9 @@ const getWorkspaceJobs = asyncHandler(async (req: ProtectedRequest, res: Respons
   const result = await jobService.getWorkspaceJobs(req.user!._id, req.query);
   res.status(200).json(response({ message: "Workspace jobs retrieved", status: "OK", statusCode: 200, data: result }));
 });
+const copyJob = asyncHandler(async (req: ProtectedRequest, res: Response) => {
+  res.status(201).json(response({ message: "Copied as a draft", status: "OK", statusCode: 201, data: await jobService.copyJob(req.params.jobId, req.user!._id) }));
+});
 const getSitemapJobs = asyncHandler(async (_req: Request, res: Response) => {
   res.json(response({ message: "Open jobs retrieved", status: "OK", statusCode: 200, data: await jobService.getSitemapJobs() }));
 });
@@ -165,7 +168,7 @@ const jobController = {
   getMatches,
   getSuggestedCandidates,
   getSitemapJobs,
-  getWorkspaceJobs,
+  getWorkspaceJobs, copyJob,
   getAllJobs,
   getJobById,
   createJob,

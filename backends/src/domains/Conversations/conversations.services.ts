@@ -135,6 +135,17 @@ const aboutJobs = async (userId: string, conversations: Array<{ _id: Types.Objec
       ...(application ? { application: { _id: application._id, status: application.status, isWithdrawn: application.isWithdrawn, viewedAt: application.viewedAt } } : {}) }];
   }));
 };
+/** For the hiring team: the job each chat is about, and the application to open for it. */
+const aboutPeople = async (userId: string, conversations: Array<{ _id: Types.ObjectId; job_id?: Types.ObjectId; participants: unknown[] }>) => {
+  const chats = conversations.flatMap((conv) => { const other = (conv.participants as Array<{ _id: Types.ObjectId; role?: string } | null>).find((p) => p && String(p._id) !== userId); return conv.job_id && other?.role === "seeker" ? [{ id: conv._id, job: conv.job_id, person: other._id }] : []; });
+  if (!chats.length) return new Map<string, object>();
+  const [jobs, applications] = await Promise.all([Job.find({ _id: { $in: chats.map((row) => row.job) } }).select("title").lean(),
+    Application.find({ applicant: { $in: chats.map((row) => row.person) }, job_id: { $in: chats.map((row) => row.job) }, isWithdrawn: { $ne: true } }).select("job_id applicant status").lean()]);
+  return new Map(chats.map((row) => {
+    const job = jobs.find((item) => String(item._id) === String(row.job)), application = applications.find((item) => String(item.job_id) === String(row.job) && String(item.applicant) === String(row.person));
+    return [String(row.id), { ...(job ? { job: { _id: job._id, title: job.title } } : {}), ...(application ? { application: { _id: application._id, status: application.status } } : {}) }];
+  }));
+};
 const getUserConversationsService = async (userId: string, limit = 100) => {
   assertId(userId, "user ID");
   const conversations = await Conversation.find({ participants: userId, hiddenFor: { $ne: userId } })
@@ -145,7 +156,7 @@ const getUserConversationsService = async (userId: string, limit = 100) => {
     { $group: { _id: "$conversationId", count: { $sum: 1 } } },
   ]);
   const counts = new Map(unread.map((row) => [String(row._id), row.count as number]));
-  const about = await aboutJobs(userId, conversations);
+  const about = new Map([...await aboutJobs(userId, conversations), ...await aboutPeople(userId, conversations)]);
   return conversations.map((conv) => {
     const last = conv.lastMessage as any;
     return { ...conv, participants: conv.participants.filter((p: any) => p?._id && String(p._id) !== userId).map(publicParticipant),

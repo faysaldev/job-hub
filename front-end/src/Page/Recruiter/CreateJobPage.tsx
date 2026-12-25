@@ -2,16 +2,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm, type FieldErrors } from "react-hook-form";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { FileText, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/src/components/feedback/LoadingStates";
-import { JobBannerUpload, StepBasics, StepDetails, StepList, StepRequirements, StepReview, type CreateJobFormValues } from "@/src/components/hiring/JobFormSteps";
+import StageLine from "@/src/components/common/StageLine";
+import { AnswerHelp, CheckEverything, filledLines, JobBannerUpload, LastDay, ListPreview, SimilarPay, StepBasics, StepDescription, StepQuestions, WritingTips, type CreateJobFormValues } from "@/src/components/hiring/JobFormSteps";
 import { PageHeader } from "@/src/components/layout/workspaceUi";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import { Columns, Panel } from "@/src/components/public/blocks";
 import { Button } from "@/src/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/components/ui/dropdown-menu";
 import { Field } from "@/src/components/ui/field";
 import { Input } from "@/src/components/ui/input";
-import { NativeSelect } from "@/src/components/ui/native-select";
 import { Notice } from "@/src/components/ui/notice";
 import { useAuth } from "@/src/hooks/useAuth";
 import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
@@ -29,13 +32,16 @@ const localDateValue = (iso?: string) => {
   const date = new Date(iso);
   return Number.isFinite(date.getTime()) ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : "";
 };
+const STEPS = ["Basics", "Description", "Questions", "Check and publish"];
+const NEXT = ["Next: description", "Next: questions", "Next: check"];
 const FIELD_STEPS: Record<string, number> = {
-  title: 1, category: 1, subcategory: 1, type: 1, location: 1, locationType: 1,
-  salaryMin: 2, salaryMax: 2, salaryPeriod: 2, salaryCurrency: 2, experienceLevel: 2,
-  description: 2, positions: 2, applicationDeadline: 2,
-  requirements: 3, responsibilities: 3, skills: 3, benefits: 3, screeningQuestions: 3, country: 1,
-  publishAt: 4, status: 4,
+  title: 1, category: 1, subcategory: 1, type: 1, location: 1, locationType: 1, country: 1,
+  salaryMin: 1, salaryMax: 1, salaryPeriod: 1, salaryCurrency: 1,
+  description: 2, requirements: 2, responsibilities: 2, skills: 2, benefits: 2, experienceLevel: 2, positions: 2,
+  screeningQuestions: 3, applicationDeadline: 4, publishAt: 4, status: 4,
 };
+/** Lists are typed with empty lines in between; those are not stored. */
+const cleanLists = (values: CreateJobFormValues) => ({ requirements: filledLines(values.requirements), responsibilities: filledLines(values.responsibilities), benefits: filledLines(values.benefits), skills: filledLines(values.skills) });
 
 /** Saved job or template fields as form text. */
 const formValues = (saved: Record<string, any>): Omit<CreateJobFormValues, "applicationDeadline" | "bannerUrl"> => ({
@@ -93,8 +99,8 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
   // These have no plain input. Registering them lets their errors clear once fixed; a leftover error silently blocks publishing.
   register("category", { required: "Select a category" });
   register("subcategory", { required: "Select a subcategory" });
-  register("requirements", { validate: (items) => !!items?.length || "Add a requirement" });
-  register("skills", { validate: (items) => !!items?.length || "Add a skill" });
+  register("requirements", { validate: (items) => !!filledLines(items).length || "Write at least one thing you look for" });
+  register("skills", { validate: (items) => !!filledLines(items).length || "Add a skill" });
   register("screeningQuestions", { validate: (questions) => questionProblem(questions) || true });
   // ── Unsaved details are kept in this browser until they are saved or cleared ──
   const userId = user?._id;
@@ -160,6 +166,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       setPublishAt(new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0,16));
     }
     restore(saved.updatedAt);
+    if (new URLSearchParams(window.location.search).get("step") === "check") setCurrentStep(4);
   }, [editResponse, jobId, methods, restore]);
 
   const { data: jobTemplates = [] } = useGetTemplatesQuery("job", { skip: !user });
@@ -195,7 +202,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     const problem = questionProblem(cleanQuestions(current.screeningQuestions));
     if (problem) { toast.error(problem); return; }
     // Blank fields are left out, so using the template keeps what is already on the form.
-    const job = Object.fromEntries(Object.entries({ ...current, applicationDeadline: "", bannerUrl: "",
+    const job = Object.fromEntries(Object.entries({ ...current, ...cleanLists(current), applicationDeadline: "", bannerUrl: "",
       screeningQuestions: cleanQuestions(current.screeningQuestions).map((row) => ({ ...row, _id: undefined })) })
       .filter(([, value]) => Array.isArray(value) ? value.length : value !== "")) as TemplateJob;
     try { await saveTemplate({ kind: "job", name, job }).unwrap(); toast.success("Template saved for your team"); }
@@ -223,7 +230,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     if (!current.title.trim()) { toast.error("Enter a title before saving a draft"); return; }
     try {
       // A draft may be incomplete, but the server refuses blank text, so empty fields are left out.
-      const filled = Object.fromEntries(Object.entries(current).filter(([field, value]) => value !== "" || (jobId && field === "bannerUrl")));
+      const filled = Object.fromEntries(Object.entries({ ...current, ...cleanLists(current) }).filter(([field, value]) => value !== "" || (jobId && field === "bannerUrl")));
       const body = { ...filled, title: current.title.trim(), status: "draft", screeningQuestions: cleanQuestions(current.screeningQuestions),
         salaryMin: current.salaryMin.trim() ? Number(current.salaryMin) : undefined,
         salaryMax: current.salaryMax.trim() ? Number(current.salaryMax) : undefined,
@@ -237,20 +244,19 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
     } catch (error: unknown) { showApiErrors(error); }
   };
 
+  const go = (step: number) => { setCurrentStep(step); window.scrollTo({ top: 0 }); };
   const nextStep = async () => {
     const fieldGroups: Record<number, Array<keyof CreateJobFormValues>> = {
-      1: ["title", "category", "subcategory", "location"],
-      2: ["salaryMin", "salaryMax", "applicationDeadline", "description", "positions"],
-      3: ["requirements", "skills", "screeningQuestions"],
+      1: ["title", "category", "subcategory", "location", "salaryMin", "salaryMax", "salaryCurrency"],
+      2: ["description", "requirements", "skills", "positions"],
+      3: ["screeningQuestions"],
     };
     const valid = await methods.trigger(fieldGroups[currentStep] || []);
-    if (valid) setCurrentStep(step => Math.min(step + 1, 4));
+    const { salaryMin, salaryMax } = methods.getValues();
+    if (valid && currentStep === 1 && Number(salaryMin) > Number(salaryMax)) { methods.setError("salaryMax", { type: "validate", message: "This must be at least the lowest pay" }); return; }
+    if (valid) go(currentStep + 1);
     else toast.error("Complete the required fields before continuing");
   };
-  const prevStep = useCallback(
-    () => setCurrentStep((p) => Math.max(p - 1, 1)),
-    [],
-  );
 
   const onSubmit = async (data: CreateJobFormValues) => {
     if (bannerUploading) { toast.error("Finish uploading the banner before publishing"); return; }
@@ -261,13 +267,13 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
       setPublishError("");
       if (Number(data.salaryMin) === 0 && Number(data.salaryMax) === 0) {
         methods.setError("salaryMax", { type: "validate", message: "Enter a real salary range; a range of 0 to 0 cannot be published" });
-        setCurrentStep(2); return;
+        setCurrentStep(1); return;
       }
       if (Number(data.salaryMin) > Number(data.salaryMax)) {
         methods.setError("salaryMax", { type: "validate", message: "Maximum salary must be at least the minimum" });
-        setCurrentStep(2); return;
+        setCurrentStep(1); return;
       }
-      const body = { ...data, screeningQuestions: cleanQuestions(data.screeningQuestions), applicationDeadline: localDeadlineToISO(data.applicationDeadline),
+      const body = { ...data, ...cleanLists(data), screeningQuestions: cleanQuestions(data.screeningQuestions), applicationDeadline: localDeadlineToISO(data.applicationDeadline),
         salaryMin: Number(data.salaryMin), salaryMax: Number(data.salaryMax),
         positions: Number(data.positions), status: publication,
         ...(publication === "scheduled" ? { publishAt: new Date(publishAt).toISOString() } : {}) } as unknown as Partial<Job>;
@@ -293,38 +299,41 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
 
   return (
     <RecruiterLayout>
-      <div className="max-w-4xl space-y-6">
-        <PageHeader title={jobId ? "Edit job" : "Post a job"} action={<div className="flex flex-wrap gap-2.5">
-          {!jobId && <NativeSelect aria-label="Start from a job template" value="" className="h-10 w-56" onChange={(event) => { if (event.target.value) void chooseTemplate(event.target.value); }}>
-            <option value="">Use a template</option>{jobTemplates.map((row) => <option key={row._id} value={row._id}>{row.name}{row.builtIn ? "" : " (your team)"}</option>)}</NativeSelect>}
-          <Button type="button" variant="outline" loading={savingTemplate} onClick={() => void storeTemplate()}>Save as template</Button></div>}>Four short steps. You can save a draft at any time.</PageHeader>
+      <div className="flex flex-col gap-6">
+        <PageHeader title={jobId ? "Change the job" : "Post a job"} action={<div className="flex flex-wrap gap-2.5">
+          {!jobId && currentStep === 1 && <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="outline"><FileText />Use a template</Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="max-h-80">
+            {jobTemplates.length ? jobTemplates.map((row) => <DropdownMenuItem key={row._id} onSelect={() => void chooseTemplate(row._id)}>{row.name}{row.builtIn ? "" : " (yours)"}</DropdownMenuItem>) : <DropdownMenuItem disabled>No templates yet</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>}
+          {currentStep === 4 && <Button type="button" variant="outline" loading={savingTemplate} onClick={() => void storeTemplate()}>Save as template</Button>}
+          <Button type="button" variant="outline" disabled={blocked} onClick={() => void saveDraft()}>Save draft</Button></div>}>You can save a draft at any step.</PageHeader>
         {hasStagedDraft && <Notice>You have changes that only your team can see. The public job stays as it is until you publish them.</Notice>}
         {restoredAt > 0 && <Notice>We brought back the details you entered on {new Date(restoredAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. They are not saved yet.{" "}
-          <button type="button" onClick={() => void startOver()} className="font-semibold underline">{jobId ? "Discard changes" : "Start over"}</button></Notice>}
+          <button type="button" onClick={() => void startOver()} className="cursor-pointer font-bold underline">{jobId ? "Discard changes" : "Start over"}</button></Notice>}
         {publishError && <Notice tone="error">{publishError}</Notice>}
         {jobLoadError && <Notice tone="error">This job could not be opened. Ask your company&rsquo;s owner whether you may edit it.</Notice>}
         {isLoadingJob && <Skeleton className="h-20" />}
-        <StepList current={currentStep} />
+        <Panel as="div"><StageLine at={currentStep - 1} steps={STEPS} /></Panel>
 
         <FormProvider {...methods}>
-          <form noValidate onSubmit={(event) => { methods.clearErrors(); void handleSubmit(onSubmit, onInvalid)(event); }} className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8">
-            {/* The first three stay in the page while hidden, so that nothing typed is lost. */}
-            <div hidden={currentStep !== 1} className="space-y-6"><StepBasics /><JobBannerUpload onUploadingChange={setBannerUploading} /></div>
-            <div hidden={currentStep !== 2}><StepDetails /></div>
-            <div hidden={currentStep !== 3}><StepRequirements /></div>
-            {currentStep === 4 && <><StepReview />
-              <fieldset className="mt-8 space-y-4 rounded-2xl bg-canvas p-5"><legend className="float-left mb-4 w-full font-semibold text-ink">When should it go live?</legend>
-                <div className="clear-both flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink">
-                  <label className="flex items-center gap-2.5"><input type="radio" name="publication" value="published" checked={publication === "published"} onChange={() => setPublication("published")} />Right away</label>
-                  <label className="flex items-center gap-2.5"><input type="radio" name="publication" value="scheduled" checked={publication === "scheduled"} onChange={() => setPublication("scheduled")} />On a day I choose</label></div>
-                {publication === "scheduled" && <Field id="publishAt" label="Publish on" hint="In your own time zone." className="max-w-xs"><Input id="publishAt" type="datetime-local" required value={publishAt} onChange={(event) => setPublishAt(event.target.value)} /></Field>}</fieldset></>}
-            <div className="mt-8 flex flex-wrap items-center gap-2.5 border-t border-line pt-6">
-              {currentStep > 1 && <Button type="button" variant="ghost" onClick={prevStep}><ArrowLeft />Back</Button>}
-              <Button type="button" variant="outline" className="ml-auto" disabled={blocked} onClick={() => void saveDraft()}>Save draft</Button>
-              {/* Separate keys: reusing one button would turn this same click into "publish", skipping the review. */}
-              {currentStep < 4 ? <Button key="next" type="button" onClick={nextStep}>Next<ArrowRight /></Button>
-                : <Button key="publish" type="submit" loading={busy} disabled={blocked}>{publication === "scheduled" ? "Schedule job" : "Publish job"}</Button>}
-            </div>
+          <form noValidate onSubmit={(event) => { methods.clearErrors(); void handleSubmit(onSubmit, onInvalid)(event); }}>
+            <Columns className="lg:grid-cols-[minmax(0,1fr)_320px]" main={<>
+              {/* The first three stay in the page while hidden, so that nothing typed is lost. */}
+              <div hidden={currentStep !== 1}><StepBasics /></div>
+              <div hidden={currentStep !== 2}><StepDescription /></div>
+              <div hidden={currentStep !== 3}><StepQuestions /></div>
+              {currentStep === 4 && <CheckEverything onStep={go} />}
+              {/* Kept while hidden as well: a picture may still be on its way. */}
+              <div hidden={currentStep !== 4}><Panel title="When it goes online">
+                <fieldset className="flex flex-col gap-1"><legend className="sr-only">When it goes online</legend>{([["published", "Now"], ["scheduled", "On a day you choose"]] as const).map(([value, label]) =>
+                  <label key={value} className="flex min-h-8 cursor-pointer items-start gap-2.5 py-1 text-field leading-normal font-medium text-ink"><input type="radio" name="publication" value={value} checked={publication === value} onChange={() => setPublication(value)} className="mt-0.5 size-4.75 shrink-0 accent-brand" />{label}</label>)}</fieldset>
+                {publication === "scheduled" && <Field id="publishAt" label="Goes online on" hint="In your own time zone." className="max-w-xs"><Input id="publishAt" type="datetime-local" required value={publishAt} onChange={(event) => setPublishAt(event.target.value)} /></Field>}
+                <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2"><LastDay /><JobBannerUpload onUploadingChange={setBannerUploading} /></div></Panel></div>
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                {currentStep > 1 ? <Button key="back" type="button" variant="outline" onClick={() => go(currentStep - 1)}>Back</Button> : <Button key="cancel" asChild variant="outline"><Link href="/recruiter/jobs">Cancel</Link></Button>}
+                {/* Separate keys: reusing one button would turn this same click into "publish", skipping the review. */}
+                {currentStep < 4 ? <Button key="next" type="button" onClick={nextStep}>{NEXT[currentStep - 1]}</Button>
+                  : <Button key="publish" type="submit" loading={busy} disabled={blocked}>{!busy && <Send />}{publication === "scheduled" ? "Plan the job" : "Publish job"}</Button>}
+              </div></>}
+              side={currentStep === 1 ? <SimilarPay /> : currentStep === 2 ? <WritingTips /> : currentStep === 3 ? <AnswerHelp /> : <ListPreview online={(editResponse?.data as { status?: string } | undefined)?.status === "published"} />} />
           </form>
         </FormProvider>
       </div>

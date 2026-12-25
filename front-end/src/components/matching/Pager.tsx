@@ -1,11 +1,12 @@
-import { ui } from "@/src/components/layout/workspaceUi";
+import { Button } from "@/src/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { Paging } from "@/src/redux/features/matching/matchingApi";
-const button = ui.secondary;
-export default function Pager({ pagination, busy, onPage }: { pagination?: Paging; busy: boolean; onPage: (page: number) => void }) {
+/** `bare` stands below a list; without it the bar closes the card the list is in. */
+export default function Pager({ pagination, busy, bare, onPage }: { pagination?: Paging; busy: boolean; bare?: boolean; onPage: (page: number) => void }) {
   if (!pagination || pagination.totalPages <= 1) return null;
   const { page, totalPages } = pagination;
-  return <nav aria-label="Pages" className="flex items-center justify-between border-t border-line p-4 text-sm text-ink-soft">
-    <button type="button" className={button} disabled={page <= 1 || busy} onClick={() => onPage(page - 1)}>Previous</button>
+  return <nav aria-label="Pages" className={cn("flex items-center justify-between gap-3 text-sm text-ink-soft", !bare && "border-t border-line p-4")}>
+    <Button type="button" variant="outline" disabled={page <= 1 || busy} onClick={() => onPage(page - 1)}>Previous</Button>
     Page {page} of {totalPages}
-    <button type="button" className={button} disabled={page >= totalPages || busy} onClick={() => onPage(page + 1)}>Next</button></nav>;
+    <Button type="button" variant="outline" disabled={page >= totalPages || busy} onClick={() => onPage(page + 1)}>Next</Button></nav>;
 }

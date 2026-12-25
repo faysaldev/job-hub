@@ -26,7 +26,7 @@ const validateUpload = (kind: unknown, mimeType: unknown, size: unknown, name: u
 
 export const initiateUpload = async (userId: string, input: { kind: AssetKind; mimeType: string; size: number; fileName: string }) => {
   const { type, config, extension, name, mimeType } = validateUpload(input.kind, input.mimeType, input.size, input.fileName);
-  const companyId = type === "job-banner" ? (await companyForActor(userId, "jobs")).company._id : undefined;
+  const companyId = type === "job-banner" || type === "offer-letter" ? (await companyForActor(userId, type === "job-banner" ? "jobs" : "applications")).company._id : undefined;
   const bucket = bucketFor(type);
   const key = `${type}/${userId}/${crypto.randomUUID()}.${extension}`;
   const asset = await Asset.create({ owner: userId, kind: type, status: "pending", visibility: config.visibility,
@@ -105,6 +105,12 @@ export const assertOwnedResume = async (value: unknown, ownerId: string) => {
     throw new AppError("Resume is not available to this account", 403);
   }
 };
+/** The file that goes with an offer. Only the person who uploaded it may attach it. */
+export const offerLetter = async (id: string, ownerId: string) => {
+  const asset = await Asset.findOne({ _id: assertId(id, "asset ID"), owner: ownerId, status: "ready", kind: "offer-letter" }).select("fileName size purgeAt").lean();
+  if (!asset || asset.purgeAt) throw new AppError("Upload the offer letter first", 404);
+  return { assetId: asset._id, name: asset.fileName, size: asset.size };
+};
 /** Contents of the owner's own uploaded resume. Links to other sites are never fetched. */
 export const readOwnedResume = async (reference: unknown, ownerId: string) => {
   const id = assetIdFromReference(reference);
@@ -162,6 +168,12 @@ export const getAssetAccess = async (assetId: string, actorId: string) => {
     const membership = await companyForActor(actorId, "applications").catch(() => null);
     permitted = Boolean(membership && jobIds.length && await Job.exists({ _id: { $in: jobIds },
       $or: [{ author: membership.company.userId }, { companyId: membership.company._id }], isDeleted: { $ne: true } }));
+  }
+  if (!permitted && asset.kind === "offer-letter") {
+    // The person the offer is for, while it is their offer, and the team that made it.
+    const membership = await companyForActor(actorId, "applications").catch(() => null);
+    permitted = Boolean(await Application.exists({ "offer.letter.assetId": asset._id, applicant: actorId })) ||
+      Boolean(membership && String(asset.companyId) === String(membership.company._id));
   }
   if (!permitted && asset.kind === "attachment" && asset.conversationId) {
     permitted = Boolean((await Conversation.exists({ _id: asset.conversationId, participants: actorId })) &&

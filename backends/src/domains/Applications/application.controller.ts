@@ -38,6 +38,8 @@ const getRecruiterApplications = asyncHandler(async (req: ProtectedRequest, res:
   res.status(200).json({ ...response({ message: "Recruiter applications retrieved", status: "OK", statusCode: 200,
     data: applications }), pagination });
 });
+const getApplicantPage = asyncHandler(async (req: ProtectedRequest, res: Response) =>
+  success(res, "Application retrieved", await service.getApplicantPage(req.params.applicationId, req.user!._id, req.user!.role === "admin")));
 const updateApplicationStatus = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const updated = await service.updateApplicationStatus(req.params.applicationId, req.user!._id,
     req.body.status, req.body.rejection_note, req.user!.role === "admin");
@@ -55,4 +57,4 @@ const bulk = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const outcome = await bulkAction(req.user!._id, req.body);
   success(res, `${outcome.succeeded} of ${outcome.results.length} applications updated`, outcome);
 });
-export default { getOwnApplication, bulk, createApplication, getUserApplications, getRecruiterApplications, updateApplicationStatus, updateATS, deleteApplication };
+export default { getApplicantPage, getOwnApplication, bulk, createApplication, getUserApplications, getRecruiterApplications, updateApplicationStatus, updateATS, deleteApplication };

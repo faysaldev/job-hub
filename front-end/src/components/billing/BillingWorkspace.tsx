@@ -1,126 +1,85 @@
 "use client";
-import { Notice } from "@/src/components/ui/notice";
-import { Button } from "@/src/components/ui/button";
-import { ui, PageHeader } from "@/src/components/layout/workspaceUi";
 import { useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpRight, Check, CreditCard, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { ListState, PageHeader } from "@/src/components/layout/workspaceUi";
+import { Meter, Panel, Rows, Ticks } from "@/src/components/public/blocks";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
-import { usePublicPlansQuery, useBillingDashboardQuery, useBillingActionMutation } from "@/src/redux/features/billing/billingApi";
+import { Badge } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { Notice } from "@/src/components/ui/notice";
+import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { confirmAction } from "@/src/lib/confirm";
-const primary = ui.primary;
-const money = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents/100);
-const limitText = (value: number) => value >= 100000 ? "Unlimited" : value.toLocaleString("en-US");
-export default function BillingWorkspace() {
-  const search = useSearchParams();
-  const [busy, setBusy] = useState("");
-  const { data: plansData, isLoading: plansLoading, isError: plansError, refetch: refetchPlans } = usePublicPlansQuery();
-  const { data, isLoading, isError, refetch } = useBillingDashboardQuery();
-  const [act] = useBillingActionMutation();
-  const profile = data?.data;
-  const owner = profile?.teamRole === "owner";
-  const currentPrice = profile?.plan.priceCents || 0;
-  const scheduled = profile?.subscription.scheduledPlan;
-  const ending = !!profile?.subscription.paid && (!!scheduled || !!profile.subscription.cancelAtPeriodEnd);
-  const switchLater = async (plan: { key: string; name: string }) => {
-    if (await confirmAction({ title: `Switch to ${plan.name} at your next renewal?`, description: "You keep your current plan until then.", confirmLabel: "Switch plan" }))
-      void execute({ action: "downgrade", planKey: plan.key });
-  };
+import { counted } from "@/src/lib/stages";
+import { cn } from "@/lib/utils";
+import { useBillingActionMutation, useBillingDashboardQuery, usePublicPlansQuery, type BillingDashboard, type BillingPlan } from "@/src/redux/features/billing/billingApi";
+
+const UNLIMITED = 100_000;
+const money = (cents: number, whole = false) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", ...(whole && cents % 100 === 0 ? { maximumFractionDigits: 0 } : {}) }).format(cents / 100);
+const day = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const many = (value: number, one: string, more = `${one}s`) => value >= UNLIMITED ? `Unlimited ${more}` : `${value.toLocaleString("en-US")} ${value === 1 ? one : more}`;
+const included = ({ limits, features }: BillingPlan) => [many(limits.activeJobs, "open job"), many(limits.teamSeats, "person in the team", "people in the team"),
+  ...(limits.suggestedCandidates !== undefined ? [`${many(limits.suggestedCandidates, "suggested person", "suggested people")} for each job`] : []), ...(limits.skillTests !== undefined ? [`${many(limits.skillTests, "skill test")} a month`] : []),
+  ...(limits.talentOffers !== undefined ? [`${many(limits.talentOffers, "offer to talk", "offers to talk")} a month`] : []), ...(limits.eventBooths !== undefined ? [`${many(limits.eventBooths, "event booth")} a month`] : []),
+  ...(limits.monthlyCredits > 0 ? [`${counted(limits.monthlyCredits, "free week")} of promoting a job each month`] : []), ...features];
+
+function Usage({ profile }: { profile: BillingDashboard }) {
+  const { usage, plan, subscription } = profile, { limits } = usage, later = subscription.scheduledPlan;
+  const rows: Array<[string, number, number | undefined]> = [["Open jobs", usage.activeJobs, limits.activeJobs], ["People in the team", usage.teamSeats, limits.teamSeats], ["Skill tests this month", usage.skillTests ?? 0, limits.skillTests],
+    ["Offers to talk this month", usage.talentOffers ?? 0, limits.talentOffers], ["Event booths this month", usage.eventBooths ?? 0, limits.eventBooths]];
+  const until = subscription.paidThrough ? day(subscription.paidThrough) : "";
+  return <Panel className="gap-5" title={plan.priceCents ? `${plan.name}, ${money(plan.priceCents, true)} a month` : `${plan.name}, free`} note={!subscription.paid ? "You pay nothing. A bigger plan starts as soon as your payment is confirmed." : subscription.cancelAtPeriodEnd ? `Paid until ${until}. It ends then.` : later ? `Paid until ${until}. After that you have ${later.name}.` : `Paid until ${until}`}>
+    <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">{rows.flatMap(([name, value, max]) => max === undefined ? [] : [<div key={name} className="flex flex-col gap-2"><div className="flex justify-between gap-3 text-sm text-ink"><dt>{name}</dt><dd className="font-bold tabular-nums">{max >= UNLIMITED ? value : `${value} of ${max.toLocaleString("en-US")}`}</dd></div><Meter label={name} value={max >= UNLIMITED ? 0 : value} max={max} /></div>])}
+      <div className="flex flex-col gap-2"><div className="flex justify-between gap-3 text-sm text-ink"><dt>Free weeks of promotion</dt><dd className="font-bold tabular-nums">{usage.creditBalance} left</dd></div><Meter label="Free weeks of promotion left" value={usage.creditBalance} max={Math.max(limits.monthlyCredits, usage.creditBalance) + 0.01} /></div></dl>
+    {(usage.quotaOverage || 0) > 0 && <Notice tone="warning">You have {counted(usage.quotaOverage!, "open job")} more than this plan allows. They stay online, but you can only publish a new one after closing some or moving up.</Notice>}</Panel>;
+}
+
+export default function BillingWorkspace() { return <RecruiterLayout><Billing /></RecruiterLayout>; }
+function Billing() {
+  const search = useSearchParams(), returned = [search.get("checkout"), search.get("promotion")], [busy, setBusy] = useState("");
+  const { data: plansData, isLoading: plansLoading, isError: plansError, refetch: refetchPlans } = usePublicPlansQuery(), { data, isLoading, isError, isFetching, refetch } = useBillingDashboardQuery(undefined, { refetchOnMountOrArgChange: true });
+  const [act] = useBillingActionMutation(), profile = data?.data, owner = profile?.teamRole === "owner", currentPrice = profile?.plan.priceCents || 0, scheduled = profile?.subscription.scheduledPlan;
+  const ending = !!profile?.subscription.paid && (!!scheduled || !!profile.subscription.cancelAtPeriodEnd), plans = [...(plansData?.data.plans || [])].sort((a, b) => Number(!!a.enterprise) - Number(!!b.enterprise) || (a.priceCents || 0) - (b.priceCents || 0));
+  const reload = () => { void refetch(); void refetchPlans(); };
   const execute = async (action: { action: "checkout" | "upgrade" | "downgrade"; planKey: string } | { action: "portal" }) => {
-    setBusy(action.action !== "portal" ? action.planKey : "portal");
+    setBusy(action.action === "portal" ? "portal" : action.planKey);
     try {
-      const result = await act(action).unwrap();
-      const destination = result.data.checkoutUrl || result.data.portalUrl;
-      if (!destination && result.data.status === "verifying") {
-        toast.success("Upgrade requested. New seats and quotas appear after Stripe verifies the invoice.");
+      const { data: result } = await act(action).unwrap(), destination = result.checkoutUrl || result.portalUrl;
+      if (!destination && (result.status === "verifying" || action.action === "downgrade")) {
+        toast.success(action.action === "downgrade" ? result.message || "Your plan change is saved" : "Asked for. The bigger plan starts when Stripe confirms the payment.");
         await refetch(); setBusy(""); return;
       }
-      if (action.action === "downgrade") {
-        toast.success(result.data.message || "Plan change saved");
-        await refetch(); setBusy(""); return;
-      }
-      if (!destination) throw new Error("No secure redirect was returned");
-      // Redirect to Stripe-hosted checkout/portal. Returning does not grant access.
+      if (!destination) throw new Error("The payment page did not open. Try again.");
+      // Paying happens at Stripe. Coming back alone does not change the plan.
       window.location.assign(destination);
-    } catch (error: any) { toast.error(error?.data?.message || error?.message || "Unable to start billing"); setBusy(""); }
+    } catch (error: unknown) { toast.error(apiErrorMessage(error, error instanceof Error ? error.message : "The payment page did not open. Try again.")); setBusy(""); }
   };
-  return <RecruiterLayout><div className="space-y-7 pb-12">
-    <PageHeader title="Plans and billing" action={<Button variant="outline" onClick={() => { refetch(); refetchPlans(); }} type="button"><RefreshCw />Refresh</Button>}>Your plan, what you use of it and your invoices.</PageHeader>
-    {(search.get("checkout") === "returned" || search.get("promotion") === "returned") &&
-      <Notice tone="warning">We are waiting for Stripe to confirm your payment. Refresh this page in a moment.</Notice>}
-    {(search.get("checkout") === "canceled" || search.get("promotion") === "canceled") &&
-      <p role="status" className="rounded-lg border border-line bg-canvas p-4 text-sm text-ink">You left the payment page. Nothing was charged.</p>}
-    {(isError || plansError) && <Notice tone="error">Unable to load billing information. <button className="underline" onClick={() => { refetch(); refetchPlans(); }}>Retry</button></Notice>}
-    {isLoading ? <div className="h-44 jh-skeleton rounded-2xl" aria-label="Loading billing information"/> : profile && <section className="rounded-2xl border border-line bg-white shadow-sm p-5 sm:p-6" aria-label="Current subscription">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-sm text-ink-soft">Current plan</p><h2 className="mt-1 text-2xl font-semibold text-ink">{profile.plan.name}</h2>
-          <p className="mt-1 text-sm text-ink-soft">{profile.subscription.paid ? `${profile.subscription.status} · paid until ${new Date(profile.subscription.paidThrough!).toLocaleDateString()}` : "Free plan · upgrades activate after verified payment"}{profile.subscription.cancelAtPeriodEnd && profile.subscription.paid ? " · Cancellation scheduled for period end" : scheduled ? ` · Changes to ${scheduled.name} at renewal` : ""}</p></div>
-        {owner && profile.subscription.paid && <Button variant="outline" disabled={!!busy} onClick={() => execute({ action: "portal" })}><CreditCard className="mr-2 inline h-4 w-4"/>{busy === "portal" ? "Opening…" : "Manage in Stripe"}</Button>}
-      </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {[{ label:"Published + scheduled slots", value:profile.usage.activeJobs, max:profile.usage.limits.activeJobs },
-          { label:"Reserved team seats", value:profile.usage.teamSeats, max:profile.usage.limits.teamSeats },
-          { label:"Available sponsor credits", value:profile.usage.creditBalance, max: null },
-          { label:"Skill tests sent this month", value:profile.usage.skillTests ?? 0, max:profile.usage.limits.skillTests ?? null },
-          { label:"Offers to talk this month", value:profile.usage.talentOffers ?? 0, max:profile.usage.limits.talentOffers ?? null },
-          { label:"Event booths this month", value:profile.usage.eventBooths ?? 0, max:profile.usage.limits.eventBooths ?? null }].map(item =>
-          <div key={item.label} className="rounded-lg border border-line bg-canvas p-4"><p className="text-xs text-ink-soft">{item.label}</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">{item.value}{item.max !== null && <span className="text-sm font-normal text-ink-soft"> / {limitText(item.max)}</span>}</p></div>)}
-      </div>
-      {(profile.usage.quotaOverage || 0) > 0 && <Notice tone="warning" className="mt-4">Your existing listings exceed the current plan by {profile.usage.quotaOverage}. They remain intact; new publishing is paused until capacity is available or the plan is upgraded.</Notice>}
-      <p className="mt-3 text-xs text-ink-soft">{profile.usage.openJobs ?? 0} open for applications · {profile.usage.scheduledJobs ?? 0} scheduled · {profile.usage.publishedJobs ?? 0} published in total (including expired)</p>
-      {!owner && <p className="mt-4 text-sm text-ink-soft">Only the company owner can purchase plans, sponsor jobs or manage billing details.</p>}
-    </section>}
-    <section className="space-y-4" aria-labelledby="plan-heading"><div><h2 id="plan-heading" className="text-xl font-semibold text-ink">Choose your plan</h2>
-      <p className="mt-1 text-sm text-ink-soft">Prices are per month, in US dollars.</p></div>
-      {!plansLoading && (plansData?.data.plans || []).filter(plan => plan.priceCents !== null && plan.priceCents > 0 && !plan.enterprise).length === 0 &&
-        <Notice tone="warning">Paid plans are not yet published. Contact the platform administrator to enable upgrades.</Notice>}
-      {plansLoading ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1,2,3].map(i=><div key={i} className="h-64 jh-skeleton rounded-2xl"/>)}</div> :
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[...(plansData?.data.plans || [])].sort((a, b) => Number(!!a.enterprise) - Number(!!b.enterprise) || (a.priceCents || 0) - (b.priceCents || 0)).map(plan => {
-        const current = profile?.plan.key === plan.key && profile?.plan.version === plan.version;
-        return <article key={`${plan.key}-${plan.version}`} className={`flex flex-col rounded-xl border bg-white p-5 ${current ? "border-ink ring-1 ring-brand/20" : "border-line"}`}>
-          <div className="flex items-center justify-between"><h3 className="text-lg font-semibold text-ink">{plan.name}</h3>{current && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">Current</span>}</div>
-          <p className="mt-1 min-h-10 text-sm text-ink-soft">{plan.description}</p>
-          <p className="mt-3 text-3xl font-semibold text-ink">{plan.enterprise ? "Custom" : money(plan.priceCents || 0)}{!plan.enterprise && <span className="ml-1 text-sm font-normal text-ink-soft">/month</span>}</p>
-          <div className="mt-5 space-y-2 text-sm text-ink">
-            <p><Check className="mr-2 inline h-4 w-4 text-ink-soft"/>{limitText(plan.limits.activeJobs)} {plan.limits.activeJobs === 1 ? "open job" : "open jobs"} at a time</p>
-            <p><Check className="mr-2 inline h-4 w-4 text-ink-soft"/>{limitText(plan.limits.teamSeats)} {plan.limits.teamSeats === 1 ? "person" : "people"} in the team</p>
-            {plan.limits.monthlyCredits > 0 && <p><Check className="mr-2 inline h-4 w-4 text-ink-soft"/>{plan.limits.monthlyCredits} free {plan.limits.monthlyCredits === 1 ? "week" : "weeks"} of promoting a job each month</p>}
-            {([["suggestedCandidates", "suggested candidates per job"], ["skillTests", "skill tests a month"], ["talentOffers", "offers to talk a month"], ["eventBooths", plan.limits.eventBooths === 1 ? "event booth a month" : "event booths a month"]] as const).map(([key, label]) => plan.limits[key] !== undefined &&
-              <p key={key}><Check className="mr-2 inline h-4 w-4 text-ink-soft"/>{limitText(plan.limits[key])} {label}</p>)}
-            {plan.features.map((item,i)=><p key={i}><Check className="mr-2 inline h-4 w-4 text-ink-soft"/>{item}</p>)}
-          </div>
-          <div className="mt-auto pt-6">{plan.enterprise ? <p className="text-xs text-ink-soft">Contact the platform administrator for an enterprise contract.</p> :
-            current && owner && ending ? <Button variant="outline" disabled={!!busy} onClick={() => execute({ action: "downgrade", planKey: plan.key })}>{busy === plan.key ? "Saving…" : `Keep ${plan.name}`}</Button> :
-            current ? <span className="block rounded-lg bg-canvas px-4 py-2.5 text-center text-sm text-ink-soft">Your current plan</span> :
-            owner && profile?.subscription.paid && (plan.priceCents || 0) < currentPrice ? <Button variant="outline"
-              disabled={!!busy || scheduled?.key === plan.key || (plan.priceCents === 0 && !!profile.subscription.cancelAtPeriodEnd)} onClick={() => switchLater(plan)}>
-              {busy === plan.key ? "Saving…" : scheduled?.key === plan.key || (plan.priceCents === 0 && profile.subscription.cancelAtPeriodEnd) ? "Starts at renewal" : `Switch to ${plan.name} at renewal`}</Button> :
-            plan.priceCents === 0 ? <span className="block rounded-lg bg-canvas px-4 py-2.5 text-center text-sm text-ink-soft">Included by default</span> :
-            <button className={`${primary} w-full`} disabled={!owner || !!busy || !profile || (profile.subscription.paid && ((plan.priceCents || 0) <= currentPrice || ending))}
-              onClick={() => execute({ action: profile?.subscription.paid ? "upgrade" : "checkout", planKey: plan.key })}>
-              {busy === plan.key ? "Processing…" : profile?.subscription.paid ? (plan.priceCents || 0) <= currentPrice ? "Not available" : ending ? `Keep ${profile.plan.name} first to upgrade` : `Upgrade to ${plan.name}` : `Choose ${plan.name}`}
-            </button>}
-          </div>
-        </article>;
-      })}</div>}
-    </section>
-    <section className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-line bg-white shadow-sm p-5"><div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-ink-soft"/><h2 className="font-semibold text-ink">Billing history</h2></div>
-        <p className="mt-1 text-xs text-ink-soft">Verified invoices, most recent first.</p>
-        <div className="mt-4 space-y-3">{profile?.invoices.length ? profile.invoices.map(row => <div key={row._id} className="flex items-center justify-between gap-3 border-t border-line pt-3 text-sm">
-          <div><p className="font-medium text-ink">{row.planKey} v{row.planVersion} · {money(row.amountPaidCents)}</p><p className="text-xs text-ink-soft">{new Date(row.paidAt).toLocaleDateString()}</p></div>
-          {row.invoiceUrl?.startsWith("https://") && <a href={row.invoiceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">Invoice <ArrowUpRight className="inline h-4 w-4"/></a>}
-        </div>) : <p className="text-sm text-ink-soft">No paid invoices yet.</p>}</div>
-      </div>
-      <div className="rounded-2xl border border-line bg-white shadow-sm p-5"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-ink-soft"/><h2 className="font-semibold text-ink">Sponsored hiring</h2></div>
-        <p className="mt-2 text-sm text-ink-soft">Promote published jobs from <Link href="/recruiter/jobs" className="font-medium text-brand-700 underline">Job listings</Link>. Every sponsored result is labeled. A credit covers 7 days; paid options are $15 for 7 days or $39 for 30 days.</p>
-        <div className="mt-4 space-y-3">{profile?.promotions.length ? profile.promotions.slice(0,6).map(promo => <div key={promo._id} className="flex items-center justify-between gap-3 border-t border-line pt-3 text-sm">
-          <p className="text-ink">{promo.durationDays} days · {promo.source}</p><span className="text-xs capitalize text-ink-soft">{promo.status}{promo.endsAt ? ` · ${new Date(promo.endsAt).toLocaleDateString()}` : ""}</span>
-        </div>) : <p className="text-sm text-ink-soft">No sponsorships purchased yet.</p>}</div>
-      </div>
-    </section>
-  </div></RecruiterLayout>;
+  const switchLater = async (plan: BillingPlan) => { if (await confirmAction({ title: `Change to ${plan.name}?`, description: `You keep ${profile?.plan.name} until the time you paid for is over.`, confirmLabel: `Change to ${plan.name}` })) void execute({ action: "downgrade", planKey: plan.key }); };
+  const choice = (plan: BillingPlan, current: boolean) => {
+    const price = plan.priceCents || 0, free = plan.priceCents === 0, look = { className: "w-full", disabled: !!busy, loading: busy === plan.key };
+    if (plan.enterprise) return <p className="text-note text-ink-soft">Write to us and we make an agreement that fits.</p>;
+    if (current) return owner && ending ? <Button {...look} variant="outline" onClick={() => void execute({ action: "downgrade", planKey: plan.key })}>Keep {plan.name}</Button>
+      : owner && profile?.subscription.paid ? <Button {...look} loading={busy === "portal"} variant="outline" onClick={() => void execute({ action: "portal" })}>Manage plan</Button> : <Button {...look} variant="outline" disabled>This is your plan</Button>;
+    if (!profile || !owner) return <Button {...look} variant="outline" disabled>Only the owner can choose</Button>;
+    if (profile.subscription.paid && price < currentPrice) { const waits = scheduled?.key === plan.key || (free && !!profile.subscription.cancelAtPeriodEnd); return <Button {...look} variant="outline" disabled={!!busy || waits} onClick={() => void switchLater(plan)}>{waits ? "Starts after this period" : `Change to ${plan.name}`}</Button>; }
+    if (free) return <Button {...look} variant="outline" disabled>Yours without paying</Button>;
+    return <Button {...look} disabled={!!busy || (profile.subscription.paid && (price <= currentPrice || ending))} onClick={() => void execute({ action: profile?.subscription.paid ? "upgrade" : "checkout", planKey: plan.key })}>{ending ? `Keep ${profile.plan.name} first` : `Move up to ${plan.name}`}</Button>;
+  };
+  return <div className="flex flex-col gap-6">
+    <PageHeader title="Plans and billing" action={owner && profile.subscription.paid && <Button variant="outline" loading={busy === "portal"} disabled={!!busy} onClick={() => void execute({ action: "portal" })}><ExternalLink />Manage payment in Stripe</Button>} />
+    {returned.includes("returned") && <Notice tone="warning">Stripe is confirming your payment. <button type="button" disabled={isFetching} onClick={reload} className="cursor-pointer font-bold underline underline-offset-4">Look again</button></Notice>}
+    {returned.includes("canceled") && <Notice>You left the payment page. You paid nothing.</Notice>}
+    <ListState loading={isLoading} error={isError || plansError} retry={reload} what="your plan" />
+    {profile && <Usage profile={profile} />}{profile && !owner && <Notice>Only the owner of your company can change the plan or promote a job for money.</Notice>}
+    <section aria-labelledby="plans" className="flex flex-col gap-4"><h2 id="plans" className="text-window font-bold tracking-[-.02em] text-ink">Change your plan</h2>
+      <ListState loading={plansLoading} error={false} retry={reload} what="plans" />
+      {!plansLoading && !plansError && !plans.some((plan) => !plan.enterprise && (plan.priceCents || 0) > 0) && <Notice tone="warning">There are no paid plans to choose from yet.</Notice>}
+      {plans.length > 0 && <div className="overflow-hidden rounded-3xl border border-line bg-line shadow-sm"><div className={cn("-mr-px -mb-px grid gap-px sm:grid-cols-2", plans.length === 3 ? "xl:grid-cols-3" : plans.length > 3 && "xl:grid-cols-4")}>{plans.map((plan) => { const current = profile?.plan.key === plan.key && profile.plan.version === plan.version; return <article key={`${plan.key}-${plan.version}`} className={cn("flex flex-col gap-4.5 px-6 py-7", current ? "bg-brand-50" : "bg-white")}>
+        <div className="flex items-center justify-between gap-3"><h3 className="text-xl font-bold tracking-[-.015em] text-ink">{plan.name}</h3>{current && <Badge variant="brand">Your plan</Badge>}</div>{plan.description && <p className="text-note text-ink-soft">{plan.description}</p>}
+        <p className="text-headline leading-none font-bold tracking-[-.03em] text-ink">{plan.enterprise ? "Custom" : money(plan.priceCents || 0, true)}{!plan.enterprise && <span className="text-sm font-medium tracking-normal text-ink-soft"> a month</span>}</p>{choice(plan, current)}<Ticks items={included(plan)} className="text-sm" /></article>; })}</div></div>}</section>
+    {profile && <Panel title="Invoices">{profile.invoices.length ? <Rows className="*:py-3.5 *:first:pt-0 *:last:pb-0">{profile.invoices.map((row) => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-field font-bold text-ink">{day(row.paidAt)}</p><p className="text-note text-ink-soft">{plans.find((plan) => plan.key === row.planKey)?.name || row.planKey}</p></div>
+      <div className="flex items-center gap-3.5"><span className="text-field font-bold text-ink">{money(row.amountPaidCents)}</span><Badge variant="success">Paid</Badge>{row.invoiceUrl?.startsWith("https://") && <Button asChild variant="outline"><a href={row.invoiceUrl} target="_blank" rel="noopener noreferrer" aria-label={`Invoice of ${day(row.paidAt)}`}><ExternalLink />Open</a></Button>}</div></li>)}</Rows>
+      : <p className="text-field text-ink-soft">No invoices yet. They appear here after your first payment.</p>}</Panel>}
+  </div>;
 }

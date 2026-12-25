@@ -8,7 +8,7 @@ import { generalsApi } from "@/src/redux/features/generals/generalsApi";
 import { useAppDispatch } from "@/src/redux/hooks";
 
 export interface Conversation { _id: string; participants: Array<{ _id: string; name: string; image?: string }>; role?: string; status?: string; updatedAt: string; lastMessage?: string; lastMessageSenderId?: string; unreadCount?: number;
-  /** What the chat is about. Only candidates get it. */
+  /** What the chat is about. Candidates also see the company. */
   about?: { company?: { _id: string; companyName?: string; companyLogo?: string } | null; job?: (PaidJob & { _id: string; title: string; locationType?: string }) | null; application?: { _id: string; status: string; isWithdrawn?: boolean; viewedAt?: string; createdAt: string } | null } }
 export interface Message { _id: string; conversationId: string; senderId: string; receiverId: string; content: string; attachments?: Array<{ assetId: string; name: string }>; isRead: boolean; createdAt: string }
 interface Page { currentPage: number; hasNext: boolean }

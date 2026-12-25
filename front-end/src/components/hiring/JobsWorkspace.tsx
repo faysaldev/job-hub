@@ -1,127 +1,95 @@
 "use client";
-import { Notice } from "@/src/components/ui/notice";
-import { Archive, CircleSlash, MoreVertical, Plus, RotateCcw } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/components/ui/dropdown-menu";
-import { Badge } from "@/src/components/ui/badge";
-import { Button } from "@/src/components/ui/button";
-import { Input } from "@/src/components/ui/input";
-import { NativeSelect } from "@/src/components/ui/native-select";
-import { ui, PageHeader } from "@/src/components/layout/workspaceUi";
 import { useState } from "react";
 import Link from "next/link";
-import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
-import { useGetWorkspaceJobsQuery, useCreateJobMutation, useUpdateJobMutation, useDeleteJobMutation } from "@/src/redux/features/jobs/jobsApi";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Archive, CircleSlash, Copy, ExternalLink, Megaphone, MoreVertical, Pencil, Plus, RotateCcw, Search } from "lucide-react";
 import { toast } from "sonner";
-import type { Job } from "@/src/types";
+import PromoteDialog from "@/src/components/billing/PromoteDialog";
+import { ListState, PageHeader } from "@/src/components/layout/workspaceUi";
+import Pager from "@/src/components/matching/Pager";
+import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import { Badge, type BadgeVariant } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/components/ui/dropdown-menu";
+import { Input } from "@/src/components/ui/input";
+import { Notice } from "@/src/components/ui/notice";
+import { Table, TableCell, TableHead, TableRow } from "@/src/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
+import { useDebouncedValue } from "@/src/hooks/useDebouncedValue";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
-import SponsorJobButton from "@/src/components/billing/SponsorJobButton";
 import { confirmAction } from "@/src/lib/confirm";
+import { dayMonth } from "@/src/lib/dates";
+import { daysLeft, jobWord } from "@/src/lib/jobPresentation";
+import { counted } from "@/src/lib/stages";
+import { useCopyJobMutation, useDeleteJobMutation, useGetWorkspaceJobsQuery, useUpdateJobMutation, type WorkspaceJob } from "@/src/redux/features/jobs/jobsApi";
+import type { Job } from "@/src/types";
 
-const primary = ui.primary;
-const secondary = ui.secondary;
+const FILTERS = [["all", "All"], ["published", "Online"], ["draft", "Draft"], ["scheduled", "Planned"], ["closed", "Closed"]] as const;
+type State = "online" | "soon" | "planned" | "draft" | "closed";
+const LOOKS: Record<State, [string, BadgeVariant]> = { online: ["Online", "success"], soon: ["Closes soon", "warning"], planned: ["Planned", "brand"], draft: ["Draft", "secondary"], closed: ["Closed", "secondary"] };
+const stateOf = (job: WorkspaceJob): State => {
+  if (job.status === "draft") return "draft";
+  if (job.status === "scheduled") return "planned";
+  const days = daysLeft(job.applicationDeadline);
+  return job.status === "closed" || job.expired || !job.isActive ? "closed" : days !== null && days < 7 ? "soon" : "online";
+};
+const place = (job: WorkspaceJob) => job.locationType === "remote" ? "Remote" : [job.location, jobWord(job.locationType).toLowerCase()].filter(Boolean).join(", ") || "No place yet";
 
-export default function JobsWorkspace() {
-  const [filter, setFilter] = useState("all");
-  const [page, setPage] = useState(1);
-  const [draftTitle, setDraftTitle] = useState("");
-  const { data, isLoading, isFetching, isError, refetch } = useGetWorkspaceJobsQuery({
-    ...(filter !== "all" ? { status: filter } : {}), page,
-  });
-  const [create, { isLoading: creating }] = useCreateJobMutation();
-  const [update, { isLoading: updating }] = useUpdateJobMutation();
-  const [remove, { isLoading: removing }] = useDeleteJobMutation();
-  const jobs = data?.data.jobs || [];
-  const overview = data?.data.overview;
-  const pagination = data?.data.pagination;
-
-  const newDraft = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!draftTitle.trim()) return;
-    try {
-      await create({ title: draftTitle.trim(), status: "draft" } as Partial<Job>).unwrap();
-      setDraftTitle(""); setFilter("all"); setPage(1);
-      toast.success("Draft created — complete its details before publishing");
-    } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to create draft")); }
+export default function JobsWorkspace() { return <RecruiterLayout><Listings /></RecruiterLayout>; }
+function Listings() {
+  const router = useRouter(), asked = useSearchParams().get("status"), filter = FILTERS.some(([value]) => value === asked) ? asked! : "all";
+  const [page, setPage] = useState(1), [text, setText] = useState(""), q = useDebouncedValue(text.trim(), 300), [promoting, setPromoting] = useState<string | true | null>(null);
+  const { data, isLoading, isFetching, isError, refetch } = useGetWorkspaceJobsQuery({ ...(filter !== "all" ? { status: filter } : {}), ...(q ? { q } : {}), page }, { refetchOnMountOrArgChange: true });
+  const { data: online } = useGetWorkspaceJobsQuery({ status: "published", limit: 50 }, { skip: !promoting });
+  const [update, { isLoading: updating }] = useUpdateJobMutation(), [remove, { isLoading: removing }] = useDeleteJobMutation(), [copy, { isLoading: copying }] = useCopyJobMutation();
+  const jobs = data?.data.jobs || [], overview = data?.data.overview, counts = data?.data.counts || {}, all = Object.values(counts).reduce((sum, count) => sum + (count || 0), 0), busy = updating || removing || copying;
+  const attempt = async (work: () => Promise<unknown>, done: string, failed: string) => { try { await work(); toast.success(done); return true; } catch (error: unknown) { toast.error(apiErrorMessage(error, failed)); return false; } };
+  const change = async (job: WorkspaceJob, status: "closed" | "published") => {
+    if (status === "closed" && !await confirmAction({ title: "Close this job?", description: "Nobody can apply while it is closed. You keep every application, and you can open the job again later.", confirmLabel: "Close job" })) return;
+    await attempt(() => update({ jobId: job._id, body: { status } as Partial<Job> }).unwrap(), status === "closed" ? "Job closed. Its applications are kept." : "The job is online again.", "The job was not changed");
   };
-  const change = async (id: string, status: string) => {
-    if (status === "closed" && !await confirmAction({ title: "Close this job?", description: "Nobody can apply while it is closed. You keep every application, and you can reopen the job later.", confirmLabel: "Close job" })) return;
-    try {
-      await update({ jobId: id, body: { status } as Partial<Job> }).unwrap();
-      toast.success(status === "closed" ? "Job closed — applications retained" : "Job reopened and available for applications");
-    } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to change job status")); }
-  };
-  const archive = async (id: string) => {
+  const archive = async (job: WorkspaceJob) => {
     if (!await confirmAction({ title: "Archive this job?", description: "It disappears from search and from this list. Applications and their history are kept.", confirmLabel: "Archive job", danger: true })) return;
-    try {
-      await remove(id).unwrap();
-      toast.success("Job archived. Its applications are kept.");
-      if (jobs.length === 1 && page > 1) setPage(page - 1);
-    } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to archive job")); }
+    if (await attempt(() => remove(job._id).unwrap(), "Job archived. Its applications are kept.", "The job was not archived") && jobs.length === 1 && page > 1) setPage(page - 1);
   };
-  return <RecruiterLayout><div className="space-y-6 pb-12">
-    <PageHeader title="Job listings" action={<Button asChild><Link href="/recruiter/create-job"><Plus />Post a job</Link></Button>}>Draft, schedule, publish or close jobs. Applications are always kept.</PageHeader>
-    {overview && <section aria-label="Job posting overview" className="grid gap-3 sm:grid-cols-3">
-      {[{ label: "Open for applications", value: overview.openJobs, detail: "Published and not past the last day" },
-        { label: "Published total", value: overview.publishedJobs, detail: "With those past the last day" },
-        { label: "Used from your plan", value: `${overview.quotaUsed} / ${overview.quotaLimit}`, detail: `${overview.scheduledJobs} scheduled` }].map(item =>
-        <div key={item.label} className="rounded-2xl border border-line bg-white shadow-sm p-4">
-          <p className="text-xs text-ink-soft">{item.label}</p><p className="mt-1 text-2xl font-semibold text-ink">{item.value}</p><p className="text-xs text-ink-soft">{item.detail}</p>
-        </div>)}
-    </section>}
-    {overview?.overLimit ? <Notice tone="warning">
-      Your current plan is over capacity by {overview.overLimit} listing{overview.overLimit === 1 ? "" : "s"}. Existing jobs are preserved, but additional publishing requires available capacity or a <Link className="font-semibold underline" href="/recruiter/billing">plan upgrade</Link>.
-    </Notice> : null}
-    <form className="rounded-2xl border border-line bg-white shadow-sm p-5" onSubmit={newDraft}>
-      <h2 className="mb-3 font-semibold text-ink">Start with a draft</h2>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <label className="flex-1 text-sm"><span className="sr-only">Draft job title</span>
-          <Input className="min-h-11" value={draftTitle} onChange={e => setDraftTitle(e.target.value)} maxLength={140} minLength={1} required placeholder="e.g. Full-stack developer"/>
-        </label><button className={primary} disabled={creating}>{creating ? "Saving…" : "Save draft"}</button>
-      </div>
-    </form>
-    <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-        <h2 className="font-semibold text-ink">All jobs</h2>
-        <label className="text-xs text-ink-soft">Status <NativeSelect className="mt-1.5 ml-2" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>
-          <option value="all">All</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="published">Published</option><option value="closed">Closed</option>
-        </NativeSelect></label>
-      </div>
-      {isLoading && <div className="m-5 h-28 jh-skeleton rounded-2xl" aria-label="Loading jobs"/>}
-      {isError && <div role="alert" className="p-5 text-sm text-red-700">Unable to load job listings. <button type="button" className="underline" onClick={() => void refetch()}>Retry</button></div>}
-      {!isLoading && !isError && <div className={`overflow-x-auto ${isFetching ? "opacity-70" : ""}`}>
-        <table className="w-full min-w-240 text-left text-sm">
-          <thead className="bg-canvas text-xs text-ink-soft"><tr>
-            <th className="px-5 py-3">Job</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Publication</th><th className="px-5 py-3">Deadline</th><th className="px-5 py-3">Views</th><th className="px-5 py-3 text-right">Actions</th>
-          </tr></thead>
-          <tbody>{jobs.map(job => <tr key={job._id} className="border-t border-line">
-            <td className="px-5 py-4"><p className="font-semibold text-ink">{job.title}</p>
-              <p className="text-xs text-ink-soft">{job.location || "Location not added"}
-                {job.hasDraftChanges ? " · Private draft changes saved" : ""}
-                {job.sponsoredUntil && new Date(job.sponsoredUntil).getTime() > Date.now() ? ` · Sponsored until ${new Date(job.sponsoredUntil).toLocaleDateString()}` : ""}
-              </p></td>
-            <td className="px-5 py-4"><Badge variant={job.expired || job.status === "closed" ? "secondary" : job.status === "published" ? "success" : "brand"} className="capitalize">{job.expired ? "Expired" : job.status || (job.isActive ? "published" : "closed")}</Badge></td>
-            <td className="px-5 py-4 text-ink-soft">{job.publishAt ? new Date(job.publishAt).toLocaleString() : "—"}</td>
-            <td className="px-5 py-4 text-ink-soft">{job.applicationDeadline ? new Date(job.applicationDeadline).toLocaleDateString() : "—"}</td>
-            <td className="px-5 py-4 text-ink-soft">{(job.viewCount ?? 0).toLocaleString()}</td>
-            <td className="px-5 py-4 text-right"><div className="flex justify-end gap-2">
-              {job.status === "published" && !job.expired && <Link className={secondary} href={`/recruiter/jobs/${job._id}/candidates`}>Find candidates</Link>}
-              <Link className={secondary} href={`/recruiter/jobs/${job._id}/edit`}>{job.hasDraftChanges ? "Review draft" : "Edit"}</Link>
-              {job.status === "published" && !job.expired && <SponsorJobButton jobId={job._id} active={!job.sponsoredUntil || new Date(job.sponsoredUntil).getTime() < Date.now()}/>}
-              <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`More actions for ${job.title}`} disabled={updating || removing}><MoreVertical /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-                {(job.status === "published" || (!job.status && job.isActive)) ? <DropdownMenuItem onSelect={() => void change(job._id, "closed")}><CircleSlash />Close</DropdownMenuItem> :
-                  job.status === "closed" && <DropdownMenuItem onSelect={() => void change(job._id, "published")}><RotateCcw />Open again</DropdownMenuItem>}
-                <DropdownMenuItem variant="destructive" onSelect={() => void archive(job._id)}><Archive />Archive</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-            </div></td>
-          </tr>)}</tbody>
-        </table>
-        {!jobs.length && <p className="px-5 py-10 text-center text-sm text-ink-soft">No jobs in this status. Create a draft or publish your first role.</p>}
-      </div>}
-      {pagination && pagination.totalPages > 1 && <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm text-ink-soft">
-        <span>Page {pagination.page} of {pagination.totalPages} · {pagination.total} listings</span><div className="flex gap-2">
-          <Button variant="outline" type="button" disabled={page <= 1 || isFetching} onClick={() => setPage(p => p - 1)}>Previous</Button>
-          <Button variant="outline" type="button" disabled={page >= pagination.totalPages || isFetching} onClick={() => setPage(p => p + 1)}>Next</Button>
-        </div>
-      </div>}
-    </section>
-  </div></RecruiterLayout>;
+  const copyOne = async (job: WorkspaceJob) => {
+    try { const { data: draft } = await copy(job._id).unwrap(); toast.success("Copied as a draft. Choose a new last day."); router.push(`/recruiter/jobs/${draft._id}/edit`); }
+    catch (error: unknown) { toast.error(apiErrorMessage(error, "The job was not copied")); }
+  };
+  const main = (job: WorkspaceJob, state: State) => state === "draft" ? <Button asChild variant="outline"><Link href={`/recruiter/jobs/${job._id}/edit`}>Go on writing</Link></Button>
+    : state === "closed" ? <Button variant="outline" disabled={busy} onClick={() => void copyOne(job)}>Copy</Button> : <Button asChild variant="outline"><Link href={`/recruiter/jobs/${job._id}/candidates`}>Find people</Link></Button>;
+  const promoted = (job: WorkspaceJob) => !!job.sponsoredUntil && Date.parse(job.sponsoredUntil) > Date.now();
+  const free = (online?.data.jobs || []).filter((job) => stateOf(job) !== "closed" && !promoted(job));
+  return <div className="flex flex-col gap-6">
+    <PageHeader title="Job listings" action={<Button asChild><Link href="/recruiter/create-job"><Plus />Post a job</Link></Button>} />
+    {!!overview?.overLimit && <Notice tone="warning">Your plan allows {counted(overview.quotaLimit, "open job")} and you have {overview.quotaUsed}. Your jobs stay online, but you can only add one after closing others or <Link className="font-bold underline" href="/recruiter/billing">changing your plan</Link>.</Notice>}
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <Tabs value={filter} onValueChange={(value) => { setPage(1); router.replace(value === "all" ? "/recruiter/jobs" : `/recruiter/jobs?status=${value}`, { scroll: false }); }}><TabsList aria-label="Which jobs">{FILTERS.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}{data ? ` ${value === "all" ? all : counts[value] || 0}` : ""}</TabsTrigger>)}</TabsList></Tabs>
+      <div className="relative w-full sm:w-60.5"><Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink-soft" /><Input type="search" aria-label="Find a job" placeholder="Find a job" maxLength={100} value={text} onChange={(event) => { setText(event.target.value); setPage(1); }} className="pl-10.5" /></div>
+    </div>
+    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your jobs" />
+    {data && (jobs.length ? <Table label="Job listings" className={`min-w-245 ${isFetching ? "opacity-70" : ""}`}>
+      <thead><tr><TableHead className="w-[31%]">Job</TableHead><TableHead className="w-[12%]">Status</TableHead><TableHead className="w-[12%] text-right">Applicants</TableHead><TableHead className="w-[9%] text-right">Views</TableHead><TableHead className="w-[14%]">Last day</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></tr></thead>
+      <tbody>{jobs.map((job) => { const state = stateOf(job), [word, look] = LOOKS[state], shown = state !== "draft" && state !== "planned"; return <TableRow key={job._id}>
+        <TableCell><Link href={shown ? `/recruiter/applicants?job=${job._id}` : `/recruiter/jobs/${job._id}/edit`} className="text-field leading-snug font-bold wrap-break-word text-ink hover:text-brand">{job.title}</Link><p className="text-note text-ink-soft">{place(job)}{job.hasDraftChanges && ", changes not online yet"}{promoted(job) && `, promoted until ${dayMonth(job.sponsoredUntil!)}`}</p></TableCell>
+        <TableCell><Badge variant={look}>{word}</Badge></TableCell><TableCell className="text-right tabular-nums">{shown && job.applicants.toLocaleString("en-US")}</TableCell><TableCell className="text-right tabular-nums">{shown && (job.viewCount ?? 0).toLocaleString("en-US")}</TableCell>
+        <TableCell>{state === "planned" && job.publishAt ? `Opens ${dayMonth(job.publishAt)}` : job.applicationDeadline ? dayMonth(job.applicationDeadline) : "Not set"}</TableCell>
+        <TableCell><div className="flex gap-2">{main(job, state)}
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label={`More for ${job.title}`} disabled={busy}><MoreVertical /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+            {state !== "draft" && <DropdownMenuItem asChild><Link href={`/recruiter/jobs/${job._id}/edit`}><Pencil />Change</Link></DropdownMenuItem>}
+            {(state === "online" || state === "soon") && <><DropdownMenuItem asChild><Link href={`/job/${job._id}`}><ExternalLink />See the public page</Link></DropdownMenuItem>{!promoted(job) && <DropdownMenuItem onSelect={() => setPromoting(job._id)}><Megaphone />Promote</DropdownMenuItem>}</>}
+            {state !== "closed" && state !== "draft" && <DropdownMenuItem onSelect={() => void copyOne(job)}><Copy />Copy</DropdownMenuItem>}
+            {(state === "online" || state === "soon") && <DropdownMenuItem onSelect={() => void change(job, "closed")}><CircleSlash />Close</DropdownMenuItem>}
+            {job.status === "closed" && !job.expired && <DropdownMenuItem onSelect={() => void change(job, "published")}><RotateCcw />Open again</DropdownMenuItem>}
+            <DropdownMenuItem variant="destructive" onSelect={() => void archive(job)}><Archive />Archive</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></TableCell></TableRow>; })}</tbody></Table>
+      : <div className="rounded-2xl border border-line bg-white p-6 text-field text-ink-soft shadow-sm">{q ? `No job here is called "${q}".` : filter === "all" ? "You have not posted a job yet." : "No jobs in this group."}</div>)}
+    <Pager bare pagination={data?.data.pagination} busy={isFetching} onPage={setPage} />
+    {!!counts.published && <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5 sm:p-6"><div className="flex min-w-0 flex-[1_1_300px] items-center gap-3.5"><Megaphone aria-hidden="true" strokeWidth={1.8} className="size-6.5 shrink-0 text-brand" /><div className="min-w-0"><h2 className="text-base leading-normal font-bold text-ink">Show a job at the top of the list</h2>
+      <p className="text-note text-ink-soft">{overview?.creditBalance ? `You have ${counted(overview.creditBalance, "free week")}. After that you see the price before you pay.` : "You see the price before you pay."}</p></div></div><Button variant="outline" onClick={() => setPromoting(true)}>Promote a job</Button></section>}
+    {promoting && online && (free.length ? <PromoteDialog jobs={free} jobId={promoting === true ? undefined : promoting} credits={overview?.creditBalance || 0} onClose={() => setPromoting(null)} /> : <NothingToPromote onClose={() => setPromoting(null)} />)}
+  </div>;
+}
+/** Every online job already stands at the top. */
+function NothingToPromote({ onClose }: { onClose: () => void }) {
+  return <Notice><span className="flex flex-wrap items-center gap-3">All your online jobs are promoted already.<button type="button" className="cursor-pointer font-bold underline" onClick={onClose}>Close</button></span></Notice>;
 }

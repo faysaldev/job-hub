@@ -1,3 +1,4 @@
+import CompanyMember from "../Company/company.member.model";
 import { randomBytes } from "node:crypto";
 import { Types } from "mongoose";
 import { AppError } from "../../lib/errors";
@@ -71,11 +72,12 @@ export const myReferrals = async (userId: string) => {
 export const companyReferrals = async (actorId: string) => {
   const { company } = await companyForActor(actorId, "applications");
   const jobs = await Job.distinct("_id", jobOwnerFilter(company));
-  const links = await ReferralLink.find({ jobId: { $in: jobs } }).sort({ clicks: -1, createdAt: -1 }).limit(300).populate("referrerId", "name isDeleted").populate("jobId", "title").lean();
+  const links = await ReferralLink.find({ jobId: { $in: jobs } }).sort({ clicks: -1, createdAt: -1 }).limit(300).populate("referrerId", "name image isDeleted").populate("jobId", "title").lean();
   const counts = new Map((await outcomes({ job_id: { $in: jobs }, "referral.linkId": { $exists: true } }, "$referral.linkId")).map(({ _id, ...row }) => [String(_id), row]));
+  const team = new Set([company.userId, ...await CompanyMember.distinct("userId", { companyId: company._id, status: "active" })].map(String));
   const rows = links.map((link) => {
-    const person = link.referrerId as unknown as { name?: string; isDeleted?: boolean } | null;
-    return { _id: link._id, referrer: person && !person.isDeleted ? person.name || "JobHub member" : "Former member", clicks: link.clicks, ...(counts.get(String(link._id)) || none),
+    const person = link.referrerId as unknown as { _id: Types.ObjectId; name?: string; image?: string; isDeleted?: boolean } | null;
+    return { _id: link._id, referrer: person && !person.isDeleted ? person.name || "JobHub member" : "Former member", ...(person && !person.isDeleted ? { image: person.image, team: team.has(String(person._id)) } : {}), clicks: link.clicks, ...(counts.get(String(link._id)) || none),
       job: { _id: (link.jobId as unknown as { _id: Types.ObjectId } | null)?._id, title: (link.jobId as unknown as { title?: string } | null)?.title || "Removed job" } };
   }).sort((a, b) => b.hired - a.hired || b.applied - a.applied || b.clicks - a.clicks);
   const total = (key: "clicks" | "applied" | "hired") => rows.reduce((sum, row) => sum + row[key], 0);

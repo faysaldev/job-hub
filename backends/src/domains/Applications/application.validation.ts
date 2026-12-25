@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Types } from "mongoose";
+import { OFFER_CONTRACTS } from "./application.model";
 import { messageText } from "../Templates/template.validation";
 const id = z.string().refine((value) => Types.ObjectId.isValid(value), "Invalid ID");
 export const createApplicationValidation = z.object({
@@ -26,10 +27,15 @@ export const bulkActionValidation = z.object({
 }).refine((body) => body.status || body.message, { path: ["status"], message: "Choose a stage or write a message" });
 
 export const atsActionValidation = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("stage"), status: z.enum(["under_review", "shortlisted", "interview", "hired", "rejected"]), note: z.string().trim().max(2000).optional() }),
+  z.object({ action: z.literal("stage"), status: z.enum(["under_review", "shortlisted", "interview", "hired", "rejected"]), note: z.string().trim().max(2000).optional(),
+    /** Read by the candidate. Only sent with a rejection. */ message: messageText.optional() }),
   z.object({ action: z.literal("viewed") }),
   z.object({ action: z.literal("note"), text: z.string().trim().min(1).max(3000) }),
   z.object({ action: z.literal("offer"), salary: z.number().finite().nonnegative(), currency: z.string().regex(/^[A-Z]{3}$/),
-    message: z.string().trim().max(4000).optional(), expiresAt: z.coerce.date() }),
+    message: z.string().trim().max(4000).optional(), expiresAt: z.coerce.date(),
+    period: z.enum(["hourly", "daily", "weekly", "monthly", "yearly"]).optional(), startDate: z.coerce.date().optional(),
+    contract: z.enum(OFFER_CONTRACTS).optional(), trialMonths: z.number().int().min(0).max(12).optional(), terms: z.string().trim().max(2000).optional(),
+    letterId: id.optional(),
+    /** The offer sent earlier has no answer yet, and this one takes its place. */ change: z.boolean().optional() }),
   z.object({ action: z.literal("offer-response"), decision: z.enum(["accepted", "declined"]) }),
 ]);

@@ -1,35 +1,41 @@
 "use client";
-import { Button } from "@/src/components/ui/button";
 import { useState } from "react";
+import Link from "next/link";
+import { CircleSlash, List, MoreVertical, Send, Timer, Upload, UsersRound } from "lucide-react";
 import { toast } from "sonner";
-import { Empty, ListState, ui } from "@/src/components/layout/workspaceUi";
+import Avatar from "@/src/components/common/Avatar";
+import SendMany from "@/src/components/hiring/SendMany";
+import { ListState } from "@/src/components/layout/workspaceUi";
+import { Facts, Panel, Rows, Who, textLink } from "@/src/components/public/blocks";
+import { Badge, type BadgeVariant } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/components/ui/dropdown-menu";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
-import { useGetManagedTestQuery, useGetManagedTestsQuery, useSetTestStatusMutation, type SkillTestSummary } from "@/src/redux/features/skillTests/skillTestsApi";
-import TestEditor from "./TestEditor";
 import { confirmAction } from "@/src/lib/confirm";
+import { pastDay } from "@/src/lib/dates";
+import { counted } from "@/src/lib/stages";
+import { useGetManagedTestsQuery, useSetTestStatusMutation, type SkillTestSummary, type TestResult } from "@/src/redux/features/skillTests/skillTestsApi";
 
-function EditTest({ id, onClose }: { id: string; onClose: () => void }) {
-  // `currentData`, so switching tests never opens the editor with the previous one's questions.
-  const { currentData, isFetching, isError, refetch } = useGetManagedTestQuery(id, { refetchOnMountOrArgChange: true });
-  if (isFetching || isError || !currentData) return <ListState loading={!isError} error={isError} retry={() => void refetch()} what="this test" />;
-  return <TestEditor id={id} initial={currentData} onClose={onClose} />;
-}
+const LOOK: Record<SkillTestSummary["status"], [string, BadgeVariant]> = { published: ["Online", "success"], draft: ["Draft", "secondary"], archived: ["Not in use", "secondary"] };
+const outcome = (row: TestResult): [string, BadgeVariant] => row.status !== "submitted" ? row.status === "expired" ? ["Not done in time", "warning"] : [row.status === "active" ? "Taking it now" : "Not done yet", "secondary"]
+  : [`${row.passed ? "Passed" : "Not passed"}${row.right !== undefined && row.questionCount ? `, ${row.right} of ${row.questionCount}` : `, ${row.score}%`}`, row.passed ? "success" : "warning"];
+
 /** Site tests for an admin, the company's own for its recruiters; the API decides which. */
-export default function TestManager() {
-  const { data, isLoading, isError, refetch } = useGetManagedTestsQuery(undefined, { refetchOnMountOrArgChange: true });
-  const [setStatus, { isLoading: saving }] = useSetTestStatusMutation();
-  const [editing, setEditing] = useState<string>();
+export default function TestManager({ base, canSend }: { base: string; canSend?: boolean }) {
+  const { data, isLoading, isError, refetch } = useGetManagedTestsQuery(undefined, { refetchOnMountOrArgChange: true }), [setStatus, { isLoading: saving }] = useSetTestStatusMutation(), [sending, setSending] = useState<string | null>(null);
   const change = async (test: SkillTestSummary, status: SkillTestSummary["status"]) => {
     if (status === "archived" && !await confirmAction({ title: `Stop using "${test.title}"?`, description: "Nobody new can take it. Results and badges are kept.", confirmLabel: "Stop using it", danger: true })) return;
-    try { await setStatus({ id: test._id, status }).unwrap(); toast.success(status === "published" ? "Test published" : "Test archived"); }
-    catch (error: unknown) { toast.error(apiErrorMessage(error, "The test could not be changed")); }
+    try { await setStatus({ id: test._id, status }).unwrap(); toast.success(status === "published" ? "The test is online" : "The test is no longer in use"); }
+    catch (error: unknown) { toast.error(apiErrorMessage(error, "The test was not changed")); }
   };
-  return <div className="space-y-6">{editing ? editing === "new" ? <TestEditor onClose={() => setEditing(undefined)} /> : <EditTest key={editing} id={editing} onClose={() => setEditing(undefined)} /> :
-    <Button type="button" onClick={() => setEditing("new")}>Write a test</Button>}
-    <section className={ui.card} aria-labelledby="all-tests"><h2 id="all-tests" className={ui.h2}>Your tests</h2><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="tests" />
-      {data && !data.length && <Empty>No tests yet.</Empty>}
-      {!!data?.length && <ul className="divide-y divide-line">{data.map((test) => <li key={test._id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="text-sm"><p className="font-semibold text-ink">{test.title} <span className="ml-1 rounded-full bg-canvas px-2 py-0.5 text-xs font-medium capitalize text-ink">{test.status}</span></p>
-        <p className="mt-1 text-ink-soft">{test.skill} · {test.questionCount} questions · {test.timeLimitMinutes} minutes · taken {test.taken || 0} {test.taken === 1 ? "time" : "times"}, {test.passed || 0} passed</p></div>
-        <div className="flex gap-2"><Button variant="outline" type="button" disabled={!!editing} onClick={() => setEditing(test._id)}>Edit</Button>{test.status === "published" ? <Button variant="outline" type="button" disabled={saving} onClick={() => void change(test, "archived")}>Archive</Button> :
-          <Button variant="outline" type="button" disabled={saving} onClick={() => void change(test, "published")}>Publish</Button>}</div></li>)}</ul>}</section></div>;
+  if (!data) return <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="tests" />;
+  return <><Panel title="Your tests">{data.tests.length ? <Rows className="*:first:pt-1 *:last:pb-0">{data.tests.map((test) => { const [word, look] = LOOK[test.status]; return <li key={test._id} className="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1.5"><div className="flex flex-wrap items-center gap-2.5"><h3 className="text-lg leading-snug font-bold tracking-[-.015em] wrap-break-word text-ink">{test.title}</h3><Badge variant={look}>{word}</Badge></div>
+      <Facts items={[[List, counted(test.questionCount, "question")], [Timer, `${test.timeLimitMinutes} minutes`], test.status === "draft" ? [Send, "Not finished"] : canSend ? [Send, `Sent ${counted(test.sent || 0, "time")}, ${test.passed || 0} passed`] : [UsersRound, `Taken ${counted(test.taken || 0, "time")}, ${test.passed || 0} passed`]]} /></div>
+    <div className="flex gap-2">{canSend && test.status === "published" && <Button variant="outline" onClick={() => setSending(test._id)}><Send />Send</Button>}<Button asChild variant="outline"><Link href={`${base}/${test._id}`}>Edit</Link></Button>
+      <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label={`More for ${test.title}`} disabled={saving}><MoreVertical /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{test.status === "published" ? <DropdownMenuItem variant="destructive" onSelect={() => void change(test, "archived")}><CircleSlash />Stop using it</DropdownMenuItem> : <DropdownMenuItem onSelect={() => void change(test, "published")}><Upload />Put it online</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu></div></li>; })}</Rows>
+    : <p className="text-field text-ink-soft">No tests yet. <Link href={`${base}/new`} className={textLink}>Write the first one</Link></p>}</Panel>
+    {!!data.results?.length && <Panel title="Latest results"><Rows className="*:py-3.5 *:last:pb-0">{data.results.map((row, index) => { const [word, look] = outcome(row), name = row.person?.name || "Candidate"; return <li key={index} className="flex flex-wrap items-center justify-between gap-3">
+      <Who picture={<Avatar name={name} src={row.person?.image} className="size-10.5" />} name={row.applicationId && canSend ? <Link href={`/recruiter/applicants/${row.applicationId}`} className="hover:text-brand">{name}</Link> : name} note={`${row.title}, ${row.submittedAt ? pastDay(row.submittedAt).replace(/^on /, "") : `sent ${pastDay(row.createdAt).replace(/^on /, "")}`}`} /><Badge variant={look}>{word}</Badge></li>; })}</Rows></Panel>}
+    {sending && <SendMany what="test" testId={sending} onClose={() => setSending(null)} />}</>;
 }

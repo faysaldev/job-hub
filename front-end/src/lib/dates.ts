@@ -26,5 +26,12 @@ export const untilDay = (value: string | Date, now = Date.now()) => {
   const days = -daysBetween(value, now);
   return days <= 0 ? "until today" : days === 1 ? "until tomorrow" : days < 7 ? `until ${weekday(value)}` : `until ${dayMonth(value)}`;
 };
+/** A day ahead: "Today", "Tomorrow", "Monday", "14 January". */
+export const comingDay = (value: string | Date, now = Date.now()) => {
+  const days = -daysBetween(value, now);
+  return days === 0 ? "Today" : days === 1 ? "Tomorrow" : days > 1 && days < 7 ? weekday(value) : dayMonth(value);
+};
+/** Today, or some days later, the way a date field wants it. */
+export const dayInput = (later = 0, now = new Date()) => { const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + later); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`; };
 export const beforeDay = (value: string | Date, now = Date.now()) => untilDay(value, now).replace("until", "before").replace("before today", "today").replace("before tomorrow", "by tomorrow");
 export const greeting = (now = new Date()) => now.getHours() < 5 ? "Good evening" : now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening";

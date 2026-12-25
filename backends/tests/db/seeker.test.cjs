@@ -114,7 +114,7 @@ test('a job is found by the name of its company, and the menu counts what is ope
   await call('PATCH', `/applications/${id}`, owner, { action: 'stage', status: 'rejected' });
   const { data } = await call('GET', '/generals/header-stats', seeker);
   assert.deepEqual(data.menu, { applications: 1, interviews: 0, messages: 0, offers: 0 });
-  assert.equal((await call('GET', '/generals/header-stats', owner)).data.menu, undefined);
+  assert.equal((await call('GET', '/generals/header-stats', owner)).data.menu.savedJobs, undefined, 'a recruiter gets their own counts');
   const { data: { recent } } = await call('GET', '/generals/seeker-dashboard-stats', seeker);
   assert.deepEqual(recent.map((row) => row.status), ['applied', 'rejected'], 'open ones come first');
 });

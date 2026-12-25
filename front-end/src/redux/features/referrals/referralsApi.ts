@@ -2,7 +2,7 @@ import { baseApi } from "@/src/redux/baseApi/baseApi";
 export interface MyReferral { code: string; clicks: number; applied: number; inProgress: number; hired: number; closed: number; createdAt: string;
   job: { _id: string; title?: string; companyName?: string; open: boolean } | null }
 export interface CompanyReferrals { totals: { clicks: number; applied: number; hired: number };
-  referrals: Array<{ _id: string; referrer: string; clicks: number; applied: number; inProgress: number; hired: number; closed: number; job: { _id?: string; title: string } }> }
+  referrals: Array<{ _id: string; referrer: string; image?: string; /** Someone on the hiring team. */ team?: boolean; clicks: number; applied: number; inProgress: number; hired: number; closed: number; job: { _id?: string; title: string } }> }
 const data = <T,>(response: { data: T }) => response.data;
 const referralsApi = baseApi.injectEndpoints({ endpoints: (builder) => ({
   createReferral: builder.mutation<{ code: string }, string>({ query: (jobId) => ({ url: "/referrals", method: "POST", body: { jobId } }), transformResponse: data, invalidatesTags: ["referrals"] }),

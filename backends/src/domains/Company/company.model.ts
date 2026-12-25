@@ -25,7 +25,7 @@ export interface ICompany extends Document {
 export const FUNDING_STAGES = ["bootstrapped", "pre-seed", "seed", "series-a", "series-b", "series-c", "later"] as const;
 /** Shown on the company page of young companies. Money is in US dollars, equity in percent. */
 export interface StartupProfile {
-  stage: (typeof FUNDING_STAGES)[number]; totalRaised?: number; foundedYear?: number; teamSize?: number; investors?: string[];
+  stage?: (typeof FUNDING_STAGES)[number]; totalRaised?: number; foundedYear?: number; teamSize?: number; investors?: string[];
   equityMin?: number; equityMax?: number; equityNote?: string;
 }
 
@@ -55,7 +55,7 @@ const companySchema = new mongoose.Schema(
     description: { type: String },
     reviewStats: { type: new mongoose.Schema({ average: Number, reviews: { type: Number, default: 0 }, interviews: { type: Number, default: 0 } }, { _id: false }) },
     startup: { type: new mongoose.Schema({
-      stage: { type: String, enum: FUNDING_STAGES, required: true }, totalRaised: { type: Number, min: 0 }, foundedYear: Number,
+      stage: { type: String, enum: FUNDING_STAGES }, totalRaised: { type: Number, min: 0 }, foundedYear: Number,
       teamSize: { type: Number, min: 1 }, investors: { type: [{ type: String, maxlength: 80 }], default: undefined },
       equityMin: { type: Number, min: 0, max: 100 }, equityMax: { type: Number, min: 0, max: 100 }, equityNote: { type: String, maxlength: 300 },
     }, { _id: false }) },

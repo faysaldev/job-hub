@@ -21,7 +21,7 @@ router.get("/mine", ...seeker, handle("Your tests", (req) => service.myTests(req
 router.get("/attempts/:id", ...seeker, handle("Test", (req) => service.getAttempt(req.user!._id, req.params.id)));
 router.post("/attempts/:id/start", ...seeker, starts, handle("Test started", (req) => service.startAttempt(req.user!._id, req.params.id)));
 router.post("/attempts/:id/submit", ...seeker, validate(answersInput), handle("Test finished", (req) => service.submitAttempt(req.user!._id, req.params.id, req.body.answers)));
-router.get("/manage", ...author, handle("Tests", async (req) => ({ tests: await service.manageList(req.user!) })));
+router.get("/manage", ...author, handle("Tests", async (req) => { const [tests, results] = await Promise.all([service.manageList(req.user!), service.latestResults(req.user!)]); return { tests, results }; }));
 router.get("/manage/:id", ...author, handle("Test", (req) => service.manageOne(req.user!, req.params.id)));
 router.post("/", ...author, validate(testInput), rateLimit(60, 3600, "test-write"), handle("Test saved", (req) => service.createTest(req.user!, req.body), 201));
 router.put("/:id", ...author, validate(testInput), handle("Test saved", (req) => service.updateTest(req.user!, req.params.id, req.body)));

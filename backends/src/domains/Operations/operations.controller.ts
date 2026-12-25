@@ -17,5 +17,5 @@ const action = asyncHandler(async (req: ProtectedRequest, res: Response) =>
 const report = asyncHandler(async (req: ProtectedRequest, res: Response) =>
   ok(res, await service.submitReport(req.user!._id, reportInput.parse(req.body)), "Report received", 201));
 const recruiter = asyncHandler(async (req: ProtectedRequest, res: Response) =>
-  ok(res, await service.recruiterAnalytics(req.user!._id)));
+  ok(res, await service.recruiterAnalytics(req.user!._id, req.query.days)));
 export default { overview, records, action, report, recruiter };

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, FileText } from "lucide-react";
 import { toast } from "sonner";
 import CompanyLogo from "@/src/components/common/CompanyLogo";
 import StageLine from "@/src/components/common/StageLine";
@@ -12,11 +12,12 @@ import { PageHeader } from "@/src/components/layout/workspaceUi";
 import SalaryRange, { payScale, yearly } from "@/src/components/matching/SalaryRange";
 import { Columns, Pairs, Panel, Who, textLink } from "@/src/components/public/blocks";
 import { Badge } from "@/src/components/ui/badge";
-import { Button } from "@/src/components/ui/button";
+import { Button, buttonVariants } from "@/src/components/ui/button";
 import { Notice } from "@/src/components/ui/notice";
 import { useApplication } from "@/src/hooks/useApplication";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
-import { amount, offerOpen, storyStep, storyTag } from "@/src/lib/applicationStory";
+import { SecureAssetLink } from "@/src/components/assets/SecureAssetLink";
+import { amount, CONTRACT_WORDS, offerOpen, PAID_FOR, storyStep, storyTag, trialText } from "@/src/lib/applicationStory";
 import { confirmAction } from "@/src/lib/confirm";
 import { dayMonth, fullDay } from "@/src/lib/dates";
 import { jobPay, jobWord } from "@/src/lib/jobPresentation";
@@ -50,8 +51,10 @@ function Offer({ id }: { id: string }) {
     <Columns main={<Panel className="gap-5.5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"><Who picture={<CompanyLogo name={company} src={job?.company?.companyLogo} className="size-14" />} name={<Link href={job ? `/job/${job._id}` : "/job"} className="text-tile hover:text-brand">{job?.title || "Your job"}</Link>} note={[company, job?.location].filter(Boolean).join(", ")} />
         <Badge variant={open ? "warning" : tag.tone}>{open ? "Waiting for your answer" : tag.text}</Badge></div>
-      <div className="space-y-0.5"><p className="text-note text-ink-soft">What they offer to pay, before tax</p><p className="text-4xl leading-[1.1] font-bold tracking-[-.03em] wrap-break-word text-ink sm:text-document">{amount(offer.salary, offer.currency)}</p></div>
-      <Pairs items={[["In the job ad", job && jobPay(job)], ["Work", job && jobWord(job.locationType)], ["Type", job && jobWord(job.type)], ["Sent", dayMonth(offer.sentAt)]]} />
+      <div className="space-y-0.5"><p className="text-note text-ink-soft">What they offer to pay{offer.period && ` for ${PAID_FOR[offer.period]}`}, before tax</p><p className="text-4xl leading-[1.1] font-bold tracking-[-.03em] wrap-break-word text-ink sm:text-document">{amount(offer.salary, offer.currency)}</p></div>
+      <Pairs items={[["Start", offer.startDate && fullDay(offer.startDate, "UTC")], ["Contract", offer.contract && CONTRACT_WORDS[offer.contract]], ["Trial time", offer.contract && trialText(offer.trialMonths)], ["In the job ad", job && jobPay(job)], ["Work", job && jobWord(job.locationType)], ["Type", job && jobWord(job.type)], ["Sent", dayMonth(offer.sentAt)]]} />
+      {offer.terms && <div className="space-y-1"><p className="text-sm font-bold text-ink">Terms</p><p className="text-field leading-relaxed whitespace-pre-wrap text-ink-soft">{offer.terms}</p></div>}
+      {offer.letter && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3.5"><div className="flex min-w-0 items-center gap-3"><FileText aria-hidden="true" strokeWidth={1.8} className="size-6 shrink-0 text-brand" /><div className="min-w-0"><p className="text-sm font-bold wrap-anywhere text-ink">{offer.letter.name}</p>{offer.letter.size && <p className="text-note text-ink-soft">{Math.max(1, Math.round(offer.letter.size / 1000)).toLocaleString("en-US")} KB</p>}</div></div><SecureAssetLink reference={`asset:${offer.letter.assetId}`} className={buttonVariants({ variant: "outline" })}>Open</SecureAssetLink></div>}
       {offer.message && <div className="space-y-1 rounded-xl bg-gray-100 p-4.5"><p className="text-sm font-bold text-ink">From {sender}</p><p className="text-field leading-relaxed whitespace-pre-wrap text-ink-soft">{offer.message}</p></div>}
       <div className="flex flex-wrap gap-2.5">{open && <Button size="lg" loading={isLoading} onClick={() => void answer("accepted")}>{!isLoading && <Check />}Accept the offer</Button>}
         {!stopped && <Button size="lg" variant="outline" loading={opening} onClick={() => void message()}>Ask a question</Button>}{open && <Button size="lg" variant="danger" disabled={isLoading} onClick={() => void answer("declined")}>Decline</Button>}</div>

@@ -33,6 +33,7 @@ router.post(
   validate(jobValidator.createJobValidation),
   jobController.createJob,
 ); // Create a new job
+router.post("/:jobId/copy", authMiddleware, requireRoles("recruiter"), jobController.copyJob); // A new draft from an earlier post
 router.put(
   "/:jobId",
   authMiddleware,

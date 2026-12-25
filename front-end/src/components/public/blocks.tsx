@@ -50,6 +50,9 @@ export const Strip = ({ items }: { items: Pair[] }) => <dl className="overflow-h
 export const Bars = ({ items, max, marks }: { items: Array<{ name: string; value: number; text?: string }>; max: number; marks?: string }) => <dl aria-label={marks} className="flex flex-col gap-3 text-sm">{items.map(({ name, value, text }) =>
   <div key={name} className="grid grid-cols-[minmax(70px,112px)_1fr_auto] items-center gap-3"><dt className="font-medium text-ink">{name}</dt><dd className="contents"><span aria-hidden="true" className="h-3.5"><span className="block h-3.5 rounded-r-xs bg-brand" style={{ width: `${Math.max(1, Math.min(100, value / max * 100))}%` }} /></span><span className="min-w-11 text-right font-bold tabular-nums text-ink">{text ?? value}</span></dd></div>)}</dl>;
 
+/** How full something is. Amber when nothing is left. */
+export const Meter = ({ value, max, label }: { value: number; max: number; label: string }) => { const full = value >= max && max > 0; return <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)} className={cn("h-2 overflow-hidden rounded-full", full ? "bg-warn-soft" : "bg-brand-100")}><span className={cn("block h-full rounded-full", full ? "bg-warn" : "bg-brand")} style={{ width: `${max > 0 ? Math.min(100, value / max * 100) : 0}%` }} /></div>; };
+
 /** A picture with a name and one line below it. */
 export const Who = ({ picture, name, note, small, className }: { picture: ReactNode; name: ReactNode; note?: ReactNode; small?: boolean; className?: string }) =>
   <div className={cn("flex min-w-0 items-center gap-3", className)}>{picture}<div className="min-w-0 flex-1"><p className={`leading-normal wrap-break-word sm:truncate font-bold text-ink ${small ? "text-sm" : "text-field"}`}>{name}</p>{note && <p className="text-note wrap-break-word text-ink-soft sm:truncate">{note}</p>}</div></div>;

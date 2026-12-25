@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 
-export type AssetKind = "avatar" | "company-logo" | "job-banner" | "resume" | "attachment";
+export type AssetKind = "avatar" | "company-logo" | "job-banner" | "resume" | "attachment" | "offer-letter";
 export type AssetStatus = "pending" | "ready";
 export interface IAsset extends Document {
   _id: Types.ObjectId;
@@ -27,7 +27,7 @@ export interface IAsset extends Document {
 
 const assetSchema = new Schema<IAsset>({
   owner: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
-  kind: { type: String, enum: ["avatar", "company-logo", "job-banner", "resume", "attachment"], required: true, immutable: true },
+  kind: { type: String, enum: ["avatar", "company-logo", "job-banner", "resume", "attachment", "offer-letter"], required: true, immutable: true },
   status: { type: String, enum: ["pending", "ready"], default: "pending" },
   visibility: { type: String, enum: ["public", "private"], required: true, immutable: true },
   bucket: { type: String, required: true, immutable: true, select: false },

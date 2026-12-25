@@ -17,7 +17,7 @@ import { describeSlot, slotText } from "./interview.text";
 const MAX_SLOTS = 40;
 /** The interviewer needs some warning; the same limit applies to moving a booked time. */
 const NOTICE_MS = 60 * 60_000;
-export interface InviteInput { application_id: string; interviewer?: string; durationMinutes: number; type: IInterviewInvite["type"]; meet_link?: string; note?: string;
+export interface InviteInput { application_id: string; interviewer?: string; durationMinutes: number; type: IInterviewInvite["type"]; meet_link?: string; note?: string; round?: IInterviewInvite["round"];
   timeZone: string; windows: Array<{ date: Date; start_time: string; end_time: string }> }
 
 const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -60,7 +60,7 @@ export const createInvite = async (input: InviteInput, actor: string) => {
   const slots = splitWindows(input);
   const details = { application_id: application._id, job_id: job._id, companyId: company._id, interviewer: new Types.ObjectId(interviewer),
     interviewee: application.applicant, createdBy: new Types.ObjectId(actor), durationMinutes: input.durationMinutes, type: input.type,
-    meet_link: input.meet_link || undefined, note: input.note, timeZone: input.timeZone, slots, expiresAt: slots[slots.length - 1].startAt };
+    meet_link: input.meet_link || undefined, note: input.note, round: input.round, timeZone: input.timeZone, slots, expiresAt: slots[slots.length - 1].startAt };
   if (!(await freeSlots(details)).length) throw new AppError("The interviewer or the candidate is busy at all of these times", 409);
   // New times replace the ones the candidate has not answered yet.
   await Invite.updateMany({ application_id: application._id, status: "open" }, { $set: { status: "cancelled" } });
@@ -115,7 +115,7 @@ export const bookInvite = async (inviteId: string, userId: string, startAt: Date
       await Interview.findOneAndUpdate({ _id: invite.interview_id, status: "scheduled", startAt: { $gt: new Date(Date.now() + NOTICE_MS) } },
         { $set: details, $inc: { sequence: 1 } }, { session, returnDocument: "after", runValidators: true }) :
       (await Interview.create([{ ...details, application_id: invite.application_id, job_id: invite.job_id, interviewer: invite.interviewer,
-        interviewee: invite.interviewee, type: invite.type, meet_link: invite.meet_link, note: invite.note }], { session }))[0];
+        interviewee: invite.interviewee, type: invite.type, meet_link: invite.meet_link, note: invite.note, round: invite.round }], { session }))[0];
     if (!saved) throw new AppError("This interview can no longer be moved", 409);
     // Only the state we read may be booked: cancelled or answered in another tab meanwhile means no booking.
     const claimed = await Invite.updateOne({ _id: invite._id, status: invite.status, updatedAt: invite.updatedAt },

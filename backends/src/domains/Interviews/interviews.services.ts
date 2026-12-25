@@ -111,8 +111,10 @@ const saveScorecard = async (id: string, actor: string, input: { overall: number
   criteria: Array<{ label: string; score: number }>; feedback?: string }) => {
   const interview = await accessibleInterview(id, actor, true);
   if (interview.status === "cancelled") throw new AppError("Cannot score a cancelled interview", 409);
+  // Rating a talk that is over also closes it.
+  const over = (interview.endAt || interview.startAt || interview.date).getTime() < Date.now();
   return Interview.findOneAndUpdate({ _id: interview._id, interviewer: actor, status: { $ne: "cancelled" } },
-    { $set: { scorecard: { ...input, submittedAt: new Date(), submittedBy: actor } } }, { returnDocument: "after", runValidators: true });
+    { $set: { ...(over ? { status: "completed" } : {}), scorecard: { ...input, submittedAt: new Date(), submittedBy: actor } } }, { returnDocument: "after", runValidators: true });
 };
 const hireCandidate = async (jobId: string, candidateId: string, actor: string) => {
   await jobForActor(jobId, actor, "applications");

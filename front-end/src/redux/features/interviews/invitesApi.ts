@@ -3,11 +3,11 @@ import { baseApi } from "@/src/redux/baseApi/baseApi";
 export interface InviteSlot { date: string; startAt: string; endAt: string; start_time: string; end_time: string }
 type Person = { _id: string; name?: string; image?: string } | null;
 export interface InterviewInvite {
-  _id: string; application_id: string; status: "open" | "booked"; durationMinutes: number; type: string; note?: string; timeZone: string; expiresAt: string; createdAt?: string;
+  _id: string; application_id: string; status: "open" | "booked"; durationMinutes: number; type: string; round?: string; note?: string; timeZone: string; expiresAt: string; createdAt?: string;
   slots: InviteSlot[]; interview_id?: string; bookedFor?: string; job_id: { _id: string; title?: string } | null;
   companyId: { _id: string; companyName?: string; companyLogo?: string } | null; interviewer: Person | string; interviewee: Person | string;
 }
-export interface NewInvite { application_id: string; interviewer?: string; durationMinutes: number; type: string; meet_link?: string; note?: string; timeZone: string;
+export interface NewInvite { application_id: string; interviewer?: string; durationMinutes: number; type: string; round?: string; meet_link?: string; note?: string; timeZone: string;
   windows: Array<{ date: string; start_time: string; end_time: string }> }
 
 const invitesApi = baseApi.injectEndpoints({ endpoints: (builder) => ({

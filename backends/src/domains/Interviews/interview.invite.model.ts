@@ -6,7 +6,7 @@ export type InviteSlot = Pick<InterviewSlot, "date" | "startAt" | "endAt" | "sta
 export interface IInterviewInvite {
   _id: Types.ObjectId; application_id: Types.ObjectId; job_id: Types.ObjectId; companyId: Types.ObjectId;
   interviewer: Types.ObjectId; interviewee: Types.ObjectId; createdBy: Types.ObjectId; durationMinutes: number;
-  type: "video" | "audio" | "in-person"; meet_link?: string; note?: string; timeZone: string; slots: InviteSlot[];
+  type: "video" | "audio" | "in-person"; meet_link?: string; note?: string; round?: "first" | "second" | "final"; timeZone: string; slots: InviteSlot[];
   status: "open" | "booked" | "cancelled" | "expired"; expiresAt: Date; interview_id?: Types.ObjectId; createdAt: Date; updatedAt: Date;
 }
 const person = { type: Schema.Types.ObjectId, ref: "User", required: true };
@@ -17,7 +17,7 @@ const schema = new Schema<IInterviewInvite>({
   interviewer: person, interviewee: person, createdBy: person,
   durationMinutes: { type: Number, required: true, min: 15, max: 480 },
   type: { type: String, enum: ["video", "audio", "in-person"], default: "video" },
-  meet_link: String, note: { type: String, maxlength: 3000 }, timeZone: { type: String, required: true, maxlength: 64 },
+  meet_link: String, note: { type: String, maxlength: 3000 }, round: { type: String, enum: ["first", "second", "final"] }, timeZone: { type: String, required: true, maxlength: 64 },
   slots: [{ _id: false, date: { type: Date, required: true }, startAt: { type: Date, required: true }, endAt: { type: Date, required: true },
     start_time: { type: String, required: true }, end_time: { type: String, required: true } }],
   status: { type: String, enum: ["open", "booked", "cancelled", "expired"], default: "open" },

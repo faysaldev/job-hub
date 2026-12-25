@@ -5,16 +5,17 @@ export type TeamRole = "owner" | "admin" | "recruiter" | "interviewer";
 export interface TeamMember {
   _id: string; email: string; role: TeamRole; status: "invited" | "active" | "removed";
   companyId?: { _id: string; companyName?: string; careersSlug?: string } | string;
-  userId?: string; expiresAt?: string;
+  userId?: string; invitedAt?: string; expiresAt?: string; name?: string; image?: string; lastHere?: string;
 }
 export interface CompanyWorkspace {
   _id: string; userId: string; companyName?: string; careersSlug?: string; careersHeadline?: string;
   careersDescription?: string; careersEnabled?: boolean;
-  verification?: { status: "unverified" | "pending" | "verified" | "rejected" };
+  companyLogo?: string; companyLocation?: string; verification?: { status: "unverified" | "pending" | "verified" | "rejected"; reviewedAt?: string; reason?: string };
 }
-export interface TeamResponse { workspace: null | { company: CompanyWorkspace; teamRole: TeamRole; members: TeamMember[]; capacity: { teamSeats: number; limit: number } }; invitations: TeamMember[] }
+export interface TeamResponse { workspace: null | { company: CompanyWorkspace; teamRole: TeamRole; owner?: { name?: string; image?: string; email?: string; lastHere?: string }; members: TeamMember[]; capacity: { teamSeats: number; limit: number } }; invitations: TeamMember[] }
 export interface Envelope<T> { data: T; message: string; status: string }
 export type ApplicationStage = "applied" | "under_review" | "shortlisted" | "interview" | "offer" | "hired" | "rejected";
+export interface OfferTerms { period?: string; startDate?: string; contract?: string; trialMonths?: number; terms?: string; letter?: { assetId: string; name: string; size?: number } }
 export interface ATSApplication {
   _id: string; status: ApplicationStage; isWithdrawn?: boolean;
   applicant: { _id: string; name: string; image?: string; email?: string };
@@ -30,10 +31,25 @@ export interface ATSApplication {
   allowedTransitions?: Array<"under_review" | "shortlisted" | "interview" | "hired" | "rejected">;
   /** The previous offer lapsed, so a new one may be sent. */
   canSendOffer?: boolean;
+  /** The offer has no answer yet, so it may still be changed. */
+  canChangeOffer?: boolean;
+  /** The interview that matters now: the next one, or else the last. */
+  interview?: { _id: string; startAt?: string; endAt?: string; date: string; type: string; round?: string; status: string; interviewer: string; rated: boolean };
+  /** Times that were sent and not chosen from yet. */
+  times?: { count: number; until: string };
   boostPriority?: number;
   stageHistory?: Array<{ from?: string; to: string; note?: string; at: string }>;
   internalNotes?: Array<{ text: string; authorId: string; createdAt: string }>;
-  offer?: { salary: number; currency: string; message?: string; expiresAt: string; status: "sent" | "accepted" | "declined" | "expired" };
+  offer?: OfferTerms & { salary: number; currency: string; message?: string; sentAt?: string; expiresAt: string; status: "sent" | "accepted" | "declined" | "expired" };
+}
+export interface TalkRating { _id: string; startAt?: string; date: string; type: string; round?: string; by: string; overall: number; recommendation: string; criteria?: Array<{ label: string; score: number }>; feedback?: string; submittedAt?: string }
+/** One applicant, with everything the team knows about them. */
+export interface ApplicantPage extends Omit<ATSApplication, "internalNotes" | "stageHistory"> {
+  phone?: string; resumeName?: string; resumeSize?: number; conversationId?: string; rejection_note?: string; employer_message?: string; ratings: TalkRating[];
+  internalNotes: Array<{ text: string; createdAt: string; by: string }>; stageHistory: Array<{ from?: string; to: string; at: string; note?: string; by?: string }>;
+  /** Only when the person keeps their profile public. */
+  profile?: { designation?: string; userLocation?: string; skills?: string[]; experienceLevel?: string; badges?: Array<{ skill: string; score?: number }>;
+    workExperiences?: Array<{ position?: string; companyName?: string; responsibilities?: string[]; durationFrom?: string; durationTo?: string }> } | null;
 }
 export interface TemplateJob {
   title?: string; category?: string; subcategory?: string; type?: string; location?: string; locationType?: string; country?: string;
@@ -44,11 +60,14 @@ export interface HiringTemplate { _id: string; kind: "message" | "job"; name: st
 export type TemplateInput = { id?: string; name: string } & ({ kind: "message"; body: string } | { kind: "job"; job: TemplateJob });
 export type BulkStage = "under_review" | "shortlisted" | "interview" | "rejected";
 export interface BulkResult { results: Array<{ id: string; ok: boolean; error?: string }>; succeeded: number; failed: number }
-export interface ATSFilters { status?: string; jobId?: string; screening?: "passed" | "flagged"; page?: number; limit?: number }
+export interface ATSFilters { q?: string; /** One stage, or several with commas. */ status?: string; jobId?: string; screening?: "passed" | "flagged"; page?: number; limit?: number }
 export interface ATSPage { data: ATSApplication[]; pagination: { page: number; limit: number; total: number; totalPages: number } }
 const hiringApi = baseApi.injectEndpoints({ endpoints: (builder) => ({
   getATSApplications: builder.query<ATSPage, ATSFilters>({
     query: (params) => ({ url: "/applications/recruiter", params }), providesTags: ["applications"],
+  }),
+  getApplicant: builder.query<ApplicantPage, string>({
+    query: (id) => `/applications/recruiter/${id}`, transformResponse: (result: Envelope<ApplicantPage>) => result.data, providesTags: ["applications"],
   }),
   bulkApplications: builder.mutation<Envelope<BulkResult>, { ids: string[]; status?: BulkStage; message?: string }>({
     query: (body) => ({ url: "/applications/bulk", method: "POST", body }), invalidatesTags: ["applications", "conversations", "analytics"],
@@ -77,6 +96,6 @@ const hiringApi = baseApi.injectEndpoints({ endpoints: (builder) => ({
     query: () => ({ url: "/recruiter-company/verification-request", method: "POST" }), invalidatesTags: ["company"],
   }),
 }) });
-export const { useGetATSApplicationsQuery, useBulkApplicationsMutation, useGetTemplatesQuery, useSaveTemplateMutation,
+export const { useGetATSApplicationsQuery, useGetApplicantQuery, useBulkApplicationsMutation, useGetTemplatesQuery, useSaveTemplateMutation,
   useDeleteTemplateMutation, useGetTeamQuery, useInviteTeamMemberMutation, useManageTeamMemberMutation,
   useRequestCompanyVerificationMutation } = hiringApi;

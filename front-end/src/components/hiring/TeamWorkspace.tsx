@@ -1,92 +1,79 @@
 "use client";
-import { Notice } from "@/src/components/ui/notice";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { BadgeCheck, UserRoundPlus } from "lucide-react";
+import { toast } from "sonner";
+import Avatar from "@/src/components/common/Avatar";
+import { EmptyState } from "@/src/components/feedback/StateViews";
+import { ListState, PageHeader } from "@/src/components/layout/workspaceUi";
+import { Columns, Panel, Rows, Who, textLink } from "@/src/components/public/blocks";
+import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { Field } from "@/src/components/ui/field";
 import { Input } from "@/src/components/ui/input";
 import { NativeSelect } from "@/src/components/ui/native-select";
-import { ui, PageHeader } from "@/src/components/layout/workspaceUi";
-import { useState } from "react";
-import { toast } from "sonner";
-import Link from "next/link";
-import { useGetTeamQuery, useInviteTeamMemberMutation, useManageTeamMemberMutation,
-  useRequestCompanyVerificationMutation, type TeamRole } from "@/src/redux/features/hiring/hiringApi";
-import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
-import { UserPlus, ShieldCheck, Users, Building2 } from "lucide-react";
+import { Table, TableCell, TableHead, TableRow } from "@/src/components/ui/table";
+import { useAuth } from "@/src/hooks/useAuth";
+import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { confirmAction } from "@/src/lib/confirm";
+import { pastDay, shortPast } from "@/src/lib/dates";
+import { useGetTeamQuery, useInviteTeamMemberMutation, useManageTeamMemberMutation, useRequestCompanyVerificationMutation, type TeamMember, type TeamResponse, type TeamRole } from "@/src/redux/features/hiring/hiringApi";
 
-const button = ui.primary;
-export default function TeamWorkspace() {
-  const { data, isLoading, isError, refetch } = useGetTeamQuery();
-  const [invite, { isLoading: inviting }] = useInviteTeamMemberMutation();
-  const [manage, { isLoading: managing }] = useManageTeamMemberMutation();
-  const [verify, { isLoading: requesting }] = useRequestCompanyVerificationMutation();
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Exclude<TeamRole,"owner">>("recruiter");
-  const current = data?.data.workspace;
-  const seats = current?.capacity;
-  const seatsFull = !!seats && seats.teamSeats >= seats.limit;
-  const isResend = !!current?.members.some(member => member.email === email.trim().toLowerCase() &&
-    member.status === "invited" && (!member.expiresAt || new Date(member.expiresAt) > new Date()));
-  const handleInvite = async (event: React.FormEvent<HTMLFormElement>) => {
+type GivenRole = Exclude<TeamRole, "owner">;
+const ROLE_NAMES: Record<TeamRole, string> = { owner: "Owner", admin: "Admin", recruiter: "Recruiter", interviewer: "Interviewer" };
+const CAN_DO: Array<[TeamRole, string]> = [["owner", "Everything, also plans and payment"], ["admin", "The company, the team and all hiring"], ["recruiter", "Jobs, applicants and interviews"], ["interviewer", "Only the interviews they join"]];
+/** Whoever worked in the last quarter of an hour is here "now". */
+const lastHere = (at?: string) => !at ? "Not yet" : Date.now() - Date.parse(at) < 15 * 60_000 ? "Now" : shortPast(at).split(",")[0];
+const roles = (mine: TeamRole) => (["recruiter", "interviewer", ...(mine === "owner" ? ["admin"] : [])] as GivenRole[]).map((role) => <option key={role} value={role}>{ROLE_NAMES[role]}</option>);
+
+export default function TeamWorkspace() { return <RecruiterLayout><Team /></RecruiterLayout>; }
+function Team() {
+  const { data, isLoading, isError, refetch } = useGetTeamQuery(), [manage, { isLoading: managing }] = useManageTeamMemberMutation(), workspace = data?.data.workspace, canManage = !!workspace && ["owner", "admin"].includes(workspace.teamRole);
+  const accept = async (id: string) => { try { await manage({ id, action: "accept" }).unwrap(); toast.success("Welcome to the team"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "The invitation was not accepted")); } };
+  return <div className="flex flex-col gap-6">
+    <PageHeader title="Team access" action={canManage && <Button onClick={() => { const field = document.getElementById("invite-email"); field?.scrollIntoView({ block: "center" }); field?.focus(); }}><UserRoundPlus />Invite a teammate</Button>}>Everyone sees only what their role needs.</PageHeader>
+    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your team" />
+    {!!data?.data.invitations.length && <Panel title="You are invited" className="border-brand-200 bg-brand-50"><Rows className="*:first:pt-1 *:last:pb-0">{data.data.invitations.map((row) => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-field text-ink"><strong>{typeof row.companyId === "object" ? row.companyId.companyName : "A company"}</strong> wants you in the team as {ROLE_NAMES[row.role].toLowerCase()}.</p><Button disabled={managing} onClick={() => void accept(row._id)}>Accept invitation</Button></li>)}</Rows></Panel>}
+    {data && !workspace && <EmptyState title="You are not in a team yet" description="Set up your company, or accept an invitation from one." actionLabel="Set up your company" actionHref="/recruiter/company" />}
+    {workspace && <Columns className="lg:grid-cols-[minmax(0,1fr)_300px]" main={<><Members workspace={workspace} canManage={canManage} />{canManage && <Invite workspace={workspace} />}</>} side={<>
+      <Panel title="What each role can do"><Rows className="*:py-3 *:first:pt-0 *:last:pb-0">{CAN_DO.map(([role, text]) => <li key={role}><p className="text-field font-bold text-ink">{ROLE_NAMES[role]}</p><p className="text-note text-ink-soft">{text}</p></li>)}</Rows></Panel>
+      <CompanyCheck workspace={workspace} canManage={canManage} /></>} />}
+  </div>;
+}
+type Workspace = NonNullable<TeamResponse["workspace"]>;
+function Members({ workspace, canManage }: { workspace: Workspace; canManage: boolean }) {
+  const { user } = useAuth(), [manage, { isLoading }] = useManageTeamMemberMutation(), { owner, members, teamRole } = workspace;
+  const change = async (member: TeamMember, action: "remove" | "role", role?: GivenRole) => {
+    const open = member.status === "invited", name = member.name || member.email;
+    if (action === "remove" && !await confirmAction(open ? { title: `Take the invitation to ${name} back?`, description: "The link in the email stops working.", confirmLabel: "Take it back", danger: true } : { title: `Remove ${name} from the team?`, description: "They lose access to your company at once.", confirmLabel: "Remove", danger: true })) return;
+    try { await manage({ id: member._id, action, ...(role ? { role } : {}) }).unwrap(); toast.success(action === "role" ? `${name} is now ${ROLE_NAMES[role!].toLowerCase()}` : open ? "Invitation taken back" : `${name} is no longer in the team`); }
+    catch (error: unknown) { toast.error(apiErrorMessage(error, "The team was not changed")); }
+  };
+  return <Table label="People in the team" className="min-w-160"><thead><tr><TableHead className="w-[42%]">Person</TableHead><TableHead className="w-[24%]">Role</TableHead><TableHead className="w-[18%]">Last here</TableHead><TableHead><span className="sr-only">Change</span></TableHead></tr></thead><tbody>
+    <TableRow><TableCell><Who picture={<Avatar name={owner?.name} src={owner?.image} className="size-9.5" />} name={owner?.name || "Owner"} note={owner?.email} /></TableCell><TableCell><Badge variant="brand">Owner</Badge></TableCell><TableCell>{lastHere(workspace.company.userId === user?._id ? new Date().toISOString() : owner?.lastHere)}</TableCell><TableCell /></TableRow>
+    {members.map((member) => { const open = member.status === "invited", over = open && !!member.expiresAt && Date.parse(member.expiresAt) <= Date.now(), name = member.name || member.email, may = canManage && (teamRole === "owner" || member.role !== "admin"); return <TableRow key={member._id}>
+      <TableCell><Who picture={<Avatar name={name} src={member.image} className="size-9.5" />} name={name} note={over ? "The invitation ran out" : open ? `Invited ${member.invitedAt ? pastDay(member.invitedAt) : ""}` : member.name ? member.email : undefined} /></TableCell>
+      <TableCell>{may ? <NativeSelect aria-label={`Role of ${name}`} value={member.role} disabled={isLoading} onChange={(event) => void change(member, "role", event.target.value as GivenRole)}>{roles(teamRole)}</NativeSelect> : <Badge variant="secondary">{ROLE_NAMES[member.role]}</Badge>}</TableCell>
+      <TableCell>{lastHere(member.userId === user?._id ? new Date().toISOString() : member.lastHere)}</TableCell><TableCell className="text-right">{may && <Button variant="outline" disabled={isLoading} onClick={() => void change(member, "remove")}>{open ? "Take back" : "Remove"}</Button>}</TableCell></TableRow>; })}</tbody></Table>;
+}
+function Invite({ workspace }: { workspace: Workspace }) {
+  const [invite, { isLoading }] = useInviteTeamMemberMutation(), [email, setEmail] = useState(""), [role, setRole] = useState<GivenRole>("recruiter"), seats = workspace.capacity, seatsFull = seats.teamSeats >= seats.limit;
+  const again = workspace.members.some((member) => member.email === email.trim().toLowerCase() && member.status === "invited" && (!member.expiresAt || Date.parse(member.expiresAt) > Date.now()));
+  const send = async (event: FormEvent) => {
     event.preventDefault();
-    try { await invite({ email: email.trim(), role }).unwrap(); setEmail(""); toast.success("Invitation queued. They can accept after receiving the email and verifying a recruiter account."); }
-    catch (error: any) { toast.error(error?.data?.message || "Unable to invite teammate"); }
+    try { await invite({ email: email.trim(), role }).unwrap(); setEmail(""); toast.success("Invitation sent. It works for 7 days."); }
+    catch (error: unknown) { toast.error(apiErrorMessage(error, "The invitation was not sent")); }
   };
-  const change = async (id: string, action: "accept" | "remove" | "role", nextRole?: Exclude<TeamRole,"owner">) => {
-    try { await manage({ id, action, ...(nextRole ? { role: nextRole } : {}) }).unwrap(); toast.success("Team updated"); }
-    catch (error: any) { toast.error(error?.data?.message || "Unable to update membership"); }
-  };
-  return <RecruiterLayout><div className="space-y-6 pb-12">
-    <PageHeader title="Team access">Hire together. Everyone only sees what their role needs.</PageHeader>
-    {isLoading && <div className="h-52 jh-skeleton rounded-2xl" aria-label="Loading team" />}
-    {isError && <Notice tone="error">Could not load your team. <button className="underline" onClick={() => refetch()}>Retry</button></Notice>}
-    {!!data?.data.invitations.length && <section className="rounded-2xl border border-line bg-white shadow-sm p-5">
-      <h2 className="mb-3 text-lg font-semibold text-ink">Your invitations</h2>
-      <div className="space-y-3">{data.data.invitations.map(member => <div key={member._id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-canvas p-3">
-        <span className="text-sm text-ink">{typeof member.companyId === "object" ? member.companyId.companyName : "Company"} · {member.role}</span>
-        <button disabled={managing} className={button} onClick={() => change(member._id, "accept")}>Accept invitation</button>
-      </div>)}</div>
-    </section>}
-    {!current && !isLoading && !isError && <div className="rounded-xl border border-dashed border-line-strong bg-white p-8 text-center">
-      <Building2 className="mx-auto mb-3 text-ink-soft" /><h2 className="font-semibold">No company membership yet</h2>
-      <p className="my-3 text-sm text-ink-soft">Create a company profile or accept an invitation to join a hiring team.</p>
-      <Link href="/recruiter/company" className="text-sm font-semibold text-brand underline">Set up company</Link>
-    </div>}
-    {current && <>
-      <div className="grid gap-4 md:grid-cols-3"><div className="rounded-2xl border border-line bg-white shadow-sm p-5 md:col-span-2">
-        <div className="flex items-center gap-2"><Users size={19} className="text-ink" /><h2 className="font-semibold text-ink">{current.company.companyName || "Company team"}</h2></div>
-        <p className="mt-1 text-sm text-ink-soft">Your access: <strong className="capitalize">{current.teamRole}</strong> · {current.members.length + 1} in the team, with the owner</p>
-        <p className="mt-3 text-xs text-ink-soft">Owners and admins manage company settings; recruiters manage jobs and applicants; interviewers only access assigned interviews.</p>
-      </div><div className="rounded-2xl border border-line bg-white shadow-sm p-5">
-        <div className="flex items-center gap-2"><ShieldCheck size={19} className="text-ink" /><h2 className="font-semibold text-ink">Employer verification</h2></div>
-        <p className="mt-2 text-sm capitalize text-ink-soft">Status: {current.company.verification?.status || "unverified"}</p>
-        {(["owner","admin"].includes(current.teamRole) && current.company.verification?.status !== "verified") &&
-          <button className={`${button} mt-3`} disabled={requesting || current.company.verification?.status === "pending"} onClick={async () => {
-            try { await verify().unwrap(); toast.success("Verification request submitted for administrative review"); }
-            catch (error: any) { toast.error(error?.data?.message || "Complete company details before requesting verification"); }
-          }}>Request review</button>}
-      </div></div>
-      {(["owner", "admin"].includes(current.teamRole)) && seats && <div role="status" className={`rounded-xl border p-4 text-sm ${seatsFull ? "border-amber-200 bg-amber-50 text-amber-900" : "border-line bg-white text-ink"}`}>
-        <p className="font-semibold">Team capacity: {seats.teamSeats} / {seats.limit} places used, with the owner and open invitations</p>
-        {seatsFull && <p className="mt-2">Your current plan has no available seats. <Link href="/recruiter/billing" className="font-semibold underline">Compare plans with more team seats</Link> or remove an outstanding invitation.</p>}
-      </div>}
-      {["owner", "admin"].includes(current.teamRole) && <form onSubmit={handleInvite} className="rounded-2xl border border-line bg-white shadow-sm p-5">
-        <h2 className="mb-4 flex items-center gap-2 font-semibold text-ink"><UserPlus size={19} /> Invite a teammate</h2>
-        <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto]"><label className="text-sm font-medium">Email address<Input className="mt-1" required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="recruiter@company.com" /></label>
-          <label className="text-sm font-medium">Company role<NativeSelect className="mt-1" value={role} onChange={e => setRole(e.target.value as Exclude<TeamRole,"owner">)}>
-            <option value="recruiter">Recruiter</option><option value="interviewer">Interviewer</option>{current.teamRole === "owner" && <option value="admin">Admin</option>}
-          </NativeSelect></label><button disabled={inviting || (seatsFull && !isResend)} className={`${button} self-end`}>{inviting ? "Sending…" : isResend ? "Resend invite" : "Send invite"}</button></div>
-      </form>}
-      <section className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm"><h2 className="p-5 text-lg font-semibold text-ink">Members and outstanding invitations</h2>
-        <table className="w-full min-w-[580px] text-left text-sm"><thead className="bg-canvas text-xs text-ink-soft"><tr><th className="px-5 py-3">Email</th><th className="px-5 py-3">Role</th><th className="px-5 py-3">Access</th><th className="px-5 py-3 text-right">Action</th></tr></thead>
-          <tbody>{current.members.map(member => <tr key={member._id} className="border-t border-line"><td className="px-5 py-4">{member.email}</td>
-            <td className="px-5 py-4 capitalize">{member.role}</td><td className="px-5 py-4 capitalize">{member.status === "invited" && member.expiresAt && new Date(member.expiresAt) <= new Date() ? "Expired" : member.status}</td>
-            <td className="px-5 py-4 text-right">{["owner","admin"].includes(current.teamRole) && (current.teamRole === "owner" || member.role !== "admin") &&
-              <div className="flex justify-end gap-2"><NativeSelect aria-label={`Role for ${member.email}`} value={member.role} disabled={managing}
-                onChange={event => change(member._id,"role",event.target.value as Exclude<TeamRole,"owner">)}>
-                <option value="recruiter">Recruiter</option><option value="interviewer">Interviewer</option>{current.teamRole === "owner" && <option value="admin">Admin</option>}</NativeSelect>
-                <Button variant="outline" disabled={managing} onClick={async () => { if (await confirmAction({ title: `Remove ${member.email} from the team?`, description: "They lose access to your company workspace straight away.", confirmLabel: "Remove", danger: true })) void change(member._id,"remove"); }}>Remove</Button></div>}</td></tr>)}</tbody></table>
-        {!current.members.length && <p className="px-5 py-7 text-sm text-ink-soft">No teammates yet. Invite your first collaborator above.</p>}
-      </section>
-    </>}
-  </div></RecruiterLayout>;
+  return <Panel title="Invite a teammate"><form onSubmit={send} className="flex flex-wrap items-end gap-3"><Field id="invite-email" label="Email" className="flex-[2_1_240px]"><Input id="invite-email" type="email" required placeholder="name@company.com" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
+    <Field id="invite-role" label="Role" className="flex-[1_1_160px]"><NativeSelect id="invite-role" value={role} onChange={(event) => setRole(event.target.value as GivenRole)}>{roles(workspace.teamRole)}</NativeSelect></Field><Button loading={isLoading} disabled={seatsFull && !again} className="h-11.5">{again ? "Send again" : "Send invite"}</Button></form>
+    <p role="status" className="text-note text-ink-soft">{seats.teamSeats} of {seats.limit >= 100_000 ? "unlimited" : seats.limit} places are used, open invitations included.{seatsFull && <> <Link href="/recruiter/billing" className={textLink}>See plans with more places</Link></>}</p></Panel>;
+}
+function CompanyCheck({ workspace, canManage }: { workspace: Workspace; canManage: boolean }) {
+  const [ask, { isLoading }] = useRequestCompanyVerificationMutation(), { companyName, verification } = workspace.company, status = verification?.status || "unverified", name = companyName || "your company";
+  const request = async () => { try { await ask().unwrap(); toast.success("Sent. We tell you when we have looked at it."); } catch (error: unknown) { toast.error(apiErrorMessage(error, "Fill in your company profile first")); } };
+  return <Panel title="Company check" action={status === "verified" ? <Badge variant="brand"><BadgeCheck />Verified</Badge> : <Badge variant={status === "rejected" ? "warning" : "secondary"}>{status === "pending" ? "We are checking" : status === "rejected" ? "Not confirmed" : "Not checked yet"}</Badge>}>
+    <p className="text-sm leading-relaxed text-ink-soft">{status === "verified" ? `Our staff checked ${name}${verification?.reviewedAt ? ` in ${new Date(verification.reviewedAt).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}` : ""}.` : status === "pending" ? `Our staff look at ${name} now.` : status === "rejected" ? verification?.reason || "We could not confirm your company. Check the profile and ask again." : `People trust a checked company more. We look at the name and website of ${name}.`}</p>
+    {canManage && ["unverified", "rejected"].includes(status) && <Button variant="outline" className="w-full" loading={isLoading} onClick={() => void request()}>Ask for a check</Button>}</Panel>;
 }

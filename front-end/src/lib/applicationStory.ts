@@ -29,6 +29,9 @@ export const storyTag = (row: StoryApplication, dayText: (value: string) => stri
 
 /** "$88,000" or "EUR 88,000". */
 export const amount = (value = 0, currency = "USD") => `${currency === "USD" ? "$" : `${currency} `}${value.toLocaleString("en-US")}`;
+export const PAID_FOR: Record<string, string> = { hourly: "an hour", daily: "a day", weekly: "a week", monthly: "a month", yearly: "a year" };
+export const CONTRACT_WORDS: Record<string, string> = { permanent: "Permanent", "6-months": "6 months", "12-months": "12 months", "24-months": "24 months", project: "Until the project ends" };
+export const trialText = (months?: number) => months === undefined || months === null ? undefined : months ? `${months} ${months === 1 ? "month" : "months"}` : "None";
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 export const inWords = (count: number) => NUMBERS[count] ?? String(count);
 const KINDS: Record<string, string> = { video: "by video", audio: "by phone", "in-person": "in person" };

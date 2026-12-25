@@ -13,13 +13,15 @@ export interface WorkspaceJob {
   viewCount?: number;
   _id: string; title: string; status?: string; isActive: boolean; publishAt?: string;
   applicationDeadline?: string; location?: string; sponsoredUntil?: string; bannerUrl?: string;
-  createdAt: string; hasDraftChanges?: boolean; expired?: boolean;
+  createdAt: string; applicants: number; locationType?: string; category?: string; skills?: string[]; hasDraftChanges?: boolean; expired?: boolean;
   salaryMin?: number; salaryMax?: number; salaryCurrency?: string; salaryPeriod?: Job["salaryPeriod"];
 }
 export interface WorkspaceJobsData {
   jobs: WorkspaceJob[];
   pagination: { total: number; page: number; limit: number; totalPages: number };
-  overview: { openJobs: number; scheduledJobs: number; publishedJobs: number;
+  /** All jobs by status, whatever the list is filtered by. */
+  counts: Partial<Record<"draft" | "scheduled" | "published" | "closed", number>>;
+  overview: { creditBalance: number; openJobs: number; scheduledJobs: number; publishedJobs: number;
     quotaUsed: number; quotaLimit: number; overLimit: number };
 }
 const jobsApi = baseApi.injectEndpoints({
@@ -41,13 +43,15 @@ const jobsApi = baseApi.injectEndpoints({
     getJobsByAuthor: builder.query<ApiResponse<Job[]>, string>({
       query: authorId => `/job/author/${authorId}`, providesTags: [{ type: "jobs", id: "AUTHOR_LIST" }],
     }),
-    getWorkspaceJobs: builder.query<ApiResponse<WorkspaceJobsData>, { status?: string; page?: number; limit?: number } | void>({
+    getWorkspaceJobs: builder.query<ApiResponse<WorkspaceJobsData>, { status?: string; q?: string; page?: number; limit?: number } | void>({
       query: params => ({ url: "/job/mine", params: params || {} }), providesTags: ["jobs"],
     }),
     createJob: builder.mutation<ApiResponse<Job>, Partial<Job>>({
       query: body => ({ url: "/job", method: "POST", body }),
       invalidatesTags: ["jobs", "billing", "analytics"],
     }),
+    /** A new draft with the words of an earlier post. */
+    copyJob: builder.mutation<ApiResponse<Job>, string>({ query: jobId => ({ url: `/job/${jobId}/copy`, method: "POST" }), invalidatesTags: ["jobs"] }),
     updateJob: builder.mutation<ApiResponse<Job>, { jobId: string; body: Partial<Job> }>({
       query: ({ jobId, body }) => ({ url: `/job/${jobId}`, method: "PUT", body }),
       invalidatesTags: ["jobs", "billing", "analytics"],
@@ -60,4 +64,4 @@ const jobsApi = baseApi.injectEndpoints({
 });
 export const { useGetWorkspaceJobsQuery, useGetJobsQuery, useSearchJobsQuery,
   useGetJobByIdQuery, useGetJobsByAuthorQuery, useCreateJobMutation,
-  useUpdateJobMutation, useDeleteJobMutation } = jobsApi;
+  useUpdateJobMutation, useCopyJobMutation, useDeleteJobMutation } = jobsApi;

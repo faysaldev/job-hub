@@ -5,7 +5,7 @@ export const APPLICATION_TRANSITIONS: Readonly<Record<string, readonly string[]>
   shortlisted: ["interview", "hired", "rejected"],
   interview: ["shortlisted", "hired", "rejected"],
   offer: ["hired", "rejected"],
-  rejected: [],
+  rejected: ["under_review"], // Someone may be brought back.
   hired: [],
 });
 

@@ -3,12 +3,12 @@ import { Application, ApplicationStatus } from "@/src/types";
 
 import type { StoryApplication } from "@/src/lib/applicationStory";
 import type { PaidJob } from "@/src/lib/jobPresentation";
-import type { ATSApplication } from "@/src/redux/features/hiring/hiringApi";
+import type { ATSApplication, OfferTerms } from "@/src/redux/features/hiring/hiringApi";
 export type ATSAction =
- | { action: "stage"; status: "under_review" | "shortlisted" | "interview" | "hired" | "rejected"; note?: string }
+ | { action: "stage"; status: "under_review" | "shortlisted" | "interview" | "hired" | "rejected"; /** Only the team reads this. */ note?: string; /** Read by the candidate, with a rejection only. */ message?: string }
  | { action: "viewed" }
  | { action: "note"; text: string }
- | { action: "offer"; salary: number; currency: string; expiresAt: string; message?: string }
+ | { action: "offer"; salary: number; currency: string; expiresAt: string; message?: string; period?: string; startDate?: string; contract?: string; trialMonths?: number; terms?: string; letterId?: string; /** Takes the place of the offer that is still open. */ change?: boolean }
  | { action: "offer-response"; decision: "accepted" | "declined" };
 export interface AppliedJob extends PaidJob { _id: string; title: string; type?: string; author?: string; location?: string; locationType?: string; status?: string; applicationDeadline?: string; category?: string; subcategory?: string;
   company?: { _id: string; companyName?: string; companyLogo?: string; companySize?: string } | null }
@@ -19,7 +19,7 @@ export interface OwnApplication extends StoryApplication {
 }
 export interface ApplicationPage extends Omit<OwnApplication, "offer"> {
   resumeName?: string; resumeSize?: number; conversationId?: string; contactId?: string;
-  offer?: { salary: number; currency: string; message?: string; expiresAt: string; status: "sent" | "accepted" | "declined" | "expired"; sentAt: string; respondedAt?: string; sentBy?: { _id: string; name?: string; image?: string } | null };
+  offer?: OfferTerms & { salary: number; currency: string; message?: string; expiresAt: string; status: "sent" | "accepted" | "declined" | "expired"; sentAt: string; respondedAt?: string; sentBy?: { _id: string; name?: string; image?: string } | null };
 }
 const applicationsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({

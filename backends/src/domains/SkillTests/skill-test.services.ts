@@ -49,11 +49,21 @@ export const publishedTests = async () =>
 
 export const manageList = async (actor: Actor) => {
   const tests = await SkillTest.find(await ownerOf(actor)).sort({ createdAt: -1 }).limit(200).lean<ISkillTest[]>();
-  const counts = await TestAttempt.aggregate<{ _id: Types.ObjectId; taken: number; passed: number }>([
-    { $match: { testId: { $in: tests.map((test) => test._id) }, status: "submitted" } },
-    { $group: { _id: "$testId", taken: { $sum: 1 }, passed: { $sum: { $cond: ["$passed", 1, 0] } } } }]);
+  const counts = await TestAttempt.aggregate<{ _id: Types.ObjectId; sent: number; taken: number; passed: number }>([
+    { $match: { testId: { $in: tests.map((test) => test._id) } } },
+    { $group: { _id: "$testId", sent: { $sum: 1 }, taken: { $sum: { $cond: [{ $eq: ["$status", "submitted"] }, 1, 0] } }, passed: { $sum: { $cond: ["$passed", 1, 0] } } } }]);
   const byTest = new Map(counts.map((row) => [String(row._id), row]));
-  return tests.map((test) => ({ ...listed(test), taken: byTest.get(String(test._id))?.taken || 0, passed: byTest.get(String(test._id))?.passed || 0 }));
+  return tests.map((test) => ({ ...listed(test), questionCount: test.questions.length, sent: byTest.get(String(test._id))?.sent || 0, taken: byTest.get(String(test._id))?.taken || 0, passed: byTest.get(String(test._id))?.passed || 0 }));
+};
+/** The newest tests sent to applicants, with how each one went. */
+export const latestResults = async (actor: Actor) => {
+  const owner = await ownerOf(actor);
+  if (owner.scope === "site") return [];
+  const rows = await TestAttempt.find({ companyId: owner.companyId }).sort({ updatedAt: -1 }).limit(8).select("userId applicationId title status score passed createdAt submittedAt questions.text").populate("userId", "name image").lean<ITestAttempt[]>();
+  return rows.map(({ userId, questions, ...row }) => {
+    const person = userId as unknown as { name?: string; image?: string } | null, count = questions?.length || 0;
+    return { ...row, person: { name: person?.name || "Former member", image: person?.image }, questionCount: count, ...(row.score !== undefined ? { right: Math.round((row.score * count) / 100) } : {}) };
+  });
 };
 export const manageOne = async (actor: Actor, id: string) => {
   const test = await SkillTest.findOne({ _id: assertId(id, "test ID"), ...await ownerOf(actor) }).select("+questions.correct").lean<ISkillTest>();

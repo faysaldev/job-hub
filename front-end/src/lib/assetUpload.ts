@@ -1,5 +1,5 @@
 /** UX-only preflight; backend and R2 completion enforce the authoritative rules. */
-export type AssetKind = "avatar" | "company-logo" | "job-banner" | "resume" | "attachment";
+export type AssetKind = "avatar" | "company-logo" | "job-banner" | "resume" | "offer-letter" | "attachment";
 const imageMimes: Record<string, string[]> = { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "image/webp": ["webp"] };
 const documentMimes: Record<string, string[]> = {
   "application/pdf": ["pdf"],
@@ -10,6 +10,7 @@ const policy: Record<AssetKind, { types: Record<string, string[]>; max: number }
   "company-logo": { types: imageMimes, max: 5_000_000 },
   "job-banner": { types: imageMimes, max: 5_000_000 },
   resume: { types: documentMimes, max: 10_000_000 },
+  "offer-letter": { types: documentMimes, max: 10_000_000 },
   attachment: { types: { ...imageMimes, ...documentMimes }, max: 10_000_000 },
 };
 export const resolvedMime = (file: Pick<File, "name" | "type">): string => {
@@ -33,6 +34,7 @@ export const validateAssetFile = (file: Pick<File, "name" | "type" | "size">, ki
   if (!file.name.trim() || file.name.length > 255) return "Choose a file with a valid name.";
   if (!rule.types[type]?.includes(ext || "")) return kind === "resume"
     ? "Only PDF and DOCX resumes are supported (maximum 10 MB)."
+    : kind === "offer-letter" ? "Use a PDF or DOCX file up to 10 MB."
     : "Use a JPEG, PNG or WebP image with the correct extension.";
   return null;
 };

@@ -1,31 +1,30 @@
 "use client";
-import { Button } from "@/src/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Megaphone } from "lucide-react";
+import { Button } from "@/src/components/ui/button";
+import { Dialog, DialogBar, DialogContent, DialogDescription, DialogTitle } from "@/src/components/ui/dialog";
+import { Field } from "@/src/components/ui/field";
+import { NativeSelect } from "@/src/components/ui/native-select";
+import { RadioCards } from "@/src/components/ui/radio-cards";
+import { apiErrorMessage } from "@/src/lib/apiErrors";
+import { counted } from "@/src/lib/stages";
 import { useBillingActionMutation } from "@/src/redux/features/billing/billingApi";
-export default function SponsorJobButton({ jobId, active }: { jobId: string; active: boolean }) {
-  const [open, setOpen] = useState(false);
+
+const WAYS = { credit: { durationDays: 7, payment: "credit" }, week: { durationDays: 7, payment: "stripe" }, month: { durationDays: 30, payment: "stripe" } } as const;
+/** Puts one online job at the top of the list, with a free week from the plan or paid at Stripe. */
+export default function PromoteDialog({ jobs, jobId, credits, onClose }: { jobs: Array<{ _id: string; title: string }>; jobId?: string; credits: number; onClose: () => void }) {
+  const [job, setJob] = useState(jobId || jobs[0]?._id || ""), [way, setWay] = useState<keyof typeof WAYS>(credits > 0 ? "credit" : "week");
   const [request, { isLoading }] = useBillingActionMutation();
-  const run = async (durationDays: 7|30, payment: "credit"|"stripe") => {
+  const run = async () => {
     try {
-      const data = await request({ action: "sponsor", jobId, durationDays, payment, requestId: crypto.randomUUID() }).unwrap();
-      setOpen(false);
-      if (data.data.checkoutUrl) window.location.assign(data.data.checkoutUrl);
-      else toast.success("Sponsored placement is active");
-    } catch (error: any) { toast.error(error?.data?.message || "Promotion could not be started"); }
+      const { data } = await request({ action: "sponsor", jobId: job, ...WAYS[way], requestId: crypto.randomUUID() }).unwrap();
+      if (data.checkoutUrl) { window.location.assign(data.checkoutUrl); return; }
+      toast.success("The job now stands at the top of the list."); onClose();
+    } catch (error: unknown) { toast.error(apiErrorMessage(error, "The job was not promoted")); }
   };
-  return <div className="relative inline-block">
-    <Button variant="outline" type="button" onClick={() => setOpen(v=>!v)} disabled={!active || isLoading} aria-expanded={open} aria-label="Sponsor this published job"
-     ><Megaphone className="mr-1 inline h-4 w-4"/>Promote</Button>
-    {open && <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-line bg-white shadow-sm p-3 text-left shadow-xl" role="group" aria-label="Promotion options">
-      <p className="mb-2 text-xs text-ink-soft">Sponsored results are clearly marked.</p>
-      {[{days:7 as const,payment:"credit" as const,label:"Use 1 credit · 7 days"},
-        {days:7 as const,payment:"stripe" as const,label:"Pay $15 · 7 days"},
-        {days:30 as const,payment:"stripe" as const,label:"Pay $39 · 30 days"}].map(item =>
-        <button type="button" key={item.label} disabled={isLoading} onClick={()=>run(item.days,item.payment)}
-          className="block w-full rounded-md px-2 py-2 text-left text-sm text-ink hover:bg-gray-100 disabled:opacity-50">{item.label}</button>)}
-      <button type="button" onClick={()=>setOpen(false)} className="mt-1 w-full text-center text-xs text-ink-soft underline">Close</button>
-    </div>}
-  </div>;
+  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="content-start gap-5 sm:max-w-140 sm:p-7"><div className="space-y-1 pr-10"><DialogTitle>Promote a job</DialogTitle><DialogDescription>It stands at the top of the list and is clearly marked as promoted.</DialogDescription></div>
+    <Field id="promote-job" label="Which job"><NativeSelect id="promote-job" value={job} onChange={(event) => setJob(event.target.value)}>{jobs.map((row) => <option key={row._id} value={row._id}>{row.title}</option>)}</NativeSelect></Field>
+    <RadioCards legend="For how long" name="promote-way" value={way} onChange={(value) => setWay(value as keyof typeof WAYS)} options={[...(credits > 0 ? [{ value: "credit", label: "7 days, free", note: `You have ${counted(credits, "free week")} left.` }] : []), { value: "week", label: "7 days for $15", note: "Paid at Stripe" }, { value: "month", label: "30 days for $39", note: "Paid at Stripe" }]} />
+    <DialogBar><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={isLoading} disabled={!job} onClick={() => void run()}>{!isLoading && <Megaphone />}{way === "credit" ? "Promote for 7 days" : "Go to payment"}</Button></DialogBar></DialogContent></Dialog>;
 }

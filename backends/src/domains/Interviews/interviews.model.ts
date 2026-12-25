@@ -15,7 +15,8 @@ export interface IInterview extends Document {
   type: "video" | "audio" | "in-person";
   status: "scheduled" | "completed" | "cancelled";
   note?: string;
-  scorecard?: { overall: number; recommendation: "strong_yes" | "yes" | "no" | "strong_no";
+  /** Which talk it is in the row. */ round?: "first" | "second" | "final";
+  scorecard?: { overall: number; recommendation: "strong_yes" | "yes" | "unsure" | "no" | "strong_no";
     criteria: Array<{ label: string; score: number }>; feedback?: string; submittedAt?: Date; submittedBy?: Types.ObjectId };
   /** Rises with every new time, so a calendar app knows which file is newer. */
   sequence?: number;
@@ -77,11 +78,12 @@ const interviewSchema = new Schema<IInterview>(
       default: "scheduled",
     },
     note: { type: String, trim: true },
+    round: { type: String, enum: ["first", "second", "final"] },
     sequence: { type: Number, default: 0 },
     reminded: { type: [String], default: undefined, select: false },
     scorecard: {
       overall: { type: Number, min: 1, max: 5 },
-      recommendation: { type: String, enum: ["strong_yes", "yes", "no", "strong_no"] },
+      recommendation: { type: String, enum: ["strong_yes", "yes", "unsure", "no", "strong_no"] },
       criteria: [{ label: { type: String, trim: true, maxlength: 100 }, score: { type: Number, min: 1, max: 5 } }],
       feedback: { type: String, maxlength: 3000 },
       submittedAt: Date, submittedBy: { type: Schema.Types.ObjectId, ref: "User" },

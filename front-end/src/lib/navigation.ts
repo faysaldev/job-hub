@@ -71,7 +71,7 @@ export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: strin
     { href: "/recruiter/applicants", label: "People", icon: Users },
     { href: "/recruiter/messages", label: "Chats", icon: MessageSquare },
     { href: "/recruiter/company", label: "Company", icon: Building2 },
-  ] },
+  ], search: { path: "/recruiter/applicants", param: "q", label: "Search applicants, jobs" } },
   admin: { title: "Administration", label: "Administrator", groups: [
     { title: "Platform", links: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },

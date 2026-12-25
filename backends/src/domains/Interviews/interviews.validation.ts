@@ -10,6 +10,7 @@ export const scheduleValidation = z.object({
   meet_link: z.string().url().max(2048).refine(v => v.startsWith("https://"), "Meeting link must use HTTPS").optional().or(z.literal("")),
   type: z.enum(["video", "audio", "in-person"]).default("video"),
   note: z.string().trim().max(3000).optional(),
+  round: z.enum(["first", "second", "final"]).optional(),
 });
 export const statusValidation = z.object({ status: z.enum(["scheduled", "completed", "cancelled"]) });
 export const rescheduleValidation = z.object({
@@ -26,14 +27,14 @@ export const inviteValidation = z.object({
   windows: z.array(z.object({ date: z.coerce.date(), start_time: time, end_time: time })
     .refine((window) => window.end_time > window.start_time, { path: ["end_time"], message: "The end must be after the start" })).min(1).max(14),
   timeZone: z.string().trim().min(2).max(64),
-  meet_link: scheduleValidation.shape.meet_link, type: scheduleValidation.shape.type, note: scheduleValidation.shape.note,
+  meet_link: scheduleValidation.shape.meet_link, type: scheduleValidation.shape.type, note: scheduleValidation.shape.note, round: scheduleValidation.shape.round,
 });
 export const bookValidation = z.object({ startAt: z.coerce.date() });
 export const hireValidation = z.object({ jobId: id, applicantId: id });
 
 export const scorecardValidation = z.object({
   overall: z.number().int().min(1).max(5),
-  recommendation: z.enum(["strong_yes", "yes", "no", "strong_no"]),
+  recommendation: z.enum(["strong_yes", "yes", "unsure", "no", "strong_no"]),
   criteria: z.array(z.object({ label: z.string().trim().min(1).max(100), score: z.number().int().min(1).max(5) })).max(12),
   feedback: z.string().trim().max(3000).optional(),
 });

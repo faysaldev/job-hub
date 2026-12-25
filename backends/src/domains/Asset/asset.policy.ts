@@ -6,6 +6,7 @@ export const uploadPolicies: Record<AssetKind, { mimes: Readonly<Record<string, 
   "company-logo": { mimes: { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "image/webp": ["webp"] }, maxBytes: 5_000_000, visibility: "public" },
   "job-banner": { mimes: { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "image/webp": ["webp"] }, maxBytes: 5_000_000, visibility: "public" },
   resume: { mimes: { "application/pdf": ["pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"] }, maxBytes: 10_000_000, visibility: "private" },
+  "offer-letter": { mimes: { "application/pdf": ["pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"] }, maxBytes: 10_000_000, visibility: "private" },
   attachment: { mimes: { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "image/webp": ["webp"], "application/pdf": ["pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"] }, maxBytes: 10_000_000, visibility: "private" },
 };
 

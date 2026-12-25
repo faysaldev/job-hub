@@ -98,7 +98,7 @@ const eraseAccount = async (userId: Types.ObjectId, email: string) => {
   }
   await CompanyMember.deleteMany({ $or: [{ userId }, { email }] });
   // A teammate's uploads for an employer that is still open stay with that employer.
-  await Asset.updateMany({ $or: [{ owner: userId, ...(company ? {} : { kind: { $nin: ["company-logo", "job-banner"] } }) },
+  await Asset.updateMany({ $or: [{ owner: userId, ...(company ? {} : { kind: { $nin: ["company-logo", "job-banner", "offer-letter"] } }) },
     ...(company ? [{ companyId: company._id }] : [])] }, { $set: { purgeAt: now } });
 
   // Last: marks the work complete, and frees the email address and phone number for a new account.
@@ -132,7 +132,7 @@ export const exportAccount = async (userId: string) => {
     activity, files, memberships, reports, support, jobs, invoices, templates, reviews, skillTests, interviewInvites,
     referrals, companyTests, offersToTalk, events, eventMessages, companyOffers, companyBooths] = await Promise.all([
     Seeker.findOne({ userId }).lean(),
-    Application.find({ applicant: userId }).select("-internalNotes -stageHistory.note").populate("job_id", "title").lean(),
+    Application.find({ applicant: userId }).select("-internalNotes -stageHistory.note -rejection_note").populate("job_id", "title").lean(),
     Interview.find({ $or: [{ interviewee: userId }, { interviewer: userId }] }).select("-scorecard").populate("job_id", "title").lean(),
     Message.find({ $or: [{ senderId: userId }, { receiverId: userId }] }).sort({ createdAt: 1 }).lean(),
     SavedJob.find({ userId }).populate("jobId", "title").lean(), SavedSearch.find({ userId }).lean(),

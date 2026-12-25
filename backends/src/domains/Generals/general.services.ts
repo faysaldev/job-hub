@@ -6,7 +6,7 @@ import Job from "../Jobs/job.model";
 import Notification from "../Notifications/notifications.model";
 import SavedJob from "../SavedJobs/savedjob.model";
 import Application from "../Applications/application.model";
-import { getRecruiterDashboardStats, getSeekerDashboardStats, seekerMenuCounts } from "./general.dashboards";
+import { getRecruiterDashboardStats, getSeekerDashboardStats, recruiterMenuCounts, seekerMenuCounts } from "./general.dashboards";
 import Contact, { IContact } from "./contact.model";
 
 const getHeaderStats = async (userId: string, role?: string) => {
@@ -17,7 +17,7 @@ const getHeaderStats = async (userId: string, role?: string) => {
       isDeleted: false,
     }),
     SavedJob.countDocuments({ userId }),
-    role === "seeker" ? seekerMenuCounts(userId) : undefined,
+    role === "seeker" ? seekerMenuCounts(userId) : role === "recruiter" ? recruiterMenuCounts(userId) : undefined,
   ]);
 
   return {

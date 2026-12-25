@@ -1,5 +1,7 @@
 import mongoose, { Schema, Types } from "mongoose";
 
+/** How long the job lasts. `trialMonths` 0 means there is no trial time. */
+export const OFFER_CONTRACTS = ["permanent", "6-months", "12-months", "24-months", "project"] as const;
 const applicationSchema = new Schema(
   {
     cover_letter: {
@@ -42,6 +44,9 @@ const applicationSchema = new Schema(
       authorId: { type: Types.ObjectId, ref: "User", required: true }, createdAt: { type: Date, default: Date.now } }],
     offer: {
       salary: { type: Number, min: 0 }, currency: { type: String, uppercase: true, maxlength: 3 },
+      period: { type: String, enum: ["hourly", "daily", "weekly", "monthly", "yearly"] }, startDate: Date,
+      contract: { type: String, enum: OFFER_CONTRACTS }, trialMonths: { type: Number, min: 0, max: 12 }, terms: { type: String, maxlength: 2000 },
+      letter: { type: { _id: false, assetId: { type: Types.ObjectId, ref: "Asset", required: true }, name: { type: String, required: true }, size: { type: Number, required: true } }, default: undefined },
       message: { type: String, maxlength: 4000 }, expiresAt: Date,
       status: { type: String, enum: ["sent", "accepted", "declined", "expired"] },
       sentBy: { type: Types.ObjectId, ref: "User" }, sentAt: Date, respondedAt: Date,
@@ -58,6 +63,7 @@ const applicationSchema = new Schema(
     referral: { type: { _id: false, linkId: { type: Types.ObjectId, ref: "ReferralLink" }, referrerId: { type: Types.ObjectId, ref: "User" } }, default: undefined, select: false },
     /** Sent with a rejection; the candidate can read it. */
     employer_message: { type: String, trim: true, maxlength: 4000 },
+    /** Why, for the hiring team only. */
     rejection_note: {
       type: String,
       trim: true,

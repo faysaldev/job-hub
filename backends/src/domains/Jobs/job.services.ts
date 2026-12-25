@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Job, { IJob } from "./job.model";
 import redis from "../../config/redis";
 import { escapeRegex, assertId } from "../../lib/query";
+import Application from "../Applications/application.model";
 import { knownSkillPatterns } from "../../lib/skills";
 import Company from "../Company/company.model";
 import { companyForActor, jobForActor } from "../Company/company.access";
@@ -67,26 +68,32 @@ const getJobsByAuthorId = async (authorId: string, requesterId?: string) => {
     .sort({ createdAt: -1, _id: -1 }).lean();
 };
 
-const getWorkspaceJobs = async (actorId: string, options: { status?: string; page?: unknown; limit?: unknown } = {}) => {
+const getWorkspaceJobs = async (actorId: string, options: { status?: string; q?: unknown; page?: unknown; limit?: unknown } = {}) => {
   const { company } = await companyForActor(actorId, "jobs");
   const page = Math.min(Math.max(Number(options.page) || 1, 1), 10000);
   const limit = Math.min(Math.max(Number(options.limit) || 30, 1), 50);
   const owner = jobOwnerFilter(company);
   const query: Record<string, unknown> = { ...owner, isDeleted: { $ne: true } };
+  if (options.q) query.title = new RegExp(escapeRegex(String(options.q).trim()), "i");
+  const every = { ...query };
   if (options.status && ["draft", "scheduled", "published", "closed"].includes(options.status))
     query.status = options.status === "published" ? { $in: ["published", null] } : options.status;
   else if (options.status) throw new AppError("Invalid job status", 400);
   const now = new Date();
-  const [jobs, total, usage, { entitlement }] = await Promise.all([
+  const [jobs, total, usage, { entitlement }, byStatus] = await Promise.all([
     Job.find(query).select("title status isActive publishAt publishedAt applicationDeadline location type createdAt author companyId positions sponsoredUntil pendingDraft moderation.status bannerUrl viewCount salaryMin salaryMax salaryPeriod salaryCurrency")
       .sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Job.countDocuments(query), getUsage(company), currentEntitlement(String(company._id)),
+    Job.aggregate<{ _id: string; count: number }>([{ $match: every }, { $group: { _id: { $ifNull: ["$status", "published"] }, count: { $sum: 1 } } }]),
   ]);
+  const received = new Map((await Application.aggregate<{ _id: unknown; count: number }>([{ $match: { job_id: { $in: jobs.map((job) => job._id) }, isWithdrawn: { $ne: true } } },
+    { $group: { _id: "$job_id", count: { $sum: 1 } } }])).map((row) => [String(row._id), row.count]));
   return {
-    jobs: jobs.map(job => ({ ...job, hasDraftChanges: !!job.pendingDraft,
+    jobs: jobs.map(job => ({ ...job, applicants: received.get(String(job._id)) || 0, hasDraftChanges: !!job.pendingDraft,
       pendingDraft: undefined, expired: !!job.applicationDeadline && new Date(job.applicationDeadline).getTime() <= now.getTime() })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-    overview: { openJobs: usage.openJobs, scheduledJobs: usage.scheduledJobs,
+    counts: Object.fromEntries(byStatus.map((row) => [row._id, row.count])),
+    overview: { creditBalance: usage.creditBalance, openJobs: usage.openJobs, scheduledJobs: usage.scheduledJobs,
       publishedJobs: usage.publishedJobs, quotaUsed: usage.activeJobs,
       quotaLimit: entitlement.limits.activeJobs, overLimit: Math.max(0, usage.activeJobs - entitlement.limits.activeJobs) },
   };
@@ -111,6 +118,17 @@ const createJob = async (data: Partial<IJob>, actorId: string) => {
     }) : await Job.create(record);
   await clearJobCache();
   return saved;
+};
+
+/** A new draft with the words of an earlier post. Dates and the online state start fresh. */
+const copyJob = async (id: string, actorId: string) => {
+  const { job } = await jobForActor(id, actorId, "jobs");
+  const source = await Job.findById(job._id).select("+screeningQuestions.knockout").lean() as unknown as Record<string, any>;
+  const fields = ["title", "category", "subcategory", "type", "location", "locationType", "country", "salaryMin", "salaryMax", "salaryPeriod", "salaryCurrency", "experienceLevel",
+    "description", "requirements", "responsibilities", "benefits", "skills", "positions", "bannerUrl"];
+  const kept = Object.fromEntries(fields.filter((name) => source[name] !== undefined && source[name] !== null).map((name) => [name, source[name]]));
+  const screeningQuestions = (source.screeningQuestions || []).map(({ _id, ...question }: Record<string, unknown>) => question);
+  return createJob({ ...kept, screeningQuestions, status: "draft" } as Partial<IJob>, actorId);
 };
 
 /** One PATCH-compatible PUT route handles drafts, publication, closure, and edits. */
@@ -352,4 +370,4 @@ const seedJobs = async (jobs: Partial<IJob>[]) => {
 };
 
 export default { getAllJobs, getJobById, createJob, updateJob, deleteJob, searchJobs,
-  seedJobs, clearJobCache, getJobsByAuthorId, getWorkspaceJobs, publishDueJobs, setOwnerUnavailable, recordView, getSitemapJobs };
+  seedJobs, clearJobCache, getJobsByAuthorId, getWorkspaceJobs, copyJob, publishDueJobs, setOwnerUnavailable, recordView, getSitemapJobs };

@@ -8,6 +8,7 @@ import { Content as MenuPanel } from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import AccountMenu from "@/src/components/common/AccountMenu";
 import Avatar from "@/src/components/common/Avatar";
+import CompanyLogo from "@/src/components/common/CompanyLogo";
 import Logo from "@/src/components/common/Logo";
 import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
 import SideMenu from "@/src/components/layout/SideMenu";
@@ -30,8 +31,11 @@ export default function WorkspaceShell({ role, children }: { role: "recruiter" |
   if (!allowed) return <WorkspaceLoading />;
   const { title, label, groups, tabs, search } = WORKSPACES[role], dark = role === "admin", unread = stats?.unreadNotificationsCount ?? 0;
   const active = activeHref(pathname, tabs.map((tab) => tab.href));
-  const menu = <>{role === "recruiter" && <Button asChild className="mb-4.5 w-full"><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
-    <SideMenu groups={groups} dark={dark} counts={{ "/job/saved": stats?.savedJobsCount, "/job-seeker/applications": stats?.menu?.applications, "/job-seeker/interviews": stats?.menu?.interviews, "/job-seeker/messages": stats?.menu?.messages, "/job-seeker/offers": stats?.menu?.offers }} onNavigate={() => setOpen(false)} /></>;
+  const company = stats?.menu?.company, menu = <>{company && <Link href="/recruiter/company" onClick={() => setOpen(false)} className="mb-4.5 flex items-center gap-3 rounded-xl border border-line p-2.5 transition-colors hover:border-line-strong"><CompanyLogo name={company.name} src={company.logo} className="size-9" />
+      <span className="min-w-0"><span className="block truncate text-sm font-bold text-ink">{company.name}</span><span className="block truncate text-note text-ink-soft">{company.plan} plan</span></span></Link>}
+    {role === "recruiter" && <Button asChild className="mb-4.5 w-full"><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
+    <SideMenu groups={groups} dark={dark} counts={{ "/job/saved": stats?.savedJobsCount, "/job-seeker/applications": stats?.menu?.applications, "/job-seeker/interviews": stats?.menu?.interviews, "/job-seeker/messages": stats?.menu?.messages, "/job-seeker/offers": stats?.menu?.offers,
+      "/recruiter/applicants": stats?.menu?.applicants, "/recruiter/interview-schedule": stats?.menu?.interviews, "/recruiter/messages": stats?.menu?.messages }} onNavigate={() => setOpen(false)} /></>;
   return (
     <div className="jobhub-workspace flex min-h-screen bg-canvas">
       <a href="#main-content" className="skip-to-content">Skip to main content</a>

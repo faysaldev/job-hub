@@ -80,7 +80,7 @@ const CompanyDetailsPage = ({ first }: { first?: CompanyProfile }) => {
   const summary = said?.summary, interviews = summary?.interviews.count ?? company.reviewStats?.interviews ?? 0;
   const scores = (Object.entries(summary?.reviews.scores || {}) as [ScoreName, number | null][]).flatMap(([name, value]) => value === null ? [] : [{ name: SCORE_LABELS[name], value, text: value.toFixed(1).replace(".0", "") }]);
   const places = [...new Set(jobs.map((job) => job.locationType))], onSite = places.some((place) => place !== "remote"), remote = places.some((place) => place !== "onsite");
-  const glance: Array<[string, React.ReactNode]> = [["Founded", startup?.foundedYear], ["Answers applicants", replyTime && `In ${waitingTime(replyTime.medianHours)}`], ["Funding", startup && FUNDING_STAGES[startup.stage]], ["Raised", startup?.totalRaised !== undefined && dollars(startup.totalRaised)],
+  const glance: Array<[string, React.ReactNode]> = [["Founded", startup?.foundedYear], ["Answers applicants", replyTime && `In ${waitingTime(replyTime.medianHours)}`], ["Funding", startup?.stage && FUNDING_STAGES[startup.stage]], ["Raised", startup?.totalRaised !== undefined && dollars(startup.totalRaised)],
     ["Shares for new hires", startup && equityRange(startup)], ["Investors", startup?.investors?.join(", ")], ["Works from", jobs.length > 0 && (onSite && remote ? "Office and remote" : remote ? "Remote" : "Office")], ["On JobHub since", company.createdAt && new Date(company.createdAt).getFullYear()]];
   return (
     <div className="bg-canvas">

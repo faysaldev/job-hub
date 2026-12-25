@@ -9,7 +9,7 @@ const website = z.string().max(2048).url("Invalid URL format")
 const percent = z.number().min(0).max(100);
 /** null removes the startup profile. */
 const startup = z.object({
-  stage: z.enum(FUNDING_STAGES), totalRaised: z.number().int().min(0).max(1e12).optional(),
+  stage: z.enum(FUNDING_STAGES).optional(), totalRaised: z.number().int().min(0).max(1e12).optional(),
   foundedYear: z.number().int().min(1900).refine((year) => year <= new Date().getFullYear(), "The founding year cannot be in the future").optional(),
   teamSize: z.number().int().min(1).max(1_000_000).optional(), investors: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
   equityMin: percent.optional(), equityMax: percent.optional(), equityNote: z.string().trim().max(300).optional(),

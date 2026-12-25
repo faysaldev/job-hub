@@ -1,5 +1,5 @@
 "use client";
-import { Button } from "@/src/components/ui/button";
+import { Button, buttonVariants } from "@/src/components/ui/button";
 import { NativeSelect } from "@/src/components/ui/native-select";
 import { Textarea } from "@/src/components/ui/textarea";
 import { useState, type FormEvent } from "react";
@@ -9,7 +9,7 @@ import { useAuth } from "@/src/hooks/useAuth";
 import { useSubmitAbuseReportMutation, type AbuseReport } from "@/src/redux/features/operations/operationsApi";
 
 /** Reports a job, or anything else staff can look into. `light` is for white backgrounds. */
-export default function ReportButton({ targetId, targetKind = "job", light = false }: { targetId: string; targetKind?: AbuseReport["targetKind"]; light?: boolean }) {
+export default function ReportButton({ targetId, targetKind = "job", light = false, boxed = false }: { /** Looks like the other buttons beside it. */ boxed?: boolean; targetId: string; targetKind?: AbuseReport["targetKind"]; light?: boolean }) {
   const fieldId = `report-${targetId}`;
   const { isAuthenticated } = useAuth();
   const [expanded, setExpanded] = useState(false);
@@ -25,16 +25,16 @@ export default function ReportButton({ targetId, targetKind = "job", light = fal
     } catch (error: any) { toast.error(error?.data?.message || "Could not submit report"); }
   };
   return (
-    <div className="mt-3 max-w-lg">
+    <div className={boxed ? expanded ? "w-full" : "" : "mt-3 max-w-lg"}>
       <button
         type="button"
         onClick={() => setExpanded(v => !v)}
         aria-expanded={expanded}
-        className={light ? "inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-700" :
+        className={boxed ? buttonVariants({ variant: "outline" }) : light ? "inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-700" :
           "inline-flex items-center gap-1.5 rounded-full border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:text-white hover:bg-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-gray-400"}
       >
-        <Flag className="h-3.5 w-3.5 text-gray-400" />
-        {targetKind === "job" ? "Report this listing" : targetKind === "review" ? "Report this review" : targetKind === "event-message" ? "Report message" : "Report"}
+        <Flag className={boxed ? "" : "h-3.5 w-3.5 text-gray-400"} />
+        {targetKind === "job" ? "Report this listing" : targetKind === "review" ? boxed ? "Report review" : "Report this review" : targetKind === "event-message" ? "Report message" : "Report"}
       </button>
       {expanded && (
         <form onSubmit={report} className="mt-3 rounded-2xl border border-line bg-white p-4 text-ink shadow-xs">

@@ -1,3 +1,5 @@
+import { replyInsights } from "../Applications/application.insights";
+import { getUsage } from "../Billing/billing.entitlements";
 import mongoose, { ClientSession, Types } from "mongoose";
 import Stripe from "stripe";
 import { AppError } from "../../lib/errors";
@@ -229,27 +231,40 @@ export async function adminRecords(query: RecordsQuery) {
     limit: query.limit, totalPages: Math.ceil(total! / query.limit) } };
 }
 
-export async function recruiterAnalytics(actorId: string) {
+const reached = (stage: string, from: string[]) => ({ $cond: [{ $or: [{ $in: ["$status", from] }, { $in: [stage, { $ifNull: ["$stageHistory.to", []] }] }] }, 1, 0] });
+export async function recruiterAnalytics(actorId: string, window: unknown = 30) {
+  const windowDays = Number(window) === 90 ? 90 : 30;
   const { company } = await companyForActor(actorId, "view");
   const jobQuery = companyJobs(company);
   const jobIds = await Job.distinct("_id", jobQuery);
   const filter = { job_id: { $in: jobIds }, isWithdrawn: { $ne: true } };
-  const date = monthAgo();
+  const date = new Date(Date.now() - windowDays * 86_400_000), recent = { ...filter, createdAt: { $gte: date } };
+  // Counted by how far each person got, also when the application has ended since.
+  const steps = { applied: { $sum: 1 }, read: { $sum: { $cond: [{ $or: [{ $ne: ["$status", "applied"] }, { $gt: ["$viewedAt", null] }] }, 1, 0] } },
+    interview: { $sum: reached("interview", ["interview"]) }, offer: { $sum: reached("offer", ["offer"]) }, hired: { $sum: { $cond: [{ $eq: ["$status", "hired"] }, 1, 0] } } };
   const [totalJobs, openJobs, applications, stages, applicationsPerDay, interviews,
-    promotions, paidPromotions] = await Promise.all([
+    promotions, paidPromotions, far, perJob, replies, usage] = await Promise.all([
     Job.countDocuments(jobQuery), Job.countDocuments({ ...jobQuery, status: "published", isActive: true,
       applicationDeadline: { $gt: new Date() } }),
     Application.countDocuments(filter),
     Application.aggregate([{ $match: filter }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
-    Application.aggregate([{ $match: { ...filter, createdAt: { $gte: date } } },
+    Application.aggregate([{ $match: recent },
       { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, count: { $sum: 1 } } },
       { $sort: { _id: 1 } }]),
     Interview.countDocuments({ job_id: { $in: jobIds }, status: "completed" }),
     JobPromotion.countDocuments({ companyId: company._id, status: "active", endsAt: { $gt: new Date() } }),
-    JobPromotion.countDocuments({ companyId: company._id, source: "stripe", status: { $in: ["active", "reversed"] } }),
+    JobPromotion.find({ companyId: company._id, source: "stripe", status: { $in: ["active", "reversed"] } }).select("priceCents status").lean(),
+    Application.aggregate([{ $match: recent }, { $group: { _id: null, ...steps } }]),
+    Application.aggregate([{ $match: recent }, { $group: { _id: "$job_id", ...steps } }, { $sort: { applied: -1, _id: -1 } }, { $limit: 10 },
+      { $lookup: { from: "jobs", localField: "_id", foreignField: "_id", as: "job", pipeline: [{ $project: { title: 1, viewCount: 1 } }] } },
+      { $project: { applied: 1, interview: 1, offer: 1, title: { $first: "$job.title" }, views: { $ifNull: [{ $first: "$job.viewCount" }, 0] } } }]),
+    replyInsights([String(company._id)]), getUsage(company),
   ]);
-  return { companyId: company._id, generatedAt: new Date().toISOString(), windowDays: 30,
-    totals: { totalJobs, openJobs, applications, completedInterviews: interviews, activePromotions: promotions, paidPromotions },
+  const { _id: _all, ...progress } = far[0] || { _id: null, applied: 0, read: 0, interview: 0, offer: 0, hired: 0 };
+  return { companyId: company._id, generatedAt: new Date().toISOString(), windowDays,
+    totals: { totalJobs, openJobs, applications, completedInterviews: interviews, activePromotions: promotions, paidPromotions: paidPromotions.length,
+      paidPromotionCents: paidPromotions.reduce((sum, row) => sum + (row.status === "active" ? row.priceCents || 0 : 0), 0), creditBalance: usage.creditBalance },
+    progress, jobs: perJob, usualReply: replies.get(String(company._id)) ?? null,
     funnel: stages.map((row: { _id: string; count: number }) => ({ stage: row._id, count: row.count })),
     applicationsPerDay: applicationsPerDay.map((row: { _id: string; count: number }) => ({ day: row._id, count: row.count })),
     caveat: "These figures count your sponsored jobs. They do not show how many views or applications came from sponsoring." };

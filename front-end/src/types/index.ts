@@ -100,7 +100,7 @@ export interface CompanyProfile {
     phoneNumber?: string;
   };
   companyLogo?: string;
-  verification?: { status: "unverified" | "pending" | "verified" | "rejected" };
+  verification?: { status: "unverified" | "pending" | "verified" | "rejected"; reviewedAt?: string };
   companyName: string;
   industries: string;
   companySize: string;
@@ -245,6 +245,7 @@ export interface Interview {
   endAt?: string;
   meet_link?: string;
   type: "video" | "audio" | "in-person";
+  round?: string;
   status: "scheduled" | "completed" | "cancelled";
   note?: string;
   createdAt: string;

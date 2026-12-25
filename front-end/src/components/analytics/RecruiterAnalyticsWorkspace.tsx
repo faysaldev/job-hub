@@ -1,35 +1,26 @@
 "use client";
-import { useRecruiterAnalyticsQuery } from "@/src/redux/features/operations/operationsApi";
-import { BriefcaseBusiness, RefreshCw, Users, CalendarCheck2, Megaphone } from "lucide-react";
-
-import { StageBars, TimeBars } from "@/src/components/dashboard/charts";
-import { Panel, Quiet } from "@/src/components/dashboard/parts";
-import { ListState, PageHeader, ui } from "@/src/components/layout/workspaceUi";
-import { Button } from "@/src/components/ui/button";
-import { fillDays } from "@/src/lib/stages";
+import { useState } from "react";
+import Link from "next/link";
+import { DayArea } from "@/src/components/dashboard/charts";
+import { ListState, PageHeader } from "@/src/components/layout/workspaceUi";
+import { Bars, Columns, Pairs, Panel, Strip, textLink } from "@/src/components/public/blocks";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import { NativeSelect } from "@/src/components/ui/native-select";
+import { Table, TableCell, TableHead, TableRow } from "@/src/components/ui/table";
+import { waitingTime } from "@/src/lib/companyInsights";
+import { fillDays } from "@/src/lib/stages";
+import { useRecruiterAnalyticsQuery } from "@/src/redux/features/operations/operationsApi";
 
 export default function RecruiterAnalyticsWorkspace() {
-  const { data, isLoading, isError, refetch, isFetching } = useRecruiterAnalyticsQuery();
-  const report = data?.data;
-  const metrics = report ? [
-    { label: "Open vacancies", value: report.totals.openJobs, icon: BriefcaseBusiness },
-    { label: "Applications", value: report.totals.applications, icon: Users },
-    { label: "Completed interviews", value: report.totals.completedInterviews, icon: CalendarCheck2 },
-    { label: "Active sponsored jobs", value: report.totals.activePromotions, icon: Megaphone },
-  ] : [];
-  return <RecruiterLayout><div className="space-y-6">
-    <PageHeader title="Hiring analytics" action={<Button variant="outline" onClick={() => refetch()} loading={isFetching && !isLoading}>{!isFetching && <RefreshCw />}Refresh</Button>}>Every applicant and interview of your company.</PageHeader>
-    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your analytics" />
-    {report && <>
-      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">{metrics.map(({ label, value, icon: Icon }) =>
-        <div key={label} className={ui.card}><div className="flex justify-between gap-2 text-sm font-medium text-ink-soft">{label}<Icon aria-hidden="true" className="size-4.5 shrink-0 text-gray-400" /></div><p className="mt-3 text-3xl font-semibold tracking-tight text-ink">{value}</p></div>)}</section>
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Applicants by stage">{report.funnel.length ? <StageBars rows={report.funnel} /> : <Quiet icon={Users}>No applicants yet. They appear here after you publish a job.</Quiet>}</Panel>
-        <Panel title={`Applicants in the last ${report.windowDays} days`}>{report.applicationsPerDay.length ? <TimeBars rows={fillDays(report.applicationsPerDay, report.generatedAt, report.windowDays)} label="New applicants each day" /> : <Quiet icon={Users}>Nobody applied in this time.</Quiet>}</Panel></div>
-      <Panel title="Sponsored jobs"><dl className="grid gap-4 sm:grid-cols-3">{[["Running now", report.totals.activePromotions], ["Paid so far", report.totals.paidPromotions], ["All your jobs", report.totals.totalJobs]].map(([label, value]) =>
-        <div key={label}><dt className="text-sm text-ink-soft">{label}</dt><dd className="mt-1 text-2xl font-semibold text-ink">{value}</dd></div>)}</dl><p className="mt-5 text-sm text-ink-soft">{report.caveat}</p></Panel>
-      <p className="text-sm text-ink-soft">Updated {new Date(report.generatedAt).toLocaleString()}</p>
-    </>}
+  const [days, setDays] = useState<30 | 90>(30), { data, isLoading, isError, isFetching, refetch } = useRecruiterAnalyticsQuery(days, { refetchOnMountOrArgChange: true }), report = data?.data;
+  return <RecruiterLayout><div className="flex flex-col gap-6">
+    <PageHeader title="Analytics" action={<NativeSelect aria-label="Time" className="w-auto" value={days} onChange={(event) => setDays(event.target.value === "90" ? 90 : 30)}><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></NativeSelect>}>Every applicant and interview of your company.</PageHeader>
+    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your numbers" />
+    {report && <div aria-busy={isFetching} className={`flex flex-col gap-6 ${isFetching ? "opacity-60" : ""}`}><Strip items={[["People who applied", String(report.progress.applied)], ["Usual time to answer", report.usualReply ? waitingTime(report.usualReply.medianHours).replace("about ", "") : "Not known yet"], ["Reached an interview", String(report.progress.interview)], ["Hired", String(report.progress.hired)]]} />
+      <Columns main={<><Panel title="People who applied" note={`Each point is one day, last ${report.windowDays} days`}><DayArea rows={fillDays(report.applicationsPerDay, report.generatedAt, report.windowDays)} label={`People who applied on each of the last ${report.windowDays} days`} /></Panel>
+        {report.jobs.length > 0 ? <Table label="Numbers for each job" className="min-w-140"><thead><tr><TableHead className="w-[38%]">Job</TableHead>{["Views", "Applied", "Interview", "Offer"].map((name) => <TableHead key={name} className="text-right">{name}</TableHead>)}</tr></thead><tbody>{report.jobs.map((job) => <TableRow key={job._id}><TableCell className="font-medium"><Link href={`/recruiter/applicants?job=${job._id}`} className="hover:text-brand">{job.title || "Removed job"}</Link></TableCell>{[job.views, job.applied, job.interview, job.offer].map((value, index) => <TableCell key={index} className="text-right tabular-nums">{value.toLocaleString("en-US")}</TableCell>)}</TableRow>)}</tbody></Table>
+          : <Panel as="div"><p className="text-field text-ink-soft">Nobody applied in this time. <Link href="/recruiter/jobs" className={textLink}>See your job listings</Link></p></Panel>}</>}
+        side={<><Panel title="How far people get"><Bars max={Math.max(1, report.progress.applied)} items={[["Applied", report.progress.applied], ["Read", report.progress.read], ["Interview", report.progress.interview], ["Offer", report.progress.offer], ["Hired", report.progress.hired]].map(([name, value]) => ({ name: String(name), value: Number(value) }))} /></Panel>
+          <Panel title="Promoted jobs"><Pairs items={[["Running now", String(report.totals.activePromotions)], ["Paid so far", `$${(report.totals.paidPromotionCents / 100).toLocaleString("en-US")}`], ["Free weeks left", String(report.totals.creditBalance)]]} /><p className="text-note text-ink-soft">These figures do not tell how many people came because of a promotion.</p></Panel></>} /></div>}
   </div></RecruiterLayout>;
 }

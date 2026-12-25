@@ -12,7 +12,7 @@ const send = (res: Response, data: object, message: string, statusCode = 200) =>
 const initiate = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const kind = req.body.kind;
   if ((kind === "resume" && req.user?.role !== "seeker") ||
-      (["company-logo", "job-banner"].includes(kind) && req.user?.role !== "recruiter")) {
+      (["company-logo", "job-banner", "offer-letter"].includes(kind) && req.user?.role !== "recruiter")) {
     throw new AppError("File purpose is not allowed for this account", 403);
   }
   if (kind === "company-logo") {

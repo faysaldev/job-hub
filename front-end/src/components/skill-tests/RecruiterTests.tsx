@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
-import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/src/components/layout/workspaceUi";
+import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+import { Button } from "@/src/components/ui/button";
 import TestManager from "./TestManager";
 export default function RecruiterTests() {
-  return <RecruiterLayout><div className="max-w-4xl space-y-6 pb-12"><PageHeader title="Skill tests">Write a test once, publish it, then send it to applicants from the <Link className="font-medium text-ink underline" href="/recruiter/applicants">applicant list</Link>. JobHub marks it and shows you the score.</PageHeader><TestManager /></div></RecruiterLayout>;
+  return <RecruiterLayout><div className="flex flex-col gap-6"><PageHeader title="Skill tests" action={<Button asChild><Link href="/recruiter/tests/new"><Plus />Write a test</Link></Button>}>Write a test once, then send it to applicants. JobHub marks it.</PageHeader><TestManager base="/recruiter/tests" canSend /></div></RecruiterLayout>;
 }
