@@ -37,7 +37,7 @@ export default function PushToggle() {
   };
   const help = state === "unsupported" ? (needsHomeScreen() ? "On iPhone and iPad, add JobHub to your Home Screen first, then open it from there." : "This browser cannot show notifications.") :
     state === "blocked" ? "Notifications are blocked. Allow them for JobHub in your browser's site settings, then reload this page." : "Shown even when JobHub is closed. Applies to this device only.";
-  return <div className="text-sm text-slate-700"><label className="flex items-center gap-3"><input type="checkbox" className="h-4 w-4 accent-[#163b5c]" checked={state === "on"} aria-describedby="push-help"
+  return <div className="text-sm text-gray-700"><label className="flex items-center gap-3"><input type="checkbox" className="h-4 w-4 accent-brand" checked={state === "on"} aria-describedby="push-help"
     disabled={busy || !["on", "off"].includes(state)} onChange={(event) => void change(event.target.checked)} />Notify me on this device</label>
-    <p id="push-help" className="ml-7 mt-1 text-xs text-slate-500">{help}</p></div>;
+    <p id="push-help" className="ml-7 mt-1 text-xs text-gray-500">{help}</p></div>;
 }

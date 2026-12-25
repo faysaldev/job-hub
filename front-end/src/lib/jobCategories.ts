@@ -19,7 +19,7 @@ export const jobCategories: JobCategory[] = [
     id: "technology",
     name: "Technology",
     icon: "Code",
-    color: "from-blue-500 to-cyan-500",
+    color: "from-brand-500 to-brand-500",
     count: 0,
     subcategories: [
       { id: "frontend", name: "Frontend Development", count: 0 },
@@ -36,7 +36,7 @@ export const jobCategories: JobCategory[] = [
     id: "design",
     name: "Design",
     icon: "Palette",
-    color: "from-purple-500 to-pink-500",
+    color: "from-brand-500 to-pink-500",
     count: 0,
     subcategories: [
       { id: "ui-ux", name: "UI/UX Design", count: 0 },
@@ -79,7 +79,7 @@ export const jobCategories: JobCategory[] = [
     id: "finance",
     name: "Finance",
     icon: "DollarSign",
-    color: "from-emerald-500 to-teal-500",
+    color: "from-emerald-500 to-brand-500",
     count: 0,
     subcategories: [
       { id: "accounting", name: "Accounting", count: 0 },
@@ -106,7 +106,7 @@ export const jobCategories: JobCategory[] = [
     id: "operations",
     name: "Operations",
     icon: "Settings",
-    color: "from-slate-500 to-gray-600",
+    color: "from-gray-500 to-gray-600",
     count: 0,
     subcategories: [
       { id: "project-mgmt", name: "Project Management", count: 0 },

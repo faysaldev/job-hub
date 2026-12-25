@@ -1,0 +1,115 @@
+/* The look of JobHub. Change a value here and every page follows.
+ * src/lib/brand.ts repeats three of these for the two places that cannot read CSS. */
+:root {
+  color-scheme: light;
+
+  /* Main colours */
+  --jh-brand: #5b4ff0;
+  --jh-ink: #16181d;
+  --jh-ink-hover: #2f333d;
+  --jh-ink-soft: #565e6c;
+  --jh-line: #e4e8ed;
+  --jh-line-strong: #cfd6de;
+  --jh-canvas: #f3f6f9;
+  --jh-panel: #ffffff;
+  --jh-danger: #b42332;
+
+  /* Corners: 0 gives square shapes, 1 the normal look, 1.5 very round ones. */
+  --jh-corner: 1;
+  --jh-button-radius: 999px;
+  --jh-control-radius: calc(10px * var(--jh-corner));
+
+  /* Shadows */
+  --jh-shadow-xs: 0 1px 2px rgb(22 24 29 / .05);
+  --jh-shadow-card: 0 1px 2px rgb(22 24 29 / .04), 0 6px 16px -8px rgb(22 24 29 / .10);
+  --jh-shadow-raised: 0 2px 4px rgb(22 24 29 / .04), 0 16px 32px -14px rgb(22 24 29 / .18);
+  --jh-shadow-float: 0 4px 8px rgb(22 24 29 / .04), 0 28px 56px -20px rgb(22 24 29 / .26);
+
+  /* Movement */
+  --jh-ease: cubic-bezier(.22, 1, .36, 1);
+  --jh-speed: 220ms;
+
+  /* Layout */
+  --jh-page: 1240px;
+  --jh-header: 68px;
+}
+
+/* Tailwind names for the values above: bg-ink, text-ink-soft, border-line, bg-brand-50 and so on. */
+@theme inline {
+  --font-sans: var(--font-main), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: var(--jh-ink);
+  --color-ink-hover: var(--jh-ink-hover);
+  --color-ink-soft: var(--jh-ink-soft);
+  --color-line: var(--jh-line);
+  --color-line-strong: var(--jh-line-strong);
+  --color-canvas: var(--jh-canvas);
+  --color-panel: var(--jh-panel);
+
+  /* Every shade is mixed from the one brand colour. */
+  --color-brand: var(--jh-brand);
+  --color-brand-50: color-mix(in oklab, var(--jh-brand) 6%, white);
+  --color-brand-100: color-mix(in oklab, var(--jh-brand) 13%, white);
+  --color-brand-200: color-mix(in oklab, var(--jh-brand) 26%, white);
+  --color-brand-300: color-mix(in oklab, var(--jh-brand) 45%, white);
+  --color-brand-400: color-mix(in oklab, var(--jh-brand) 72%, white);
+  --color-brand-500: color-mix(in oklab, var(--jh-brand) 90%, white);
+  --color-brand-600: var(--jh-brand);
+  --color-brand-700: color-mix(in oklab, var(--jh-brand) 86%, black);
+  --color-brand-800: color-mix(in oklab, var(--jh-brand) 72%, black);
+  --color-brand-900: color-mix(in oklab, var(--jh-brand) 56%, black);
+  --color-brand-950: color-mix(in oklab, var(--jh-brand) 38%, black);
+
+  --color-gray-50: #f7f8fa;
+  --color-gray-100: #eff2f5;
+  --color-gray-200: var(--jh-line);
+  --color-gray-300: var(--jh-line-strong);
+  --color-gray-400: #98a1ae;
+  --color-gray-500: #636b79;
+  --color-gray-600: var(--jh-ink-soft);
+  --color-gray-700: #3a404c;
+  --color-gray-800: #262a33;
+  --color-gray-900: var(--jh-ink);
+  --color-gray-950: #0d0e12;
+
+  /* Names used by the shared controls */
+  --color-primary: var(--jh-ink);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-gray-100);
+  --color-secondary-foreground: var(--jh-ink);
+  --color-background: var(--jh-panel);
+  --color-foreground: var(--jh-ink);
+  --color-card: var(--jh-panel);
+  --color-card-foreground: var(--jh-ink);
+  --color-popover: var(--jh-panel);
+  --color-popover-foreground: var(--jh-ink);
+  --color-muted: var(--color-gray-100);
+  --color-muted-foreground: var(--jh-ink-soft);
+  --color-accent: var(--color-gray-100);
+  --color-accent-foreground: var(--jh-ink);
+  --color-border: var(--jh-line);
+  --color-input: var(--jh-line-strong);
+  --color-ring: var(--jh-brand);
+  --color-destructive: var(--jh-danger);
+
+  --radius-xs: calc(4px * var(--jh-corner));
+  --radius-sm: calc(6px * var(--jh-corner));
+  --radius-md: calc(8px * var(--jh-corner));
+  --radius-lg: calc(10px * var(--jh-corner));
+  --radius-xl: calc(12px * var(--jh-corner));
+  --radius-2xl: calc(16px * var(--jh-corner));
+  --radius-3xl: calc(20px * var(--jh-corner));
+  --radius-control: var(--jh-control-radius);
+
+  --shadow-2xs: var(--jh-shadow-xs);
+  --shadow-xs: var(--jh-shadow-xs);
+  --shadow-sm: var(--jh-shadow-card);
+  --shadow-md: var(--jh-shadow-card);
+  --shadow-lg: var(--jh-shadow-raised);
+  --shadow-xl: var(--jh-shadow-raised);
+  --shadow-2xl: var(--jh-shadow-float);
+
+  --default-transition-duration: var(--jh-speed);
+  --default-transition-timing-function: var(--jh-ease);
+  --ease-out: var(--jh-ease);
+}

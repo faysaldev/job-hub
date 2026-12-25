@@ -46,7 +46,7 @@ const SignUpForm = ({
       <div className="space-y-1.5">
         <label
           htmlFor="name"
-          className="block text-xs font-semibold text-neutral-700 tracking-wide"
+          className="block text-xs font-semibold text-gray-700 tracking-wide"
         >
           Full Name
         </label>
@@ -56,7 +56,7 @@ const SignUpForm = ({
           name="name"
           placeholder="e.g. Sarah Jenkins"
           required
-          className="h-11 px-3.5 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+          className="h-11 px-3.5 w-full rounded-none border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:border-ink focus:ring-0 focus:outline-none transition-colors"
         />
         {fieldErrors.name && (
           <p role="alert" className="text-xs text-red-700 font-medium">
@@ -69,7 +69,7 @@ const SignUpForm = ({
       <div className="space-y-1.5">
         <label
           htmlFor="signup-email"
-          className="block text-xs font-semibold text-neutral-700 tracking-wide"
+          className="block text-xs font-semibold text-gray-700 tracking-wide"
         >
           Email Address
         </label>
@@ -80,7 +80,7 @@ const SignUpForm = ({
           type="email"
           placeholder="name@example.com"
           required
-          className="h-11 px-3.5 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+          className="h-11 px-3.5 w-full rounded-none border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:border-ink focus:ring-0 focus:outline-none transition-colors"
         />
         {fieldErrors.email && (
           <p role="alert" className="text-xs text-red-700 font-medium">
@@ -93,7 +93,7 @@ const SignUpForm = ({
       <div className="space-y-1.5">
         <label
           htmlFor="phone"
-          className="block text-xs font-semibold text-neutral-700 tracking-wide"
+          className="block text-xs font-semibold text-gray-700 tracking-wide"
         >
           Phone Number
         </label>
@@ -104,7 +104,7 @@ const SignUpForm = ({
           type="tel"
           placeholder="+1 (555) 000-0000"
           required
-          className="h-11 px-3.5 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+          className="h-11 px-3.5 w-full rounded-none border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:border-ink focus:ring-0 focus:outline-none transition-colors"
         />
         {fieldErrors.phoneNumber && (
           <p role="alert" className="text-xs text-red-700 font-medium">
@@ -117,7 +117,7 @@ const SignUpForm = ({
       <div className="space-y-1.5">
         <label
           htmlFor="signup-password"
-          className="block text-xs font-semibold text-neutral-700 tracking-wide"
+          className="block text-xs font-semibold text-gray-700 tracking-wide"
         >
           Password
         </label>
@@ -137,20 +137,20 @@ const SignUpForm = ({
             type={showPassword ? "text" : "password"}
             placeholder="At least 8 characters"
             required
-            className="h-11 pl-3.5 pr-10 w-full rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none transition-colors"
+            className="h-11 pl-3.5 pr-10 w-full rounded-none border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:border-ink focus:ring-0 focus:outline-none transition-colors"
           />
           <button
             type="button"
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
         <ul id="password-rules" className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {PASSWORD_RULES.map((rule) => (
-            <li key={rule.label} className={rule.met(password) ? "font-medium text-emerald-700" : "text-neutral-600"}>
+            <li key={rule.label} className={rule.met(password) ? "font-medium text-emerald-700" : "text-gray-600"}>
               <span aria-hidden="true">{rule.met(password) ? "✓" : "•"}</span> {rule.label}
               {rule.met(password) && <span className="sr-only"> (done)</span>}
             </li>
@@ -165,7 +165,7 @@ const SignUpForm = ({
 
       {/* Role Selector */}
       <div className="space-y-1.5 pt-1">
-        <label className="block text-xs font-semibold text-neutral-700 tracking-wide">
+        <label className="block text-xs font-semibold text-gray-700 tracking-wide">
           I am registering as a
         </label>
         <div className="grid grid-cols-2 gap-3">
@@ -175,15 +175,15 @@ const SignUpForm = ({
             aria-pressed={userType === "seeker"}
             className={`flex items-center justify-center gap-2.5 p-3 rounded-none border transition-all cursor-pointer ${
               userType === "seeker"
-                ? "border-black bg-black text-white shadow-xs"
-                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                ? "border-ink bg-ink text-white shadow-xs"
+                : "border-gray-200 bg-white text-gray-700 hover:border-gray-400"
             }`}
           >
             <div
               className={`flex h-6 w-6 items-center justify-center rounded-none transition-colors ${
                 userType === "seeker"
-                  ? "bg-white text-black"
-                  : "bg-neutral-100 text-neutral-600"
+                  ? "bg-white text-ink"
+                  : "bg-gray-100 text-gray-600"
               }`}
             >
               <Search size={13} />
@@ -197,15 +197,15 @@ const SignUpForm = ({
             aria-pressed={userType === "recruiter"}
             className={`flex items-center justify-center gap-2.5 p-3 rounded-none border transition-all cursor-pointer ${
               userType === "recruiter"
-                ? "border-black bg-black text-white shadow-xs"
-                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400"
+                ? "border-ink bg-ink text-white shadow-xs"
+                : "border-gray-200 bg-white text-gray-700 hover:border-gray-400"
             }`}
           >
             <div
               className={`flex h-6 w-6 items-center justify-center rounded-none transition-colors ${
                 userType === "recruiter"
-                  ? "bg-white text-black"
-                  : "bg-neutral-100 text-neutral-600"
+                  ? "bg-white text-ink"
+                  : "bg-gray-100 text-gray-600"
               }`}
             >
               <Briefcase size={13} />
@@ -222,23 +222,23 @@ const SignUpForm = ({
           id="terms"
           name="terms"
           required
-          className="mt-0.5 border-neutral-300 data-[state=checked]:bg-black data-[state=checked]:border-black rounded-none"
+          className="mt-0.5 border-gray-300 data-[state=checked]:bg-ink data-[state=checked]:border-ink rounded-none"
         />
         <label
           htmlFor="terms"
-          className="text-xs leading-relaxed text-neutral-600 cursor-pointer font-normal"
+          className="text-xs leading-relaxed text-gray-600 cursor-pointer font-normal"
         >
           I agree to the{" "}
           <Link
             href="/terms-of-service"
-            className="font-semibold text-neutral-900 hover:underline"
+            className="font-semibold text-gray-900 hover:underline"
           >
             Terms of Service
           </Link>{" "}
           and{" "}
           <Link
             href="/privacy-policy"
-            className="font-semibold text-neutral-900 hover:underline"
+            className="font-semibold text-gray-900 hover:underline"
           >
             Privacy Policy
           </Link>
@@ -250,7 +250,7 @@ const SignUpForm = ({
       <button
         type="submit"
         disabled={loading}
-        className="w-full h-11 rounded-none bg-black hover:bg-neutral-800 active:bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-black mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+        className="w-full h-11 rounded-full bg-ink hover:bg-gray-800 active:bg-gray-900 text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-ink mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
       >
         {loading ? (
           <span className="flex items-center gap-2">
@@ -282,12 +282,12 @@ const SignUpForm = ({
 
       {/* Switch to Sign In */}
       {onSwitchToSignIn && (
-        <p className="pt-2 text-center text-xs text-neutral-600">
+        <p className="pt-2 text-center text-xs text-gray-600">
           Already have an account?{" "}
           <button
             type="button"
             onClick={onSwitchToSignIn}
-            className="font-bold text-neutral-900 hover:underline cursor-pointer"
+            className="font-bold text-gray-900 hover:underline cursor-pointer"
           >
             Sign in
           </button>

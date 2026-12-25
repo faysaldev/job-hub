@@ -94,7 +94,7 @@ const Badge = memo(
     className?: string;
   }) => (
     <div
-      className={`rounded-full border px-4 py-1.5 text-xs font-black uppercase tracking-wider ${className}`}
+      className={`rounded-full border px-4 py-1.5 text-xs font-semibold uppercase tracking-wider ${className}`}
     >
       {children}
     </div>
@@ -161,7 +161,7 @@ const ListManager = memo(
 
     return (
       <div className="space-y-4">
-        <label className="block text-sm font-black text-[#163B5C]">
+        <label className="block text-sm font-semibold text-ink">
           {label}
         </label>
         <div className="flex gap-2">
@@ -171,12 +171,12 @@ const ListManager = memo(
             list={name === "skills" ? SKILL_OPTIONS_ID : undefined}
             placeholder={placeholder}
             onKeyDown={handleKeyDown}
-            className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] font-medium focus:border-[#163B5C]"
+           
           />
           <Button
             type="button"
             onClick={handleAdd}
-            className="h-12 w-12 rounded-2xl bg-[#163B5C] p-0 hover:bg-[#516C83] text-white"
+            className="h-12 w-12 bg-ink p-0 hover:bg-ink-hover text-white"
           >
             <Plus className="h-5 w-5" />
           </Button>
@@ -187,7 +187,7 @@ const ListManager = memo(
             {items?.map((item, index) => (
               <span
                 key={`${item}-${index}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#163B5C]/10 bg-[#163B5C]/5 px-3 py-1.5 text-sm font-black text-[#163B5C]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-sm font-semibold text-ink"
               >
                 {item}
                 <button
@@ -205,16 +205,16 @@ const ListManager = memo(
             {items?.map((item, index) => (
               <div
                 key={`${item}-${index}`}
-                className="group flex items-center gap-3 rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] p-3"
+                className="group flex items-center gap-3 rounded-2xl border border-line bg-canvas p-3"
               >
-                {Icon && <Icon className="h-4 w-4 text-[#516C83] shrink-0" />}
-                <span className="flex-1 text-sm font-semibold text-[#163B5C]">
+                {Icon && <Icon className="h-4 w-4 text-ink-soft shrink-0" />}
+                <span className="flex-1 text-sm font-semibold text-ink">
                   {item}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleRemove(index)}
-                  className="text-[#516C83] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                  className="text-ink-soft hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -263,12 +263,12 @@ const JobBannerUpload = ({ onUploadingChange }: { onUploadingChange: (value: boo
     void send(file);
   };
   return (
-    <div className="mt-8 rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] p-5">
-      <p className="mb-2 flex items-center gap-2 text-sm font-black text-[#163B5C]"><ImagePlus className="h-4 w-4" />Job banner (optional)</p>
-      <p className="mb-4 text-xs text-[#516C83]">JPEG, PNG or WebP up to 5 MB. The banner is public after publishing.</p>
+    <div className="mt-8 rounded-2xl border border-line bg-canvas p-5">
+      <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink"><ImagePlus className="h-4 w-4" />Job banner (optional)</p>
+      <p className="mb-4 text-xs text-ink-soft">JPEG, PNG or WebP up to 5 MB. The banner is public after publishing.</p>
       {(localPreview || currentUrl) && <img src={localPreview || currentUrl} alt="Job banner preview" className="mb-3 h-40 w-full rounded-xl object-cover" />}
       <div className="flex flex-wrap items-center gap-3">
-        <label className="cursor-pointer rounded-lg border border-[#163B5C]/20 bg-white px-4 py-2 text-sm font-semibold text-[#163B5C] focus-within:ring-2 focus-within:ring-[#163B5C]">
+        <label className="cursor-pointer rounded-full border border-line-strong bg-white px-5 py-2 text-sm font-semibold text-ink focus-within:ring-2 focus-within:ring-brand">
           {isLoading ? "Uploading..." : "Choose banner"}
           <input type="file" className="sr-only" disabled={isLoading}
             accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={select} />
@@ -277,7 +277,7 @@ const JobBannerUpload = ({ onUploadingChange }: { onUploadingChange: (value: boo
         {pendingFile && error && <Button type="button" variant="outline" disabled={isLoading} onClick={() => void send(pendingFile)}>Retry upload</Button>}
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-red-700">Banner not saved: {error}</p>}
-      {pendingFile && !error && <p role="status" className="mt-2 text-xs text-[#516C83]">Uploading…</p>}
+      {pendingFile && !error && <p role="status" className="mt-2 text-xs text-ink-soft">Uploading…</p>}
     </div>
   );
 };
@@ -296,13 +296,13 @@ const StepBasicInfo = memo(() => {
   return (
     <div className="animate-in fade-in space-y-8 duration-500">
       <div className="space-y-2">
-        <label className="flex items-center gap-2 text-sm font-black text-[#163B5C]">
-          <Sparkles className="h-4 w-4 text-[#516C83]" /> Job Title *
+        <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Sparkles className="h-4 w-4 text-ink-soft" /> Job Title *
         </label>
         <Input
           {...register("title", { required: "Title is required" })}
           placeholder="e.g. Senior Frontend Architect"
-          className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 text-lg font-medium focus:border-[#163B5C] focus:ring-4 focus:ring-[#163B5C]/5"
+          className="px-6 text-lg"
         />
         {errors.title && (
           <p className="ml-2 text-xs font-bold text-red-500">
@@ -313,7 +313,7 @@ const StepBasicInfo = memo(() => {
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-sm font-black text-[#163B5C]">
+          <label className="text-sm font-semibold text-ink">
             Category *
           </label>
           <Select
@@ -324,7 +324,7 @@ const StepBasicInfo = memo(() => {
               setValue("subcategory", "");
             }}
           >
-            <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
+            <SelectTrigger className="px-6">
               <SelectValue placeholder="Select Industry" />
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-none p-2 shadow-2xl">
@@ -332,7 +332,7 @@ const StepBasicInfo = memo(() => {
                 <SelectItem
                   key={cat.id}
                   value={cat.id}
-                  className="rounded-xl focus:bg-[#163B5C]/5"
+                  className="rounded-xl focus:bg-canvas"
                 >
                   {cat.name}
                 </SelectItem>
@@ -343,7 +343,7 @@ const StepBasicInfo = memo(() => {
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-black text-[#163B5C]">
+          <label className="text-sm font-semibold text-ink">
             Subcategory *
           </label>
           <select
@@ -351,7 +351,7 @@ const StepBasicInfo = memo(() => {
             value={watch("subcategory") || ""}
             disabled={!watchedCategory}
             onChange={(event) => setValue("subcategory", event.target.value, { shouldValidate: true, shouldDirty: true })}
-            className="h-14 w-full rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] px-6 text-sm font-medium text-[#163B5C] focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50"
+            className="h-14 w-full rounded-2xl border border-line bg-canvas px-6 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-brand-700 disabled:opacity-50"
           >
             <option value="">Choose a specialization</option>
             {jobCategories.find(c => c.id === watchedCategory)?.subcategories.map(sub =>
@@ -363,14 +363,14 @@ const StepBasicInfo = memo(() => {
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-sm font-black text-[#163B5C]">
+          <label className="text-sm font-semibold text-ink">
             Work Arrangement *
           </label>
           <Select
             value={watch("locationType") || "onsite"}
             onValueChange={(val) => { if (val) setValue("locationType", val, { shouldValidate: true, shouldDirty: true }); }}
           >
-            <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
+            <SelectTrigger className="px-6">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-none p-2 shadow-2xl">
@@ -388,14 +388,14 @@ const StepBasicInfo = memo(() => {
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-black text-[#163B5C]">
+          <label className="text-sm font-semibold text-ink">
             Job Type *
           </label>
           <Select
             value={watch("type") || "full-time"}
             onValueChange={(val) => { if (val) setValue("type", val, { shouldValidate: true, shouldDirty: true }); }}
           >
-            <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
+            <SelectTrigger className="px-6">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-none p-2 shadow-2xl">
@@ -420,24 +420,24 @@ const StepBasicInfo = memo(() => {
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-black text-[#163B5C]">
+        <label className="text-sm font-semibold text-ink">
           Primary Location *
         </label>
         <div className="relative group">
-          <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83] group-focus-within:text-[#163B5C] transition-colors" />
+          <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft group-focus-within:text-ink transition-colors" />
           <Input
             {...register("location", { required: "Location is required" })}
             placeholder="e.g. San Francisco, CA or Remote"
-            className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
+            className="pl-14"
           />
         </div>
         {errors.location && <p role="alert" className="text-xs text-red-600">{errors.location.message}</p>}
       </div>
       <div className="space-y-2">
-        <label htmlFor="job-country" className="text-sm font-black text-[#163B5C]">Country</label>
-        <select id="job-country" {...register("country")} className="h-14 w-full rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] px-5 font-medium">
+        <label htmlFor="job-country" className="text-sm font-semibold text-ink">Country</label>
+        <select id="job-country" {...register("country")} className="h-14 w-full rounded-2xl border border-line bg-canvas px-5 font-medium">
           <option value="">Not specified</option>{COUNTRIES.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}</select>
-        <p className="text-xs text-[#516C83]">Google Jobs needs a country to show this job. For remote work, choose where candidates must live.</p>
+        <p className="text-xs text-ink-soft">Google Jobs needs a country to show this job. For remote work, choose where candidates must live.</p>
       </div>
     </div>
   );
@@ -453,14 +453,14 @@ const StepDetails = memo(() => {
     <div className="animate-in fade-in space-y-8 duration-500">
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-sm font-black text-[#163B5C]">
+          <label className="text-sm font-semibold text-ink">
             Experience Level *
           </label>
           <Select
             value={watch("experienceLevel") || "entry"}
             onValueChange={(val) => { if (val) setValue("experienceLevel", val, { shouldValidate: true, shouldDirty: true }); }}
           >
-            <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
+            <SelectTrigger className="px-6">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-none p-2 shadow-2xl">
@@ -484,15 +484,15 @@ const StepDetails = memo(() => {
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-black text-[#163B5C]">
+          <label className="text-sm font-semibold text-ink">
             Open Positions *
           </label>
           <div className="relative">
-            <Users className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
+            <Users className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <Input
               type="number"
               {...register("positions", { required: "Enter a position count", min: { value: 1, message: "At least one opening is required" } })}
-              className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
+              className="pl-14"
             />
           </div>
           {errors.positions && <p role="alert" className="text-xs text-red-600">{errors.positions.message}</p>}
@@ -500,33 +500,33 @@ const StepDetails = memo(() => {
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-black text-[#163B5C]">
+        <label className="text-sm font-semibold text-ink">
           Compensation Package
         </label>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div className="relative">
-            <DollarSign className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
+            <DollarSign className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <Input
               type="number"
               {...register("salaryMin", { required: "Enter a minimum salary" })}
               placeholder="Min"
-              className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
+              className="pl-14"
             />
           </div>
           <div className="relative">
-            <DollarSign className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
+            <DollarSign className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
             <Input
               type="number"
               {...register("salaryMax", { required: "Enter a maximum salary" })}
               placeholder="Max"
-              className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
+              className="pl-14"
             />
           </div>
           <Select
             value={watch("salaryPeriod") || "yearly"}
             onValueChange={(val) => { if (val) setValue("salaryPeriod", val, { shouldValidate: true, shouldDirty: true }); }}
           >
-            <SelectTrigger className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium">
+            <SelectTrigger className="px-6">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-none p-2 shadow-2xl">
@@ -553,7 +553,7 @@ const StepDetails = memo(() => {
             maxLength={3}
             {...register("salaryCurrency", { setValueAs: (value: string) => (value || "USD").trim().toUpperCase(),
               pattern: { value: /^[A-Za-z]{3}$/, message: "Use a 3-letter code such as USD" } })}
-            className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] px-6 font-medium uppercase"
+            className="px-6 uppercase"
           />
           <datalist id="salary-currencies">
             {["USD", "EUR", "GBP", "BDT", "INR", "AED", "CAD", "AUD"].map((code) => <option key={code} value={code} />)}
@@ -565,29 +565,29 @@ const StepDetails = memo(() => {
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-black text-[#163B5C]">
+        <label className="text-sm font-semibold text-ink">
           Application Deadline *
         </label>
         <div className="relative">
-          <Clock className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[#516C83]" />
+          <Clock className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-ink-soft" />
           <Input
             type="date"
             {...register("applicationDeadline", { required: "Choose an application deadline" })}
-            className="h-14 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-14 font-medium"
+            className="pl-14"
           />
         </div>
-        <p className="text-xs text-[#516C83]">Applications close at 11:59 PM in your local time on this date.</p>
+        <p className="text-xs text-ink-soft">Applications close at 11:59 PM in your local time on this date.</p>
         {errors.applicationDeadline && <p role="alert" className="text-xs text-red-600">{errors.applicationDeadline.message}</p>}
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-black text-[#163B5C]">
+        <label className="text-sm font-semibold text-ink">
           Role Description *
         </label>
         <Textarea
           {...register("description", { required: "Describe the role" })}
           placeholder="Paint a picture of the ideal candidate and the impact they'll make..."
-          className="min-h-[250px] resize-none rounded-3xl border-[#163B5C]/10 bg-[#F6F8FB] p-8 font-medium leading-relaxed"
+          className="min-h-[250px] resize-none p-8 leading-relaxed"
         />
         {errors.description && <p role="alert" className="text-xs text-red-600">{errors.description.message}</p>}
       </div>
@@ -691,20 +691,20 @@ const StepReview = memo(() => {
     <div className="animate-in fade-in space-y-10 duration-500">
       {/* Hero card */}
       {bannerUrl && <img src={bannerUrl} alt="Job banner" className="h-44 w-full rounded-2xl object-cover" />}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#163B5C] to-[#516C83] p-8 text-white shadow-2xl shadow-[#163B5C]/20 md:p-10">
+      <div className="relative overflow-hidden rounded-3xl bg-ink p-8 text-white shadow-2xl md:p-10">
         <div className="absolute right-0 top-0 h-32 w-32 rounded-bl-[3rem] bg-white/10" />
         <div className="relative space-y-6">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
             <div className="space-y-2">
-              <h3 className="text-3xl font-black tracking-tight md:text-4xl">
+              <h3 className="text-3xl font-semibold tracking-tight md:text-4xl">
                 {title || "Untitled Position"}
               </h3>
               <p className="text-sm text-white/80">{jobCategories.find(cat => cat.id === category)?.name || category} · {jobCategories.find(cat => cat.id === category)?.subcategories.find(sub => sub.id === subcategory)?.name || subcategory}</p>
               <div className="flex flex-wrap gap-3">
-                <Badge className="bg-white/20 text-white border-none backdrop-blur-md rounded-lg">
+                <Badge className="bg-white/20 text-white border-none backdrop-blur-md">
                   {type}
                 </Badge>
-                <Badge className="bg-white/20 text-white border-none backdrop-blur-md rounded-lg">
+                <Badge className="bg-white/20 text-white border-none backdrop-blur-md">
                   {experienceLevel}
                 </Badge>
               </div>
@@ -713,7 +713,7 @@ const StepReview = memo(() => {
               <p className="text-sm font-bold opacity-70 uppercase tracking-widest">
                 Compensation
               </p>
-              <p className="text-3xl font-black">
+              <p className="text-3xl font-semibold">
                 {formatJobSalary(Number(salaryMin || 0), Number(salaryMax || 0), salaryPeriod, false, salaryCurrency)}
               </p>
             </div>
@@ -742,46 +742,46 @@ const StepReview = memo(() => {
 
       <div className="grid grid-cols-1 gap-8 px-1 md:grid-cols-2 md:px-4">
         <div className="space-y-4">
-          <h4 className="flex items-center gap-2 text-lg font-black text-[#163B5C]">
-            <div className="h-6 w-1.5 rounded-full bg-[#163B5C]" /> Description
+          <h4 className="flex items-center gap-2 text-lg font-semibold text-ink">
+            <div className="h-6 w-1.5 rounded-full bg-ink" /> Description
           </h4>
-          <p className="text-[#516C83] font-medium leading-relaxed whitespace-pre-wrap">
+          <p className="text-ink-soft font-medium leading-relaxed whitespace-pre-wrap">
             {description}
           </p>
         </div>
 
         <div className="space-y-10">
           <div className="space-y-4">
-            <h4 className="text-lg font-black text-[#163B5C]">Requirements</h4>
+            <h4 className="text-lg font-semibold text-ink">Requirements</h4>
             <div className="space-y-2">
               {requirements?.map((req, i) => (
                 <div key={i} className="flex items-start gap-3">
                   <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
-                  <span className="text-[#516C83] font-medium">{req}</span>
+                  <span className="text-ink-soft font-medium">{req}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="space-y-4">
-            <h4 className="text-lg font-black text-[#163B5C]">Responsibilities</h4>
-            {responsibilities?.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-[#516C83]">{responsibilities.map((item, i) => <li key={i}>{item}</li>)}</ul> : <p className="text-sm text-slate-500">Not specified</p>}
+            <h4 className="text-lg font-semibold text-ink">Responsibilities</h4>
+            {responsibilities?.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-ink-soft">{responsibilities.map((item, i) => <li key={i}>{item}</li>)}</ul> : <p className="text-sm text-gray-500">Not specified</p>}
           </div>
           <div className="space-y-4">
-            <h4 className="text-lg font-black text-[#163B5C]">Benefits & Perks</h4>
-            {benefits?.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-[#516C83]">{benefits.map((item, i) => <li key={i}>{item}</li>)}</ul> : <p className="text-sm text-slate-500">Not specified</p>}
+            <h4 className="text-lg font-semibold text-ink">Benefits & Perks</h4>
+            {benefits?.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-ink-soft">{benefits.map((item, i) => <li key={i}>{item}</li>)}</ul> : <p className="text-sm text-gray-500">Not specified</p>}
           </div>
           <div className="space-y-4">
-            <h4 className="text-lg font-black text-[#163B5C]">Screening questions</h4>
-            {questions.length ? <ol className="list-decimal space-y-1 pl-5 text-sm text-[#516C83]">{questions.map((row, i) => <li key={i}>{row.question}{row.knockout && <span className="font-semibold text-amber-800"> (must-have)</span>}</li>)}</ol> : <p className="text-sm text-slate-500">None</p>}
+            <h4 className="text-lg font-semibold text-ink">Screening questions</h4>
+            {questions.length ? <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-soft">{questions.map((row, i) => <li key={i}>{row.question}{row.knockout && <span className="font-semibold text-amber-800"> (must-have)</span>}</li>)}</ol> : <p className="text-sm text-gray-500">None</p>}
           </div>
           <div className="space-y-4">
-            <h4 className="text-lg font-black text-[#163B5C]">Core Skills</h4>
+            <h4 className="text-lg font-semibold text-ink">Core Skills</h4>
             <div className="flex flex-wrap gap-2">
               {skills?.map((skill, i) => (
                 <Badge
                   key={i}
-                  className="bg-[#163B5C]/5 text-[#163B5C] border-none font-bold rounded-lg px-4 py-1.5"
+                  className="bg-canvas text-ink border-none font-bold px-4 py-1.5"
                 >
                   {skill}
                 </Badge>
@@ -808,10 +808,10 @@ const ProgressBar = memo(({ currentStep }: { currentStep: number }) => {
   const progressRatio = (currentStep - 1) / (STEPS.length - 1);
 
   return (
-    <div className="relative mb-10 rounded-3xl border border-[#163B5C]/10 bg-white/95 p-5 shadow-sm backdrop-blur md:mb-12 md:p-6">
-      <div className="absolute left-6 right-6 top-[2.75rem] h-1 rounded-full bg-[#E1E8EF]" />
+    <div className="relative mb-10 rounded-3xl border border-line bg-white/95 p-5 shadow-sm backdrop-blur md:mb-12 md:p-6">
+      <div className="absolute left-6 right-6 top-[2.75rem] h-1 rounded-full bg-gray-200" />
       <div
-        className="absolute left-6 top-[2.75rem] h-1 rounded-full bg-gradient-to-r from-[#163B5C] to-[#516C83] transition-all duration-500"
+        className="absolute left-6 top-[2.75rem] h-1 rounded-full bg-ink transition-all duration-500"
         style={{ width: `calc((100% - 3rem) * ${progressRatio})` }}
       />
       <div className="relative flex justify-between">
@@ -822,15 +822,15 @@ const ProgressBar = memo(({ currentStep }: { currentStep: number }) => {
               <div
                 className={`z-10 flex h-12 w-12 items-center justify-center rounded-2xl transition-all duration-500 ${
                   active
-                    ? "border-2 border-[#163B5C] bg-white text-[#163B5C] shadow-xl shadow-[#163B5C]/10"
-                    : "border-2 border-[#E1E8EF] bg-white text-[#516C83]/30"
+                    ? "border-2 border-ink bg-white text-ink shadow-xl "
+                    : "border-2 border-line bg-white text-gray-400"
                 }`}
               >
                 <step.icon className="h-5 w-5" />
               </div>
               <span
-                className={`mt-3 hidden text-xs font-black uppercase tracking-widest sm:block ${
-                  active ? "text-[#163B5C]" : "text-[#516C83]/35"
+                className={`mt-3 hidden text-xs font-semibold uppercase tracking-widest sm:block ${
+                  active ? "text-ink" : "text-ink-soft"
                 }`}
               >
                 {step.title}
@@ -1115,8 +1115,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
   return (
     <RecruiterLayout>
       <div className="mx-auto max-w-6xl space-y-8 pb-20">
-        <section className="relative overflow-hidden rounded-3xl bg-[#163B5C] p-7 text-white shadow-2xl shadow-[#163B5C]/20 md:p-9">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:56px_56px]" />
+        <section className="relative overflow-hidden rounded-3xl bg-ink p-7 text-white shadow-2xl md:p-9">
           <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/20 to-transparent" />
           <div className="relative z-10 grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
@@ -1124,7 +1123,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
                 <Shield className="h-4 w-4" />
                 <span>Opportunity Builder</span>
               </div>
-              <h1 className="text-3xl font-black tracking-tight md:text-5xl">
+              <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
                 {jobId ? "Edit Opportunity" : "Create Opportunity"}
               </h1>
               <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-white/75">
@@ -1134,7 +1133,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
               <Button
-                className="h-12 rounded-2xl bg-white px-6 font-black text-[#163B5C] hover:bg-[#E1E8EF]"
+                className="h-12 bg-white px-6 font-semibold text-ink hover:bg-gray-200"
                 onClick={() => router.push("/recruiter/jobs")}
               >
                 <Briefcase className="mr-2 h-4 w-4" />
@@ -1143,7 +1142,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
               <Button
                 variant="outline"
                 onClick={() => router.back()}
-                className="h-12 rounded-2xl border-white/30 bg-transparent px-6 font-black text-white hover:bg-white/10 hover:text-white"
+                className="h-12 border-white/30 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
@@ -1152,26 +1151,25 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
           </div>
         </section>
 
-        {hasStagedDraft && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">You have private draft changes. The existing public listing remains unchanged until you publish these edits.</p>}
-        {restoredAt > 0 && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+        {hasStagedDraft && <p role="status" className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">You have private draft changes. The existing public listing remains unchanged until you publish these edits.</p>}
+        {restoredAt > 0 && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
           <span>We brought back the details you entered on {new Date(restoredAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. They are not saved yet.</span>
           <button type="button" onClick={() => void startOver()} className="font-semibold underline">{jobId ? "Discard changes" : "Start over"}</button></div>}
         {publishError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{publishError}</div>}
         {jobLoadError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to load this job for editing. Check your company permissions.</p>}
-        {isLoadingJob && <div className="h-20 animate-pulse rounded-lg bg-slate-100" aria-label="Loading job"/>}
+        {isLoadingJob && <div className="h-20 animate-pulse rounded-lg bg-gray-100" aria-label="Loading job"/>}
         <div className="flex flex-wrap items-center gap-3">
-          {!jobId && <select aria-label="Start from a job template" value="" className="h-11 w-full rounded-xl sm:w-72 border border-[#163B5C]/20 bg-white px-4 text-sm font-medium text-[#163B5C]"
+          {!jobId && <select aria-label="Start from a job template" value="" className="h-11 w-full sm:w-72 border border-line bg-white px-4 text-sm font-medium text-ink"
             onChange={(event) => { if (event.target.value) void chooseTemplate(event.target.value); }}>
             <option value="">Start from a template…</option>
             {jobTemplates.map((row) => <option key={row._id} value={row._id}>{row.name}{row.builtIn ? "" : " (your team)"}</option>)}</select>}
-          <Button type="button" variant="outline" disabled={savingTemplate} onClick={() => void storeTemplate()} className="h-11 rounded-xl border-[#163B5C]/20 font-semibold text-[#163B5C]">Save as template</Button>
+          <Button type="button" variant="outline" disabled={savingTemplate} onClick={() => void storeTemplate()} className="h-11 border-line font-semibold text-ink">Save as template</Button>
         </div>
         <ProgressBar currentStep={currentStep} />
 
         <FormProvider {...methods}>
           <form onSubmit={(event) => { methods.clearErrors(); void handleSubmit(onSubmit, onInvalid)(event); }}>
-            <Card className="relative overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-2xl shadow-[#163B5C]/10 backdrop-blur md:p-10 lg:p-12">
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#163B5C] to-[#516C83]" />
+            <Card className="relative overflow-hidden border border-line bg-white/95 p-6 backdrop-blur md:p-10 lg:p-12">
 
               {/* Mount all steps but hide inactive — avoids RHF field unmount/remount */}
               <div className={currentStep === 1 ? "block" : "hidden"}>
@@ -1188,34 +1186,34 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
                 <StepReview />
               </div>
 
-              {currentStep === 4 && <fieldset className="mt-8 space-y-3 rounded-xl border border-[#d9e3ea] bg-[#f7f9fb] p-5">
-                <legend className="px-2 text-sm font-semibold text-[#163B5C]">Publication</legend>
-                <label className="mr-5 inline-flex items-center gap-2 text-sm text-slate-700"><input type="radio" name="publication" value="published" checked={publication==="published"} onChange={()=>setPublication("published")}/> Publish immediately</label>
-                <label className="inline-flex items-center gap-2 text-sm text-slate-700"><input type="radio" name="publication" value="scheduled" checked={publication==="scheduled"} onChange={()=>setPublication("scheduled")}/> Schedule publication</label>
-                {publication === "scheduled" && <label className="block text-sm text-slate-700">Publish on
-                  <input type="datetime-local" required className="mt-1 block w-full max-w-xs rounded-lg border border-slate-300 bg-white p-2" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/>
-                  <span className="mt-1 block text-xs text-slate-500">This is your own local time.</span></label>}
+              {currentStep === 4 && <fieldset className="mt-8 space-y-3 rounded-xl border border-line bg-canvas p-5">
+                <legend className="px-2 text-sm font-semibold text-ink">Publication</legend>
+                <label className="mr-5 inline-flex items-center gap-2 text-sm text-gray-700"><input type="radio" name="publication" value="published" checked={publication==="published"} onChange={()=>setPublication("published")}/> Publish immediately</label>
+                <label className="inline-flex items-center gap-2 text-sm text-gray-700"><input type="radio" name="publication" value="scheduled" checked={publication==="scheduled"} onChange={()=>setPublication("scheduled")}/> Schedule publication</label>
+                {publication === "scheduled" && <label className="block text-sm text-gray-700">Publish on
+                  <input type="datetime-local" required className="mt-1 block w-full max-w-xs rounded-lg border border-gray-300 bg-white p-2" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/>
+                  <span className="mt-1 block text-xs text-gray-500">This is your own local time.</span></label>}
               </fieldset>}
               {/* Navigation */}
-              <div className="mt-16 flex flex-col-reverse gap-3 border-t border-[#163B5C]/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-16 flex flex-col-reverse gap-3 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={prevStep}
                   disabled={currentStep === 1}
-                  className="h-12 rounded-2xl px-6 font-black text-[#516C83] disabled:opacity-0"
+                  className="h-12 px-6 font-semibold text-ink-soft disabled:opacity-0"
                 >
                   <ArrowLeft className="mr-3 h-5 w-5" /> Previous Step
                 </Button>
 
-                <Button type="button" variant="outline" disabled={isLoading || isUpdating || isLoadingJob || jobLoadError || bannerUploading} onClick={() => void saveDraft()} className="h-12 rounded-xl border-[#163B5C]/20 px-5 text-[#163B5C]">Save draft</Button>
+                <Button type="button" variant="outline" disabled={isLoading || isUpdating || isLoadingJob || jobLoadError || bannerUploading} onClick={() => void saveDraft()} className="h-12 border-line px-5 text-ink">Save draft</Button>
                 {currentStep < 4 ? (
                   // Separate keys: reusing one button would turn this same click into "publish", skipping the review.
                   <Button
                     key="next"
                     type="button"
                     onClick={nextStep}
-                    className="h-12 rounded-2xl bg-[#163B5C] px-8 font-black text-white shadow-xl shadow-[#163B5C]/20 transition-all hover:-translate-y-0.5 hover:bg-[#516C83]"
+                    className="h-12 bg-ink px-8 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
                   >
                     Next Step <ArrowRight className="ml-3 h-5 w-5" />
                   </Button>
@@ -1224,7 +1222,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
                     key="publish"
                     type="submit"
                     disabled={isLoading || isUpdating || isLoadingJob || jobLoadError || bannerUploading}
-                    className="h-12 rounded-2xl bg-gradient-to-r from-[#163B5C] to-[#516C83] px-10 font-black text-white shadow-xl shadow-[#163B5C]/20 transition-all hover:-translate-y-0.5 hover:from-[#0C2C48] hover:to-[#3b5a71]"
+                    className="h-12 bg-ink px-10 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
                   >
                     {isLoading ? (
                       <Loader2 className="mr-3 h-5 w-5 animate-spin" />

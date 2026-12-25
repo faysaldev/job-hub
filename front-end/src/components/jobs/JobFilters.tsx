@@ -19,10 +19,10 @@ const Section = ({ title, startOpen = true, children }: { title: string; startOp
   const [open, setOpen] = useState(startOpen);
   const Icon = open ? ChevronUp : ChevronDown;
   return (
-    <div className="border-b border-[#eaecf0] pb-4">
+    <div className="border-b border-line pb-4">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between py-1 text-left">
-        <span className="text-sm font-bold text-[#111827]">{title}</span>
-        <Icon size={16} className="text-neutral-500" aria-hidden="true" />
+        <span className="text-sm font-bold text-ink">{title}</span>
+        <Icon size={16} className="text-gray-500" aria-hidden="true" />
       </button>
       {open && <div className="mt-2.5 space-y-1" role="group" aria-label={title}>{children}</div>}
     </div>
@@ -30,14 +30,14 @@ const Section = ({ title, startOpen = true, children }: { title: string; startOp
 };
 
 const Choice = ({ label, count, checked, onToggle, nested }: { label: string; count?: number; checked: boolean; onToggle: () => void; nested?: boolean }) => (
-  <label className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-lg px-1 py-1 transition-colors hover:bg-neutral-50 ${nested ? "ml-5" : ""}`}>
+  <label className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-lg px-1 py-1 transition-colors hover:bg-gray-50 ${nested ? "ml-5" : ""}`}>
     <span className="flex min-w-0 items-center gap-2">
       <Checkbox checked={checked} onCheckedChange={onToggle} aria-label={label}
-        className="size-4 rounded-[4px] border-neutral-400 data-[state=checked]:border-black data-[state=checked]:bg-black" />
-      <span className="truncate text-[13px] font-medium text-neutral-700">{label}</span>
+        className="size-4 rounded-[4px] border-gray-400 data-[state=checked]:border-ink data-[state=checked]:bg-ink" />
+      <span className="truncate text-sm font-medium text-gray-700">{label}</span>
     </span>
     {count !== undefined && (
-      <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${checked ? "bg-[#dcfce7] text-[#166534]" : "bg-neutral-100 text-neutral-600"}`}>{count}</span>
+      <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${checked ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}`}>{count}</span>
     )}
   </label>
 );
@@ -58,18 +58,18 @@ const PayRange = ({ min, max, onChange }: { min?: number; max?: number; onChange
     setProblem("");
     onChange({ min: from, max: to });
   };
-  const box = "mt-0.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-2 py-1.5 text-[13px] font-normal text-[#111827]";
+  const box = "mt-0.5 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-sm font-normal text-ink";
   return (
     <form onSubmit={apply} noValidate className="space-y-2">
       <div className="flex items-end gap-2">
-        <label className="flex-1 text-[11px] font-semibold text-neutral-600">From
+        <label className="flex-1 text-xs font-semibold text-gray-600">From
           <input inputMode="numeric" value={low} placeholder="Any" onChange={(event) => setLow(event.target.value)} className={box} /></label>
-        <label className="flex-1 text-[11px] font-semibold text-neutral-600">To
+        <label className="flex-1 text-xs font-semibold text-gray-600">To
           <input inputMode="numeric" value={high} placeholder="Any" onChange={(event) => setHigh(event.target.value)} className={box} /></label>
-        <button type="submit" className="rounded-lg bg-black px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800">Apply</button>
+        <button type="submit" className="rounded-full bg-ink px-3 py-2 text-xs font-semibold text-white hover:bg-gray-800">Apply</button>
       </div>
       {problem && <p role="alert" className="text-xs text-red-700">{problem}</p>}
-      <p className="text-[11px] text-neutral-600">US dollars per year. Jobs paid in other currencies are left out.</p>
+      <p className="text-xs text-gray-600">US dollars per year. Jobs paid in other currencies are left out.</p>
     </form>
   );
 };
@@ -85,8 +85,8 @@ export default function JobFilters({ search, facets, onChange, onReset, canReset
   return (
     <div className="w-full space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-[#111827]">Filters</h2>
-        <button type="button" onClick={onReset} disabled={!canReset} className="rounded-md px-2 py-1 text-xs font-semibold text-[#0369a1] hover:underline disabled:text-neutral-400 disabled:no-underline">Clear all</button>
+        <h2 className="text-base font-bold text-ink">Filters</h2>
+        <button type="button" onClick={onReset} disabled={!canReset} className="rounded-full px-2 py-1 text-xs font-semibold text-brand hover:underline disabled:text-gray-400 disabled:no-underline">Clear all</button>
       </div>
 
       <Section title="Where you work">
@@ -110,7 +110,7 @@ export default function JobFilters({ search, facets, onChange, onReset, canReset
       <Section title="Pay"><PayRange min={search.min} max={search.max} onChange={onChange} /></Section>
       <Section title="Date posted">
         <select aria-label="Date posted" value={search.posted} onChange={(event) => onChange({ posted: event.target.value })}
-          className="w-full rounded-lg border border-[#d0d5dd] bg-white px-2 py-2 text-[13px] text-[#111827]">
+          className="w-full border border-line bg-white px-2 py-2 text-sm text-ink">
           <option value="">Any time</option>
           {POSTED.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select>
@@ -128,7 +128,7 @@ export default function JobFilters({ search, facets, onChange, onReset, canReset
               ))}
             </div>
           ))}
-          {!categories.length && <p className="text-xs text-neutral-600">No categories have matching jobs.</p>}
+          {!categories.length && <p className="text-xs text-gray-600">No categories have matching jobs.</p>}
         </div>
       </Section>
       <Section title="Company size" startOpen={search.sizes.length > 0}>

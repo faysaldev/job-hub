@@ -70,23 +70,23 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
       case "applied":
         return {
           label: "Applied",
-          color: "bg-[#163B5C]/10 text-[#163B5C] border-[#163B5C]/15",
+          color: "bg-brand-50 text-ink border-line",
           icon: Clock,
-          bgColor: "bg-[#163B5C]",
+          bgColor: "bg-ink",
         };
       case "under_review":
         return {
           label: "Under Review",
-          color: "bg-[#516C83]/10 text-[#163B5C] border-[#516C83]/20",
+          color: "bg-canvas text-ink border-line",
           icon: Eye,
-          bgColor: "bg-[#516C83]",
+          bgColor: "bg-brand",
         };
       case "interview":
         return {
           label: "Interviewing",
-          color: "bg-[#163B5C]/10 text-[#163B5C] border-[#163B5C]/15",
+          color: "bg-brand-50 text-ink border-line",
           icon: Star,
-          bgColor: "bg-[#163B5C]",
+          bgColor: "bg-ink",
         };
       case "hired":
         return {
@@ -105,9 +105,9 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
       default:
         return {
           label: status.charAt(0).toUpperCase() + status.slice(1),
-          color: "bg-[#E1E8EF]/70 text-[#516C83] border-[#163B5C]/10",
+          color: "bg-canvas text-ink-soft border-line",
           icon: Clock,
-          bgColor: "bg-[#516C83]",
+          bgColor: "bg-brand",
         };
     }
   };
@@ -117,22 +117,22 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
 
   if (applications.length === 0) {
     return (
-      <Card className="group relative overflow-hidden rounded-3xl border border-dashed border-[#163B5C]/20 bg-[#F6F8FB] p-12 text-center">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#163B5C]/5 to-[#516C83]/5" />
+      <Card className="group relative overflow-hidden border border-dashed border-line bg-canvas p-12 text-center">
+        <div className="pointer-events-none absolute inset-0 bg-canvas" />
         <div className="relative z-10">
-          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-[#163B5C]/10 transition-transform duration-300 group-hover:scale-105">
-            <Briefcase className="h-12 w-12 text-[#163B5C]" />
+          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-brand-50 transition-transform duration-300 group-hover:scale-105">
+            <Briefcase className="h-12 w-12 text-ink" />
           </div>
-          <h3 className="mb-3 text-2xl font-black text-[#163B5C]">
+          <h3 className="mb-3 text-2xl font-semibold text-ink">
             No Applications Yet
           </h3>
-          <p className="mx-auto mb-8 max-w-sm leading-relaxed text-[#516C83]">
+          <p className="mx-auto mb-8 max-w-sm leading-relaxed text-ink-soft">
             Your career journey starts here! Browse available opportunities
             and find your dream job today.
           </p>
           <Button
             asChild
-            className="h-12 rounded-2xl bg-gradient-to-r from-[#163B5C] to-[#516C83] px-8 font-black text-white shadow-lg shadow-[#163B5C]/20 transition-all hover:from-[#0C2C48] hover:to-[#3b5a71]"
+            className="h-12 bg-ink px-8 font-semibold text-white transition-all hover:bg-ink-hover"
           >
             <Link href="/job">
               Find My Next Role
@@ -157,7 +157,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
         return (
           <Card
             key={app._id}
-            className="application-card group relative overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#163B5C]/25 hover:shadow-2xl hover:shadow-[#163B5C]/10"
+            className="application-card group relative overflow-hidden border border-line bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand-300"
           >
             {/* Status indicator bar */}
             <div
@@ -168,7 +168,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
             <div className="flex flex-col items-start justify-between gap-6 md:flex-row">
               <div className="flex w-full flex-1 gap-5">
                 {/* Company Logo */}
-                <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] p-1 shadow-sm transition-transform duration-300 group-hover:scale-105">
+                <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-canvas p-1 shadow-sm transition-transform duration-300 group-hover:scale-105">
                   {company?.companyLogo ? (
                     <img
                       src={company.companyLogo}
@@ -176,7 +176,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                       className="h-full w-full rounded-xl object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center rounded-xl bg-[#163B5C]/5 text-xl font-black text-[#163B5C]">
+                    <div className="flex h-full w-full items-center justify-center rounded-xl bg-canvas text-xl font-semibold text-ink">
                       {company?.companyName?.charAt(0) || "C"}
                     </div>
                   )}
@@ -186,11 +186,11 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div>
                       <Link href={`/job/${job._id}`}>
-                        <h3 className="text-xl font-black leading-tight tracking-tight text-[#163B5C] transition-colors group-hover:text-[#516C83]">
+                        <h3 className="text-xl font-semibold leading-tight tracking-tight text-ink transition-colors group-hover:text-brand">
                           {job.title}
                         </h3>
                       </Link>
-                      <div className="mt-1.5 flex items-center gap-2 font-semibold text-[#516C83]">
+                      <div className="mt-1.5 flex items-center gap-2 font-semibold text-ink-soft">
                         <Building2 className="h-4 w-4" />
                         <span>
                           {company?.companyName || "Company Info Unavailable"}
@@ -198,7 +198,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                       </div>
                     </div>
                     <Badge
-                      className={`${statusConfig.color} flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black uppercase tracking-wider`}
+                      className={`${statusConfig.color} flex items-center gap-1.5 border px-3 py-1 text-xs font-semibold uppercase tracking-wider`}
                     >
                       <StatusIcon className="h-3.5 w-3.5" />
                       {statusConfig.label}
@@ -206,15 +206,15 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                   </div>
 
                   {app.employer_message && (
-                    <div className="rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] p-4 text-sm text-slate-700">
-                      <p className="mb-1 font-semibold text-[#163B5C]">Message from the employer</p>
+                    <div className="rounded-2xl border border-line bg-canvas p-4 text-sm text-gray-700">
+                      <p className="mb-1 font-semibold text-ink">Message from the employer</p>
                       <p className="whitespace-pre-wrap">{app.employer_message}</p>
                     </div>
                   )}
 
                   {/* Application Meta */}
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-[#516C83]">
-                    <div className="flex items-center gap-1.5 rounded-full bg-[#F4F7F8] px-3 py-1.5 font-semibold">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                    <div className="flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 font-semibold">
                       <Calendar className="h-3.5 w-3.5" />
                       <span>
                         {new Date(app.createdAt).toLocaleDateString()}
@@ -227,19 +227,19 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                       </div>
                     )}
                     {app.usualReply && (
-                      <div className="flex items-center gap-1.5 rounded-full bg-[#F4F7F8] px-3 py-1.5 font-semibold">
+                      <div className="flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 font-semibold">
                         <Clock className="h-3.5 w-3.5" />
                         <span>Usually replies in {waitingTime(app.usualReply.medianHours)}</span>
                       </div>
                     )}
                     {job.type && (
-                      <div className="flex items-center gap-1.5 rounded-full bg-[#F4F7F8] px-3 py-1.5 font-semibold capitalize">
+                      <div className="flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 font-semibold capitalize">
                         <Briefcase className="h-3.5 w-3.5" />
                         <span>{job.type}</span>
                       </div>
                     )}
                     {app.boostPaymentStatus === "paid" && app.paid_amount > 0 && (
-                      <div className="flex items-center gap-1.5 rounded-full border border-[#163B5C]/10 bg-[#163B5C]/5 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-[#163B5C]">
+                      <div className="flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink">
                         <Sparkles className="h-3 w-3" />
                         <span>Highlighted · ${app.paid_amount.toFixed(2)}</span>
                       </div>
@@ -247,7 +247,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                     {app.boostPaymentStatus !== "paid" && app.boostPaymentStatus !== "refunded" &&
                       priceData?.data.available && typeof priceData.data.priceCents === "number" && (
                         <button type="button" onClick={() => void retryHighlight(app._id)} disabled={checkoutLoading}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#163B5C]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#163B5C] hover:bg-slate-50 disabled:opacity-50">
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-gray-50 disabled:opacity-50">
                           <Sparkles className="h-3 w-3" />{checkoutLoading ? "Opening…" :
                             `${app.boostPaymentStatus === "pending" ? "Resume highlight checkout" : "Add optional highlight"} · $${(priceData.data.priceCents / 100).toFixed(2)}`}
                         </button>
@@ -256,7 +256,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                     {app.resume_url && (
                       <SecureAssetLink
                         reference={app.resume_url}
-                        className="flex items-center gap-1.5 rounded-full bg-[#516C83]/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-[#163B5C] transition-colors hover:bg-[#516C83]/15"
+                        className="flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink transition-colors hover:bg-canvas"
                       >
                         <FileText className="h-3 w-3" />
                         View Resume
@@ -266,7 +266,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
 
                   {app.cover_letter && (
                     <div className="relative group/letter">
-                      <p className="rounded-2xl border border-[#163B5C]/8 bg-[#F6F8FB] p-3 text-xs italic leading-relaxed text-[#516C83]/85">
+                      <p className="rounded-2xl border border-line bg-canvas p-3 text-xs italic leading-relaxed text-ink-soft">
                         "{truncate(app.cover_letter, 120)}"
                       </p>
                     </div>
@@ -278,7 +278,7 @@ const AppliedJobs = ({ userId }: { userId: string }) => {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-10 flex-1 rounded-2xl border-[#163B5C]/20 font-black text-[#163B5C] transition-all hover:bg-[#163B5C] hover:text-white md:w-full"
+                  className="h-10 flex-1 border-line font-semibold text-ink transition-all hover:bg-ink-hover hover:text-white md:w-full"
                   asChild
                 >
                   <Link href={`/job/${job._id}`}>

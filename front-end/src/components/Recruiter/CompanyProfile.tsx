@@ -145,9 +145,9 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
 
   if (isFetching) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-[#163B5C]/10 bg-[#F6F8FB] py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-[#163B5C]" />
-        <p className="mt-3 text-sm font-medium text-[#516C83]">
+      <div className="flex flex-col items-center justify-center rounded-3xl border border-line bg-canvas py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-ink" />
+        <p className="mt-3 text-sm font-medium text-ink-soft">
           Loading company profile...
         </p>
       </div>
@@ -156,19 +156,18 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit, () => { toast.error("Your changes are not saved. Check the marked fields."); })} className="space-y-6">
-      <Card className="relative overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white p-6 shadow-sm md:p-8">
-        <div className="absolute left-0 top-0 h-full w-1.5 bg-gradient-to-b from-[#163B5C] to-[#516C83]" />
+      <Card className="relative overflow-hidden border border-line bg-white p-6 md:p-8">
 
         <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="flex items-center gap-4">
-            <div className="rounded-2xl bg-[#163B5C]/10 p-3">
-              <Building2 className="h-6 w-6 text-[#163B5C]" />
+            <div className="rounded-2xl bg-brand-50 p-3">
+              <Building2 className="h-6 w-6 text-ink" />
             </div>
             <div>
-              <h2 className="text-2xl font-black text-[#163B5C]">
+              <h2 className="text-2xl font-semibold text-ink">
                 Company Identity
               </h2>
-              <p className="font-medium text-[#516C83]">
+              <p className="font-medium text-ink-soft">
                 Define your brand presence
               </p>
             </div>
@@ -177,7 +176,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
           <Button
             type="submit"
             disabled={isUpdating || isCreating || isUploading || (!isDirty && !pendingLogo)}
-            className="h-12 rounded-2xl bg-gradient-to-r from-[#163B5C] to-[#516C83] px-8 font-black text-white shadow-lg shadow-[#163B5C]/15 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-50"
+            className="h-12 bg-ink px-8 font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50"
           >
             {isUpdating || isCreating ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -192,10 +191,10 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
           {/* Left: Branding & Preview */}
           <div className="space-y-8 lg:col-span-4">
             <div className="group relative">
-              <Label className="mb-3 block text-sm font-black text-[#163B5C]">
+              <Label className="mb-3 block text-sm font-semibold text-ink">
                 Company Logo
               </Label>
-              <div className="group relative mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-[#163B5C]/15 bg-[#F6F8FB] transition-colors group-hover:border-[#163B5C]/40">
+              <div className="group relative mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-line bg-canvas transition-colors group-hover:border-brand-300">
                 {(logoPreview || logoUrl) ? (
                   <img
                     src={logoPreview || logoUrl}
@@ -204,14 +203,14 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   />
                 ) : (
                   <div className="p-6 text-center">
-                    <Upload className="mx-auto mb-2 h-10 w-10 text-[#516C83]/40" />
-                    <p className="text-xs font-semibold text-[#516C83]/60">
+                    <Upload className="mx-auto mb-2 h-10 w-10 text-gray-400" />
+                    <p className="text-xs font-semibold text-ink-soft">
                       JPEG, PNG or WebP up to 5 MB
                     </p>
                   </div>
                 )}
 
-                <div className="absolute inset-0 flex items-center justify-center bg-[#163B5C]/55 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="absolute inset-0 flex items-center justify-center bg-ink/55 opacity-0 transition-opacity group-hover:opacity-100">
                   <Input
                     id="logo-upload"
                     type="file"
@@ -224,7 +223,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                     type="button"
                     variant="secondary"
                     onClick={() => document.getElementById("logo-upload")?.click()}
-                    className="rounded-2xl bg-white/90 font-black text-[#163B5C] hover:bg-white"
+                    className="bg-white/90 font-semibold text-ink hover:bg-white"
                   >
                     {isUploading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -234,15 +233,15 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   </Button>
                 </div>
               </div>
-              {isUploading && <p role="status" className="mt-2 text-xs text-[#516C83]">Uploading your logo…</p>}
+              {isUploading && <p role="status" className="mt-2 text-xs text-ink-soft">Uploading your logo…</p>}
               {logoError && <div role="alert" className="mt-2 space-y-2 text-xs text-red-700">
                 <p>Logo not saved: {logoError}</p>
                 {pendingLogo && <Button type="button" variant="outline" disabled={isUploading} onClick={() => void uploadLogo(pendingLogo)}>Retry upload</Button>}
               </div>}
             </div>
 
-            <div className="rounded-3xl border border-[#163B5C]/10 bg-[#F6F8FB] p-6">
-              <h4 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-wider text-[#163B5C]">
+            <div className="rounded-3xl border border-line bg-canvas p-6">
+              <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink">
                 <Sparkles className="h-4 w-4" />
                 Live Preview
               </h4>
@@ -252,14 +251,14 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                     {(logoPreview || logoUrl) ? (
                       <img src={logoPreview || logoUrl} alt="" className="object-contain" />
                     ) : (
-                      <Building2 className="h-5 w-5 text-[#516C83]" />
+                      <Building2 className="h-5 w-5 text-ink-soft" />
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="line-clamp-1 text-sm font-black text-[#163B5C]">
+                    <p className="line-clamp-1 text-sm font-semibold text-ink">
                       {watchedValues.companyName || "Your Company Name"}
                     </p>
-                    <p className="text-xs font-medium text-[#516C83]">
+                    <p className="text-xs font-medium text-ink-soft">
                       {watchedValues.industries || "Industry"}
                     </p>
                   </div>
@@ -267,14 +266,14 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                 <div className="flex flex-wrap gap-2">
                   <Badge
                     variant="secondary"
-                    className="rounded-full border-[#163B5C]/10 bg-white px-2 py-1 text-[10px] text-[#516C83]"
+                    className="border-line bg-white px-2 py-1 text-xs text-ink-soft"
                   >
                     <Users className="mr-1 h-3 w-3" />{" "}
                     {watchedValues.companySize}
                   </Badge>
                   <Badge
                     variant="secondary"
-                    className="rounded-full border-[#163B5C]/10 bg-white px-2 py-1 text-[10px] text-[#516C83]"
+                    className="border-line bg-white px-2 py-1 text-xs text-ink-soft"
                   >
                     <MapPin className="mr-1 h-3 w-3" />{" "}
                     {watchedValues.companyLocation || "Location"}
@@ -290,12 +289,12 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
               <div className="space-y-2">
                 <Label
                   htmlFor="companyName"
-                  className="text-sm font-black text-[#163B5C]"
+                  className="text-sm font-semibold text-ink"
                 >
                   Company Name
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#516C83]">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
                     <Building2 className="h-4 w-4" />
                   </div>
                   <Input
@@ -303,7 +302,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                     {...register("companyName", { validate: (value) => !!value.trim() || "Enter your company's name", maxLength: { value: 140, message: "Use 140 characters or fewer" } })}
                     {...errorProps("companyName", errors.companyName?.message)}
                     placeholder="e.g. TechCorp Inc."
-                    className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
+                    className="pl-11"
                   />
                 </div>
                 <FieldError id="companyName" message={errors.companyName?.message} />
@@ -312,12 +311,12 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
               <div className="space-y-2">
                 <Label
                   htmlFor="industries"
-                  className="text-sm font-black text-[#163B5C]"
+                  className="text-sm font-semibold text-ink"
                 >
                   Industries
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#516C83]">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
                     <Briefcase className="h-4 w-4" />
                   </div>
                   <Input
@@ -326,7 +325,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                     {...errorProps("industries", errors.industries?.message)}
                     list="company-industries"
                     placeholder="e.g. Information Technology"
-                    className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
+                    className="pl-11"
                   />
                 </div>
                 <FieldError id="industries" message={errors.industries?.message} />
@@ -336,18 +335,18 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
               <div className="space-y-2">
                 <Label
                   htmlFor="companySize"
-                  className="text-sm font-black text-[#163B5C]"
+                  className="text-sm font-semibold text-ink"
                 >
                   Company Size
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#516C83]">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
                     <Users className="h-4 w-4" />
                   </div>
                   <select
                     id="companySize"
                     {...register("companySize")}
-                    className="flex h-12 w-full appearance-none rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] py-2 pl-11 pr-3 text-sm font-medium focus:border-[#163B5C] focus:outline-none focus:ring-2 focus:ring-[#163B5C]/5"
+                    className="flex h-12 w-full appearance-none rounded-2xl border border-line bg-canvas py-2 pl-11 pr-3 text-sm font-medium focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
                   >
                     <option value="1-10">1-10 employees</option>
                     <option value="11-50">11-50 employees</option>
@@ -362,12 +361,12 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
               <div className="space-y-2">
                 <Label
                   htmlFor="companyLocation"
-                  className="text-sm font-black text-[#163B5C]"
+                  className="text-sm font-semibold text-ink"
                 >
                   Location
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#516C83]">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
                     <MapPin className="h-4 w-4" />
                   </div>
                   <Input
@@ -375,7 +374,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                     {...register("companyLocation", { validate: (value) => !!value.trim() || "Enter a city and country" })}
                     {...errorProps("companyLocation", errors.companyLocation?.message)}
                     placeholder="e.g. San Francisco, CA"
-                    className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
+                    className="pl-11"
                   />
                 </div>
                 <FieldError id="companyLocation" message={errors.companyLocation?.message} />
@@ -384,12 +383,12 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
               <div className="space-y-2 md:col-span-2">
                 <Label
                   htmlFor="website"
-                  className="text-sm font-black text-[#163B5C]"
+                  className="text-sm font-semibold text-ink"
                 >
                   Website
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#516C83]">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
                     <Globe className="h-4 w-4" />
                   </div>
                   <Input
@@ -397,7 +396,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                     {...register("website", { validate: (value) => webAddress(value) !== null || "Enter a web address, such as https://example.com" })}
                     {...errorProps("website", errors.website?.message)}
                     placeholder="https://techcorp.com"
-                    className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
+                    className="pl-11"
                   />
                 </div>
                 <FieldError id="website" message={errors.website?.message} />
@@ -406,7 +405,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
               <div className="space-y-2 md:col-span-2">
                 <Label
                   htmlFor="description"
-                  className="text-sm font-black text-[#163B5C]"
+                  className="text-sm font-semibold text-ink"
                 >
                   About Company
                 </Label>
@@ -416,7 +415,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   {...errorProps("description", errors.description?.message)}
                   placeholder="We build great software..."
                   rows={6}
-                  className="rounded-3xl border-[#163B5C]/10 bg-[#F6F8FB] p-4 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
+                  className="p-4"
                 />
                 <FieldError id="description" message={errors.description?.message} />
               </div>

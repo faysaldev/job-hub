@@ -16,15 +16,15 @@ export default function SponsorJobButton({ jobId, active }: { jobId: string; act
   };
   return <div className="relative inline-block">
     <button type="button" onClick={() => setOpen(v=>!v)} disabled={!active || isLoading} aria-expanded={open} aria-label="Sponsor this published job"
-      className="rounded-lg border border-[#bdccd9] bg-white px-3 py-2 text-sm font-medium text-[#163B5C] hover:bg-blue-50 disabled:opacity-50"><Megaphone className="mr-1 inline h-4 w-4"/>Promote</button>
-    {open && <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl" role="group" aria-label="Promotion options">
-      <p className="mb-2 text-xs text-slate-600">Sponsored results are clearly marked.</p>
+      className="rounded-full border border-line-strong bg-white px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50 disabled:opacity-50"><Megaphone className="mr-1 inline h-4 w-4"/>Promote</button>
+    {open && <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-gray-200 bg-white p-3 text-left shadow-xl" role="group" aria-label="Promotion options">
+      <p className="mb-2 text-xs text-gray-600">Sponsored results are clearly marked.</p>
       {[{days:7 as const,payment:"credit" as const,label:"Use 1 credit · 7 days"},
         {days:7 as const,payment:"stripe" as const,label:"Pay $15 · 7 days"},
         {days:30 as const,payment:"stripe" as const,label:"Pay $39 · 30 days"}].map(item =>
         <button type="button" key={item.label} disabled={isLoading} onClick={()=>run(item.days,item.payment)}
-          className="block w-full rounded-md px-2 py-2 text-left text-sm text-[#163B5C] hover:bg-slate-100 disabled:opacity-50">{item.label}</button>)}
-      <button type="button" onClick={()=>setOpen(false)} className="mt-1 w-full text-center text-xs text-slate-500 underline">Close</button>
+          className="block w-full rounded-md px-2 py-2 text-left text-sm text-ink hover:bg-gray-100 disabled:opacity-50">{item.label}</button>)}
+      <button type="button" onClick={()=>setOpen(false)} className="mt-1 w-full text-center text-xs text-gray-500 underline">Close</button>
     </div>}
   </div>;
 }

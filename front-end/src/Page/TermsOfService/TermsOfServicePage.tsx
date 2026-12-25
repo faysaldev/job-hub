@@ -53,38 +53,38 @@ const sections = [
 
 export default function TermsOfServicePage() {
   return (
-    <div className="jh-public min-h-screen bg-[#f4f6f8]">
+    <div className="min-h-screen bg-canvas">
       <Header />
       <main id="main-content">
-        <section className="border-b border-[#e5e7eb] bg-white py-14 md:py-18">
+        <section className="border-b border-line bg-white py-14 md:py-18">
           <div className="jh-container max-w-4xl">
-            <span className="inline-block rounded-md bg-[#dcfce7] px-2.5 py-1 text-xs font-bold text-[#15803d] mb-3">
+            <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 mb-3">
               Platform Standards
             </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#111827] md:text-4xl">
+            <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">
               Terms of Service & Usage Agreement
             </h1>
-            <p className="mt-3 max-w-2xl text-xs sm:text-sm leading-relaxed text-[#596d7e]">
-              Guidelines and legal expectations governing the JOB ! HUB recruitment platform for job seekers and hiring teams.
+            <p className="mt-3 max-w-2xl text-xs sm:text-sm leading-relaxed text-ink-soft">
+              Guidelines and legal expectations governing the JobHub recruitment platform for job seekers and hiring teams.
             </p>
           </div>
         </section>
 
         <section className="jh-container grid gap-8 py-12 md:grid-cols-[220px_minmax(0,1fr)] md:py-16">
           <aside className="h-fit md:sticky md:top-24">
-            <p className="jh-kicker mb-3">Sections</p>
+            <p className="text-sm font-medium text-brand mb-3">Sections</p>
             <nav aria-label="Terms topics" className="flex flex-wrap gap-1.5 md:flex-col">
               {sections.map((s, i) => (
                 <a
                   key={s.title}
                   href={`#terms-${i}`}
-                  className="rounded-lg px-3 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-200/60 hover:text-black transition-colors"
+                  className="rounded-lg px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-200/60 hover:text-ink transition-colors"
                 >
                   {s.title}
                 </a>
               ))}
               <a
-                className="rounded-lg px-3 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-200/60 hover:text-black transition-colors"
+                className="rounded-lg px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-200/60 hover:text-ink transition-colors"
                 href="#contact"
               >
                 Inquiries
@@ -97,15 +97,15 @@ export default function TermsOfServicePage() {
               <section
                 id={`terms-${i}`}
                 key={title}
-                className="scroll-mt-24 rounded-2xl border border-[#e5e7eb] bg-white p-6 md:p-8 shadow-sm"
+                className="scroll-mt-24 rounded-2xl border border-line bg-white p-6 md:p-8 shadow-sm"
               >
                 <div className="flex items-center gap-3.5 mb-5">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-black text-white shrink-0">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-white shrink-0">
                     <Icon size={18} />
                   </span>
-                  <h2 className="text-base sm:text-lg font-bold text-[#111827]">{title}</h2>
+                  <h2 className="text-base sm:text-lg font-bold text-ink">{title}</h2>
                 </div>
-                <ul className="list-disc space-y-2.5 pl-5 text-xs sm:text-sm leading-relaxed text-[#596d7e]">
+                <ul className="list-disc space-y-2.5 pl-5 text-xs sm:text-sm leading-relaxed text-ink-soft">
                   {items.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
@@ -115,20 +115,20 @@ export default function TermsOfServicePage() {
 
             <section
               id="contact"
-              className="scroll-mt-24 rounded-2xl border border-[#e5e7eb] bg-white p-6 md:p-8 shadow-sm"
+              className="scroll-mt-24 rounded-2xl border border-line bg-white p-6 md:p-8 shadow-sm"
             >
               <div className="flex items-center gap-3.5 mb-4">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-black text-white shrink-0">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-white shrink-0">
                   <Mail size={18} />
                 </span>
-                <h2 className="text-base sm:text-lg font-bold text-[#111827]">Legal Clarifications</h2>
+                <h2 className="text-base sm:text-lg font-bold text-ink">Legal Clarifications</h2>
               </div>
-              <p className="text-xs sm:text-sm leading-relaxed text-[#596d7e]">
+              <p className="text-xs sm:text-sm leading-relaxed text-ink-soft">
                 Have questions regarding commercial contracts, enterprise agreements, or compliance? Contact our legal operations team.
               </p>
               <Link
                 href="/contact"
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-black px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white hover:bg-neutral-800 transition-colors shadow-2xs"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 transition-colors shadow-2xs"
               >
                 Contact Legal Support
               </Link>

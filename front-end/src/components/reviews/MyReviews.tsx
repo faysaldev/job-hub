@@ -24,13 +24,13 @@ export default function MyReviews() {
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your reviews" />
     {!isLoading && !isError && !data.length && <Empty>You have not written a review yet.</Empty>}
     {data.map((row) => <section key={row._id} className={ui.card}>
-      <div className="flex flex-wrap items-center justify-between gap-2">{row.companyId ? <Link className="font-semibold text-[#163B5C] underline-offset-2 hover:underline" href={`/company/${row.companyId._id}#reviews`}>{row.companyId.companyName || "Company"}</Link> : <span>Company removed</span>}
+      <div className="flex flex-wrap items-center justify-between gap-2">{row.companyId ? <Link className="font-semibold text-ink underline-offset-2 hover:underline" href={`/company/${row.companyId._id}#reviews`}>{row.companyId.companyName || "Company"}</Link> : <span>Company removed</span>}
         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[row.status][1]}`}>{STATUS[row.status][0]}</span></div>
       {row.status === "rejected" && row.moderation?.reason && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-900">Reason: {row.moderation.reason}. You can edit it and send it again.</p>}
       {editing === row._id && row.companyId ? <div className="mt-4"><ReviewForm kind={row.kind} companyId={row.companyId._id} companyName={row.companyId.companyName || "the company"} existing={row} onDone={() => setEditing(null)} /></div> :
         <ReviewCard review={row} when={new Date(row.createdAt).toLocaleDateString()} replyFrom={row.companyId?.companyName}>
           <div className="mt-4 flex gap-2">{row.companyId && <button type="button" className={ui.secondary} onClick={() => setEditing(row._id)}>Edit</button>}<button type="button" className={ui.secondary} disabled={removing} onClick={() => void drop(row)}>Delete</button></div>
-          {row.status === "published" && <p className="mt-2 text-xs text-slate-500">An edited review is checked again, and a reply from the company is removed.</p>}</ReviewCard>}
+          {row.status === "published" && <p className="mt-2 text-xs text-gray-500">An edited review is checked again, and a reply from the company is removed.</p>}</ReviewCard>}
     </section>)}
   </div></JobSeekerLayout>;
 }

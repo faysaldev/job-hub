@@ -1,222 +1,106 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
+import { Bell, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
+import Logo from "@/src/components/common/Logo";
+import { Button } from "@/src/components/ui/button";
+import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from "@/src/components/ui/dialog";
+import { Content as MenuPanel } from "@radix-ui/react-dialog";
 import { useAuth } from "@/src/hooks/useAuth";
-import { homeFor, roleLabel } from "@/src/lib/roles";
+import { activeHref, SITE_LINKS } from "@/src/lib/siteLinks";
+import { homeFor } from "@/src/lib/roles";
 import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsApi";
 
-const siteLinks = [
-  { href: "/job", label: "Find Jobs" },
-  { href: "/companies", label: "Companies" },
-  { href: "/salaries", label: "Salaries" },
-  { href: "/events", label: "Events" },
-  { href: "/candidates", label: "Find Candidates" },
-  { href: "/about", label: "About Us" },
-];
+/** Only signed-in people need the account menu, so visitors do not download it. */
+const AccountMenu = dynamic(() => import("@/src/components/common/AccountMenu"), { ssr: false, loading: () => <span className="h-10.5 w-16 rounded-full border border-line bg-gray-50" /> });
 
-export default function Header() {
+export default function Header({ wide = false }: { wide?: boolean }) {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const { data: stats } = useGetHeaderStatsQuery(undefined, { skip: !isAuthenticated });
   const dashboard = homeFor(user?.role);
   const dashboardLabel = user?.role === "admin" ? "Admin portal" : "Dashboard";
   const unread = stats?.unreadNotificationsCount ?? 0;
+  const active = activeHref(pathname, SITE_LINKS.map((link) => link.href));
+  const recruiter = user?.role === "recruiter";
 
-  useEffect(() => { setMenuOpen(false); setProfileOpen(false); }, [pathname]);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
-    document.addEventListener("keydown", onEscape);
-    return () => document.removeEventListener("keydown", onEscape);
-  }, [menuOpen]);
-
-  useEffect(() => {
-    if (!profileOpen) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setProfileOpen(false); };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [profileOpen]);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   return (
-    <header className="jh-site-header">
+    <header className="sticky top-0 z-45 border-b border-line bg-white/90 backdrop-blur-md">
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
-      <div className="jh-container jh-header-inner">
-        <Link href="/" className="jh-logo flex items-center gap-2 group select-none" aria-label="JOB ! HUB home">
-          <div className="flex flex-col leading-none">
-            <span className="text-[12px] font-black tracking-widest text-white">JOB !</span>
-            <span className="text-sm font-black tracking-tight text-neutral-300">HUB</span>
-          </div>
-        </Link>
+      <div className={`flex h-(--jh-header) items-center justify-between gap-6 ${wide ? "px-4 sm:px-6" : "jh-container"}`}>
+        <div className="lg:flex-1"><Logo /></div>
 
-        {/* Center Navigation Links with active pill indicators */}
-        <nav className="jh-nav hidden lg:flex ml-4" aria-label="Main navigation">
-          {siteLinks.map(({ href, label }) => {
-            const isActive = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
-            return (
-              <Link
-                key={href}
-                href={href}
-                className="jh-nav-link"
-                data-active={isActive}
-                aria-current={isActive ? "page" : undefined}
-              >
-                {label}
-              </Link>
-            );
-          })}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+          {SITE_LINKS.map(({ href, label }) => (
+            <Link key={href} href={href} aria-current={active === href ? "page" : undefined}
+              className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-gray-100 hover:text-ink aria-[current=page]:text-brand">
+              {label}
+            </Link>
+          ))}
         </nav>
 
-        {/* Right side authentication & user capsule */}
-        <div className="ml-auto hidden items-center gap-3 lg:flex">
+        <div className="hidden flex-1 items-center justify-end gap-2 lg:flex">
           {isAuthenticated ? (
             <>
-              <Link
-                href="/notifications"
-                className="relative grid h-9 w-9 place-items-center rounded-lg border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white hover:bg-neutral-800 transition-colors"
-                aria-label={unread ? `${unread} unread notifications` : "Notifications"}
-              >
-                <Bell className="h-4 w-4" aria-hidden="true" />
-                {unread > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">
-                    {unread > 99 ? "99+" : unread}
-                  </span>
-                )}
-              </Link>
-
-              {user?.role === "recruiter" && (
-                <Link
-                  href="/recruiter/create-job"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-neutral-800 transition-colors"
-                >
-                  <Plus size={13} />
-                  Post Job
+              <Button asChild variant="ghost" size="icon" className="relative">
+                <Link href="/notifications" aria-label={unread ? `${unread} unread notifications` : "Notifications"}>
+                  <Bell aria-hidden="true" />
+                  {unread > 0 && <span className="absolute right-0 top-0 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}
                 </Link>
-              )}
-
-              <div className="relative">
-                <button
-                  type="button"
-                  className="flex items-center gap-2.5 rounded-xl border border-neutral-800 bg-neutral-950 px-2.5 py-1.5 text-left transition-colors hover:border-neutral-700"
-                  aria-expanded={profileOpen}
-                  aria-controls="jh-account-menu"
-                  onClick={() => setProfileOpen(!profileOpen)}
-                >
-                  <div className="grid h-8 w-8 place-items-center rounded-lg bg-neutral-800 text-xs font-bold text-white">
-                    {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                  </div>
-                  <div className="hidden min-w-0 xl:block">
-                    <p className="truncate text-xs font-semibold text-white leading-tight">
-                      {user?.name || "My Account"}
-                    </p>
-                    <p className="truncate text-[10px] text-neutral-400 leading-tight">
-                      {roleLabel(user?.role)}
-                    </p>
-                  </div>
-                  <ChevronDown size={14} className="text-neutral-400" />
-                </button>
-
-                {profileOpen && (
-                  <div
-                    id="jh-account-menu"
-                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-56 rounded-xl border border-neutral-800 bg-[#0f0f11] p-1.5 shadow-xl text-white"
-                    role="menu"
-                  >
-                    <p className="truncate border-b border-neutral-800 px-3 py-2 text-xs text-neutral-400">
-                      {user?.email}
-                    </p>
-                    <Link
-                      href={dashboard}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white"
-                      role="menuitem"
-                    >
-                      <LayoutDashboard size={14} /> {dashboardLabel}
-                    </Link>
-                    <Link
-                      href="/notifications"
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-800 hover:text-white"
-                      role="menuitem"
-                    >
-                      <Bell size={14} /> Notifications
-                    </Link>
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-red-400 hover:bg-neutral-800 hover:text-red-300"
-                      role="menuitem"
-                      onClick={logout}
-                    >
-                      <LogOut size={14} /> Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
+              </Button>
+              {recruiter && <Button asChild size="sm"><Link href="/recruiter/create-job"><Plus /> Post Job</Link></Button>}
+              <AccountMenu dashboard={dashboard} dashboardLabel={dashboardLabel} />
             </>
           ) : (
             <>
-              <Link
-                href="/auth"
-                className="text-xs font-semibold text-neutral-300 hover:text-white px-2.5 py-1.5 transition-colors"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/auth"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-black hover:bg-neutral-200 transition-colors shadow-2xs"
-              >
-                Employers / Post Job
-              </Link>
+              <Button asChild variant="ghost"><Link href="/auth">Sign In</Link></Button>
+              <Button asChild><Link href="/auth">Post a Job</Link></Button>
             </>
           )}
         </div>
 
-        {/* Mobile Hamburger toggle */}
-        <button
-          type="button"
-          className="jh-icon-button ml-auto lg:hidden"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-          aria-controls="jh-mobile-navigation"
-          aria-expanded={menuOpen}
-        >
-          {menuOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+          <DialogTrigger asChild><Button variant="ghost" size="icon" className="-mr-2 lg:hidden" aria-label="Open navigation"><Menu className="size-6" /></Button></DialogTrigger>
+          <DialogPortal>
+            <DialogOverlay className="lg:hidden" />
+            <MenuPanel id="jh-mobile-navigation" aria-describedby={undefined} className="fixed inset-0 z-[75] flex flex-col overflow-y-auto bg-white data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:hidden">
+              <DialogTitle className="sr-only">Menu</DialogTitle>
+              <div className="jh-container flex h-(--jh-header) shrink-0 items-center justify-between border-b border-line">
+                <Logo />
+                <DialogClose asChild><Button variant="ghost" size="icon" className="-mr-2" aria-label="Close navigation"><X className="size-6" /></Button></DialogClose>
+              </div>
+              <nav aria-label="Mobile navigation" className="jh-container flex flex-1 flex-col py-4">
+                {SITE_LINKS.map(({ href, label }, index) => (
+                  <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active === href ? "page" : undefined} style={{ animationDelay: `${index * 50}ms` }}
+                    className="jh-rise border-b border-line py-4 text-xl font-semibold tracking-tight text-ink aria-[current=page]:text-brand">{label}</Link>
+                ))}
+                <div className="jh-rise mt-auto grid gap-3 pt-8 pb-4" style={{ animationDelay: "300ms" }}>
+                  {isAuthenticated ? (
+                    <>
+                      <p className="truncate text-sm text-ink-soft">{user?.email}</p>
+                      {recruiter && <Button asChild size="lg"><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
+                      <Button asChild size="lg" variant={recruiter ? "outline" : "default"}><Link href={dashboard}><LayoutDashboard /> {dashboardLabel}</Link></Button>
+                      <Button asChild size="lg" variant="outline"><Link href="/notifications"><Bell /> Notifications{unread > 0 ? ` (${unread})` : ""}</Link></Button>
+                      <Button size="lg" variant="ghost" className="text-destructive" onClick={logout}><LogOut /> Sign out</Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild size="lg"><Link href="/auth">Post a Job</Link></Button>
+                      <Button asChild size="lg" variant="outline"><Link href="/auth">Sign In</Link></Button>
+                    </>
+                  )}
+                </div>
+              </nav>
+            </MenuPanel>
+          </DialogPortal>
+        </Dialog>
       </div>
-
-      {/* Mobile navigation panel */}
-      {menuOpen && (
-        <nav id="jh-mobile-navigation" aria-label="Mobile navigation" className="jh-mobile-panel lg:hidden">
-          <div className="jh-container space-y-1.5 py-4">
-            {siteLinks.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                className="jh-nav-link"
-                data-active={pathname === href}
-                aria-current={pathname === href ? "page" : undefined}
-              >
-                {label}
-              </Link>
-            ))}
-            {isAuthenticated ? (
-              <div className="pt-3 border-t border-neutral-800 space-y-1">
-                <Link href={dashboard} className="jh-nav-link"><LayoutDashboard size={16} /> {dashboardLabel}</Link>
-                <Link href="/notifications" className="jh-nav-link"><Bell size={16} /> Notifications {unread > 0 ? `(${unread})` : ""}</Link>
-                {user?.role === "recruiter" && <Link href="/recruiter/create-job" className="jh-nav-link"><Plus size={16} /> Post a job</Link>}
-                <button type="button" className="jh-nav-link text-red-400" onClick={logout}><LogOut size={16} /> Sign out</button>
-              </div>
-            ) : (
-              <div className="pt-3 border-t border-neutral-800 space-y-2">
-                <Link href="/auth" className="jh-button w-full bg-white text-black hover:bg-neutral-200">Sign In</Link>
-                <Link href="/auth" className="jh-button w-full border border-neutral-700 bg-neutral-900 text-white hover:bg-neutral-800">Employers / Post Job</Link>
-              </div>
-            )}
-          </div>
-        </nav>
-      )}
     </header>
   );
 }

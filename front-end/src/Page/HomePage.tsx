@@ -37,7 +37,7 @@ export default function HomePage() {
     router.push(searchPath(readSearch(new URLSearchParams({ s: query, location }))));
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 selection:bg-sky-100 selection:text-sky-900">
+    <div className="min-h-screen bg-white text-gray-900 selection:bg-brand-100 selection:text-brand-900">
       <Header />
       <main id="main-content" className="space-y-0">
         <HeroSection openJobs={discovery?.totals?.jobs ?? 0} categories={categories} onSearch={handleSearch} />

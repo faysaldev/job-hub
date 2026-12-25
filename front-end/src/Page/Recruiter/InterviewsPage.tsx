@@ -504,8 +504,7 @@ const InterviewsPage = () => {
     <RecruiterLayout>
       <InterviewScorecards />
       <div className="mx-auto max-w-7xl space-y-8">
-        <section className="relative overflow-hidden rounded-3xl bg-[#163B5C] p-7 text-white shadow-2xl shadow-[#163B5C]/20 md:p-9">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:56px_56px]" />
+        <section className="relative overflow-hidden rounded-3xl bg-ink p-7 text-white shadow-2xl md:p-9">
           <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/20 to-transparent" />
           <div className="relative z-10 grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
@@ -513,10 +512,10 @@ const InterviewsPage = () => {
                 <Calendar className="h-4 w-4" />
                 <span>Recruiter Interview Hub</span>
               </div>
-              <h1 className="text-3xl font-black tracking-tight md:text-5xl">
+              <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
                 Coordinate candidates with confidence.
               </h1>
-              <p className="mt-3 max-w-2xl text-[16px] font-medium leading-7 text-white/75">
+              <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-white/75">
                 Chat with applicants, schedule interviews, and move strong
                 candidates through your hiring pipeline.
               </p>
@@ -530,7 +529,7 @@ const InterviewsPage = () => {
               ].map(({ icon: Icon, label }) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-[10px] font-black uppercase tracking-wide text-white/90 backdrop-blur-sm"
+                  className="rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white/90 backdrop-blur-sm"
                 >
                   <Icon className="mr-1 inline h-3 w-3" />
                   {label}
@@ -542,28 +541,28 @@ const InterviewsPage = () => {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_1fr]">
           {/* Candidates List */}
-          <div className="flex h-[760px] flex-col space-y-4 overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 p-4 shadow-2xl shadow-[#163B5C]/10 backdrop-blur">
-            <div className="flex-shrink-0 space-y-4 rounded-3xl bg-gradient-to-r from-[#163B5C]/8 to-[#516C83]/8 p-4">
+          <div className="flex h-[760px] flex-col space-y-4 overflow-hidden rounded-3xl border border-line bg-white/95 p-4 shadow-2xl backdrop-blur">
+            <div className="flex-shrink-0 space-y-4 rounded-3xl bg-canvas p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-[#516C83]">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
                     Pipeline Inbox
                   </p>
-                  <h3 className="flex items-center gap-2 font-black text-[#163B5C]">
+                  <h3 className="flex items-center gap-2 font-semibold text-ink">
                     <MessageSquare className="h-5 w-5" />
                     Recent Chats
                   </h3>
                 </div>
               </div>
               <div className="relative flex items-center">
-                <Search className="pointer-events-none absolute left-4 h-4 w-4 text-[#516C83]" />
+                <Search className="pointer-events-none absolute left-4 h-4 w-4 text-ink-soft" />
                 <input
                   type="text"
                   placeholder="Type the name and hit enter"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="h-11 w-full rounded-2xl border border-transparent bg-white/80 pl-11 pr-4 text-sm font-semibold text-[#163B5C] outline-none transition-all placeholder:text-[#516C83]/55 focus:border-[#163B5C]/15 focus:bg-white focus:ring-2 focus:ring-[#163B5C]/10"
+                  className="h-11 w-full rounded-2xl border border-transparent bg-white/80 pl-11 pr-4 text-sm font-semibold text-ink outline-none transition-all placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
                 />
               </div>
             </div>
@@ -573,15 +572,15 @@ const InterviewsPage = () => {
                 [1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-20 w-full animate-pulse rounded-2xl bg-[#F4F7F8]"
+                    className="h-20 w-full animate-pulse rounded-2xl bg-canvas"
                   />
                 ))
               ) : conversations.length === 0 ? (
                 <div className="py-12 text-center">
-                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl bg-[#163B5C]/10">
-                    <MessageSquare className="h-7 w-7 text-[#163B5C]/45" />
+                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl bg-brand-50">
+                    <MessageSquare className="h-7 w-7 text-ink-soft" />
                   </div>
-                  <p className="text-sm font-semibold text-[#516C83]">
+                  <p className="text-sm font-semibold text-ink-soft">
                     No conversations yet
                   </p>
                 </div>
@@ -595,13 +594,13 @@ const InterviewsPage = () => {
                       onClick={() => selectConv(conv)}
                       className={`w-full rounded-3xl p-4 text-left transition-all duration-300 ${
                         isSelected
-                          ? "scale-[1.01] bg-[#163B5C] text-white shadow-lg shadow-[#163B5C]/15"
-                          : "border border-transparent hover:border-[#163B5C]/10 hover:bg-[#F6F8FB]"
+                          ? "scale-[1.01] bg-ink text-white shadow-lg "
+                          : "border border-transparent hover:border-brand-300 hover:bg-canvas"
                       }`}
                     >
                       <div className="flex items-center gap-4">
                         <div
-                          className={`h-12 w-12 overflow-hidden rounded-2xl border ${isSelected ? "border-white/20" : "border-[#163B5C]/10"}`}
+                          className={`h-12 w-12 overflow-hidden rounded-2xl border ${isSelected ? "border-white/20" : "border-line"}`}
                         >
                           {other?.image ? (
                             <img
@@ -610,7 +609,7 @@ const InterviewsPage = () => {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-[#163B5C]/10 text-[#163B5C]">
+                            <div className="flex h-full w-full items-center justify-center bg-brand-50 text-ink">
                               <User className="h-6 w-6" />
                             </div>
                           )}
@@ -618,33 +617,33 @@ const InterviewsPage = () => {
                         <div className="flex-1 min-w-0">
                           <div className="flex justify-between items-center mb-1">
                             <h4
-                              className={`truncate font-black ${isSelected ? "text-white" : "text-[#163B5C]"}`}
+                              className={`truncate font-semibold ${isSelected ? "text-white" : "text-ink"}`}
                             >
                               {other?.name}
                             </h4>
                             <span
-                              className={`text-[10px] ${isSelected ? "text-white/60" : "text-[#516C83]/60"}`}
+                              className={`text-xs ${isSelected ? "text-white/60" : "text-ink-soft"}`}
                             >
                               {fmtTime(conv.updatedAt)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             <p
-                              className={`truncate text-xs font-semibold ${isSelected ? "text-white/80" : "text-[#516C83]"}`}
+                              className={`truncate text-xs font-semibold ${isSelected ? "text-white/80" : "text-ink-soft"}`}
                             >
                               {conv.role}
                             </p>
                             <Badge
-                              className={`${isSelected ? "bg-white/20 text-white" : "bg-[#163B5C]/5 text-[#163B5C]"} h-4 rounded-full border-none px-2 py-0 text-[9px] font-black capitalize`}
+                              className={`${isSelected ?"bg-white/20 text-white" :"bg-canvas text-ink"} h-4 border-none px-2 py-0 text-xs font-semibold capitalize`}
                             >
                               {conv.status?.replace(/_/g, " ")}
                             </Badge>
                           </div>
                       {conv.lastMessage && (
-                        <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${isSelected ? "text-white/70" : "text-[#516C83]"} ${!isSelected && conv.unreadCount ? "font-bold" : ""}`}>
+                        <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${isSelected ? "text-white/70" : "text-ink-soft"} ${!isSelected && conv.unreadCount ? "font-bold" : ""}`}>
                           <span className="truncate">{conv.lastMessageSenderId === user?._id ? "You: " : ""}{conv.lastMessage}</span>
                           {!isSelected && !!conv.unreadCount && (
-                            <span aria-label={`${conv.unreadCount} unread`} className="flex-shrink-0 rounded-full bg-[#163B5C] px-1.5 text-[10px] font-black leading-4 text-white">
+                            <span aria-label={`${conv.unreadCount} unread`} className="flex-shrink-0 rounded-full bg-ink px-1.5 text-xs font-semibold leading-4 text-white">
                               {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
                             </span>
                           )}
@@ -660,13 +659,13 @@ const InterviewsPage = () => {
           </div>
 
           {/* Chat Window */}
-          <div className="relative flex h-[760px] flex-col overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 shadow-2xl shadow-[#163B5C]/10 backdrop-blur">
+          <div className="relative flex h-[760px] flex-col overflow-hidden rounded-3xl border border-line bg-white/95 shadow-2xl backdrop-blur">
             {selectedCandidate ? (
               <>
                 {/* Chat Header */}
-                <div className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E1E8EF]/70 bg-white/95 p-5 backdrop-blur-md">
+                <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white/95 p-5 backdrop-blur-md">
                   <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 overflow-hidden rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] shadow-sm">
+                    <div className="h-12 w-12 overflow-hidden rounded-2xl border border-line bg-canvas shadow-sm">
                       {selectedCandidate.avatar ? (
                         <img
                           src={selectedCandidate.avatar}
@@ -674,24 +673,24 @@ const InterviewsPage = () => {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#163B5C]/5 text-[#163B5C]">
+                        <div className="flex h-full w-full items-center justify-center bg-canvas text-ink">
                           <User className="h-6 w-6" />
                         </div>
                       )}
                     </div>
                     <div>
-                      <h3 className="font-black leading-tight text-[#163B5C]">
+                      <h3 className="font-semibold leading-tight text-ink">
                         {selectedCandidate.name}
                       </h3>
                       <div className="flex items-center gap-2 mt-1">
                         <Badge
                           variant="outline"
-                          className="rounded-full border-[#163B5C]/10 bg-[#163B5C]/5 px-2 py-0 text-[10px] font-black text-[#163B5C]"
+                          className="border-line bg-canvas px-2 py-0 text-xs font-semibold text-ink"
                         >
                           {selectedCandidate.jobTitle}
                         </Badge>
                         {selectedCandidate.interviewStatus === "scheduled" && (
-                          <Badge className="rounded-full bg-emerald-500 px-2 py-0 text-[10px] font-black text-white">
+                          <Badge className="bg-emerald-500 px-2 py-0 text-xs font-semibold text-white">
                             Scheduled
                           </Badge>
                         )}
@@ -703,7 +702,7 @@ const InterviewsPage = () => {
                     {selectedCandidate.interviewStatus === "pending" && (
                       <Button
                         onClick={() => setShowScheduler(!showScheduler)}
-                        className={`${showScheduler ? "bg-red-50 text-red-600 hover:bg-red-100" : "bg-[#163B5C] hover:bg-[#0C2C48] text-white"} rounded-2xl font-black shadow-lg transition-all duration-300`}
+                        className={`${showScheduler ?"bg-red-50 text-red-600 hover:bg-red-100" :"bg-ink hover:bg-ink-hover text-white"} font-semibold transition-all duration-300`}
                       >
                         {showScheduler ? (
                           <>
@@ -723,7 +722,7 @@ const InterviewsPage = () => {
                       <Button
                         onClick={handleHireCandidate}
                         disabled={isHiring}
-                        className="rounded-2xl bg-emerald-600 font-black text-white shadow-lg shadow-emerald-100/50 hover:bg-emerald-700"
+                        className="bg-emerald-600 font-semibold text-white shadow-emerald-100/50 hover:bg-emerald-700"
                       >
                         <CheckCircle className="h-4 w-4 mr-2" />
                         {isHiring ? "Hiring..." : "Hire Candidate"}
@@ -735,9 +734,9 @@ const InterviewsPage = () => {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="rounded-2xl hover:bg-[#163B5C]/5"
+                          className="hover:bg-canvas"
                         >
-                          <MoreVertical className="h-5 w-5 text-[#516C83]" />
+                          <MoreVertical className="h-5 w-5 text-ink-soft" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
@@ -768,77 +767,77 @@ const InterviewsPage = () => {
                       : "-translate-y-full opacity-0 pointer-events-none"
                   }`}
                 >
-                  <div className="mx-6 rounded-b-[40px] border-x border-b border-[#163B5C]/10 bg-white/95 p-8 shadow-[0_20px_50px_rgba(35,76,106,0.15)] backdrop-blur-2xl">
+                  <div className="mx-6 rounded-b-[40px] border-x border-b border-line bg-white/95 p-8 shadow-[0_20px_50px_rgba(35,76,106,0.15)] backdrop-blur-2xl">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                       <div className="space-y-2">
-                        <label className="flex items-center gap-2 text-xs font-bold text-[#163B5C] ml-1 uppercase tracking-wider opacity-60">
+                        <label className="flex items-center gap-2 text-xs font-bold text-ink ml-1 uppercase tracking-wider opacity-60">
                           <Calendar className="h-3 w-3" />
                           Meeting Date
                         </label>
                         <Input
                           ref={dateRef}
                           type="date"
-                          className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] transition-all focus:bg-white"
+                          className="transition-all"
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="flex items-center gap-2 text-xs font-bold text-[#163B5C] ml-1 uppercase tracking-wider opacity-60">
+                        <label className="flex items-center gap-2 text-xs font-bold text-ink ml-1 uppercase tracking-wider opacity-60">
                           <Video className="h-3 w-3" />
                           Interview Type
                         </label>
                         <div className="relative group">
                           <select
                             ref={typeRef}
-                            className="h-12 w-full appearance-none rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] px-4 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#163B5C]/10 group-hover:bg-white"
+                            className="h-12 w-full appearance-none rounded-2xl border border-line bg-canvas px-4 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-brand/20 group-hover:bg-white"
                           >
                             <option value="video">Video Call</option>
                             <option value="audio">Audio Call</option>
                             <option value="in-person">In Person</option>
                           </select>
-                          <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#516C83] pointer-events-none" />
+                          <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-soft pointer-events-none" />
                         </div>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-6 mb-6">
                       <div className="space-y-2">
-                        <label className="flex items-center gap-2 text-xs font-bold text-[#163B5C] ml-1 uppercase tracking-wider opacity-60">
+                        <label className="flex items-center gap-2 text-xs font-bold text-ink ml-1 uppercase tracking-wider opacity-60">
                           <Clock className="h-3 w-3" />
                           Start Time
                         </label>
                         <Input
                           ref={startTimeRef}
                           type="time"
-                          className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB]"
+                         
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="flex items-center gap-2 text-xs font-bold text-[#163B5C] ml-1 uppercase tracking-wider opacity-60">
+                        <label className="flex items-center gap-2 text-xs font-bold text-ink ml-1 uppercase tracking-wider opacity-60">
                           <Clock className="h-3 w-3" />
                           End Time
                         </label>
                         <Input
                           ref={endTimeRef}
                           type="time"
-                          className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB]"
+                         
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2 mb-4">
-                      <label className="flex items-center gap-2 text-xs font-bold text-[#163B5C] ml-1 uppercase tracking-wider opacity-60">Time zone (IANA)</label>
-                      <Input ref={timeZoneRef} required defaultValue="UTC" list="conversation-timezones" placeholder="Asia/Dhaka" className="h-12 rounded-xl border border-[#163B5C]/10 bg-[#F6F8FB]" />
+                      <label className="flex items-center gap-2 text-xs font-bold text-ink ml-1 uppercase tracking-wider opacity-60">Time zone (IANA)</label>
+                      <Input ref={timeZoneRef} required defaultValue="UTC" list="conversation-timezones" placeholder="Asia/Dhaka" />
                       <datalist id="conversation-timezones"><option value="UTC"/><option value="Asia/Dhaka"/><option value="America/New_York"/><option value="Europe/London"/></datalist>
                     </div>
                     <div className="space-y-2 mb-8">
-                      <label className="flex items-center gap-2 text-xs font-bold text-[#163B5C] ml-1 uppercase tracking-wider opacity-60">
+                      <label className="flex items-center gap-2 text-xs font-bold text-ink ml-1 uppercase tracking-wider opacity-60">
                         <MapPin className="h-3 w-3" />
                         Meeting link (HTTPS only)
                       </label>
                       <Input
                         ref={meetLinkRef}
                         placeholder="https://meet.google.com/..."
-                        className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] focus:bg-white"
+                       
                       />
                     </div>
 
@@ -846,13 +845,13 @@ const InterviewsPage = () => {
                       <Button
                         onClick={handleScheduleInterview}
                         disabled={isScheduling}
-                        className="h-14 flex-1 rounded-[20px] bg-gradient-to-r from-[#163B5C] to-[#516C83] font-black text-white shadow-xl shadow-[#163B5C]/15 transition-all hover:from-[#0C2C48] hover:to-[#3b5a71] active:scale-[0.98]"
+                        className="h-14 flex-1 bg-ink font-semibold text-white transition-all active:scale-[0.98] hover:bg-ink-hover"
                       >
                         {isScheduling ? "Confirming..." : "Confirm Schedule"}
                       </Button>
-                      <div className="group relative flex h-14 w-14 cursor-help items-center justify-center rounded-[20px] bg-[#163B5C]/5 text-[#163B5C] transition-colors hover:bg-[#163B5C]/10">
+                      <div className="group relative flex h-14 w-14 cursor-help items-center justify-center rounded-[20px] bg-canvas text-ink transition-colors hover:bg-brand-50">
                         <Info className="h-6 w-6" />
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-[#163B5C] text-white text-[10px] rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity text-center shadow-xl">
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-ink text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity text-center shadow-xl">
                           Candidate will be notified instantly via email and
                           app.
                         </div>
@@ -863,11 +862,11 @@ const InterviewsPage = () => {
 
                 {/* Messages Area */}
                 {pagination?.hasNext && (
-                  <div className="flex flex-shrink-0 justify-center border-b border-[#E1E8EF]/70 bg-white/70 py-2">
+                  <div className="flex flex-shrink-0 justify-center border-b border-line bg-white/70 py-2">
                     <button
                       onClick={loadMore}
                       disabled={isLoadingMore}
-                      className="flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-black text-[#163B5C] transition-all hover:bg-[#163B5C]/5"
+                      className="flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-ink transition-all hover:bg-canvas"
                     >
                       {isLoadingMore ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -881,18 +880,18 @@ const InterviewsPage = () => {
                 <div
                   ref={chatContainerRef}
                   onScroll={handleScroll}
-                  className="custom-scrollbar flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-[#F6F8FB] to-white p-6"
+                  className="custom-scrollbar flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-canvas to-white p-6"
                 >
                   {isLoadingMsgs ? (
                     <div className="flex h-full items-center justify-center">
-                      <Loader2 className="h-6 w-6 text-[#163B5C] animate-spin" />
+                      <Loader2 className="h-6 w-6 text-ink animate-spin" />
                     </div>
                   ) : allMessages.length === 0 ? (
                     <div className="py-20 text-center">
-                      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#163B5C]/5">
-                        <MessageSquare className="h-9 w-9 text-[#163B5C]/35" />
+                      <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-canvas">
+                        <MessageSquare className="h-9 w-9 text-ink-soft" />
                       </div>
-                      <p className="font-semibold text-[#516C83]">
+                      <p className="font-semibold text-ink-soft">
                         No messages yet. Start the conversation!
                       </p>
                     </div>
@@ -907,7 +906,7 @@ const InterviewsPage = () => {
                           className={`flex ${isMe ? "justify-end" : "justify-start"} group`}
                         >
                           <div
-                            className={`relative max-w-[85%] ${isMe ? "rounded-3xl rounded-tr-md bg-[#163B5C] text-white" : "rounded-3xl rounded-tl-md border border-[#163B5C]/10 bg-white text-[#163B5C] shadow-sm"} p-3 px-4`}
+                            className={`relative max-w-[85%] ${isMe ? "rounded-3xl rounded-tr-md bg-ink text-white" : "rounded-3xl rounded-tl-md border border-line bg-white text-ink shadow-sm"} p-3 px-4`}
                           >
                             {isEditing ? (
                               <div className="flex items-center gap-2 min-w-[180px]">
@@ -940,12 +939,12 @@ const InterviewsPage = () => {
                                   {msg.content}
                                 </p>
                                 <div className="flex items-center gap-1.5 flex-shrink-0 mb-[-2px]">
-                                  <span className="text-[9px] opacity-60">
+                                  <span className="text-xs opacity-60">
                                     {fmtTime(msg.createdAt)}
                                   </span>
                                   {isMe && (
                                     <span
-                                      className={`text-[9px] opacity-60 ${msg.isRead ? "text-blue-300" : ""}`}
+                                      className={`text-xs opacity-60 ${msg.isRead ? "text-brand-300" : ""}`}
                                     >
                                       {msg.isRead ? "✓✓" : "✓"}
                                     </span>
@@ -954,7 +953,7 @@ const InterviewsPage = () => {
                               </div>
                             )}
                             {!isEditing && isMe && (
-                              <div className="absolute -top-8 right-0 hidden items-center gap-1 rounded-2xl border border-[#163B5C]/10 bg-white px-1.5 py-1 shadow-lg group-hover:flex">
+                              <div className="absolute -top-8 right-0 hidden items-center gap-1 rounded-2xl border border-line bg-white px-1.5 py-1 shadow-lg group-hover:flex">
                                 <button
                                   onClick={() => {
                                     setEditingMsgId(msg._id);
@@ -964,7 +963,7 @@ const InterviewsPage = () => {
                                           msg.content;
                                     }, 0);
                                   }}
-                                  className="p-1 text-[#516C83] hover:text-[#163B5C] hover:bg-gray-50 rounded-lg"
+                                  className="p-1 text-ink-soft hover:text-ink hover:bg-gray-50 rounded-lg"
                                 >
                                   <Pencil className="h-3 w-3" />
                                 </button>
@@ -985,8 +984,8 @@ const InterviewsPage = () => {
                 </div>
 
                 {/* Input Area */}
-                <div className="border-t border-[#E1E8EF]/70 bg-white p-6">
-                  <div className="flex gap-3 rounded-[24px] border border-[#163B5C]/10 bg-[#F6F8FB] p-2 shadow-inner">
+                <div className="border-t border-line bg-white p-6">
+                  <div className="flex gap-3 rounded-[24px] border border-line bg-canvas p-2 shadow-inner">
                     <input
                       ref={messageInputRef}
                       type="text"
@@ -994,11 +993,11 @@ const InterviewsPage = () => {
                       onKeyPress={(e) =>
                         e.key === "Enter" && handleSendMessage()
                       }
-                      className="h-12 flex-1 border-none bg-transparent px-3 text-sm text-[#163B5C] placeholder:text-[#516C83]/50 outline-none focus:outline-none focus:ring-0 shadow-none"
+                      className="h-12 flex-1 border-none bg-transparent px-3 text-sm text-ink placeholder:text-ink-soft outline-none focus:outline-none focus:ring-0 shadow-none"
                     />
                     <Button
                       onClick={handleSendMessage}
-                      className="h-12 w-12 flex-shrink-0 rounded-2xl bg-[#163B5C] text-white shadow-lg hover:bg-[#0C2C48]"
+                      className="h-12 w-12 flex-shrink-0 bg-ink text-white hover:bg-ink-hover"
                     >
                       <Send className="h-5 w-5" />
                     </Button>
@@ -1006,14 +1005,14 @@ const InterviewsPage = () => {
                 </div>
               </>
             ) : (
-              <div className="flex flex-1 flex-col items-center justify-center bg-[#F6F8FB] p-12 text-center">
-                <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-[40px] bg-[#163B5C]/5">
-                  <MessageSquare className="h-12 w-12 text-[#163B5C]" />
+              <div className="flex flex-1 flex-col items-center justify-center bg-canvas p-12 text-center">
+                <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-[40px] bg-canvas">
+                  <MessageSquare className="h-12 w-12 text-ink" />
                 </div>
-                <h3 className="mb-2 text-2xl font-black text-[#163B5C]">
+                <h3 className="mb-2 text-2xl font-semibold text-ink">
                   Select a Conversation
                 </h3>
-                <p className="text-[#516C83] max-w-sm">
+                <p className="text-ink-soft max-w-sm">
                   Choose a candidate from the list to coordinate their interview
                   and manage your pipeline.
                 </p>

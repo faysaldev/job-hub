@@ -100,12 +100,12 @@ const CompanyDetailsPage = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col jobhub-page-bg">
+      <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
         <div className="flex flex-1 flex-col items-center justify-center">
-          <div className="rounded-3xl border border-[#163B5C]/10 bg-white/90 p-8 text-center shadow-xl shadow-[#163B5C]/8 backdrop-blur">
-            <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-[#163B5C]" />
-            <p className="text-sm font-black uppercase tracking-widest text-[#163B5C]">
+          <div className="rounded-3xl border border-line bg-white/90 p-8 text-center shadow-xl backdrop-blur">
+            <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-ink" />
+            <p className="text-sm font-semibold uppercase tracking-widest text-ink">
               Loading Company Profile...
             </p>
           </div>
@@ -117,20 +117,20 @@ const CompanyDetailsPage = () => {
 
   if (error || !company) {
     return (
-      <div className="flex min-h-screen flex-col jobhub-page-bg">
+      <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
           <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-50">
             <Building2 className="h-10 w-10 text-red-400" />
           </div>
-          <h3 className="text-2xl font-black text-[#163B5C]">
+          <h3 className="text-2xl font-semibold text-ink">
             Company not found
           </h3>
-          <p className="mt-2 max-w-md text-[#516C83]">
+          <p className="mt-2 max-w-md text-ink-soft">
             We couldn&apos;t find the company profile you&apos;re looking for.
           </p>
           <Link href="/companies" className="mt-8">
-            <Button className="h-12 rounded-2xl bg-gradient-to-r from-[#163B5C] to-[#516C83] px-8 font-black text-white shadow-lg shadow-[#163B5C]/20">
+            <Button className="h-12 bg-ink px-8 font-semibold text-white">
               <ArrowLeft className="mr-2 h-4 w-4" /> Browse Companies
             </Button>
           </Link>
@@ -164,12 +164,11 @@ const CompanyDetailsPage = () => {
   return (
     <div
       ref={containerRef}
-      className="flex min-h-screen flex-col jobhub-page-bg"
+      className="flex min-h-screen flex-col bg-canvas"
     >
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden bg-[#163B5C] pb-36 pt-24 text-white shadow-2xl shadow-[#163B5C]/20">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:56px_56px]" />
+        <section className="relative overflow-hidden bg-ink pb-36 pt-24 text-white shadow-2xl">
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/20 to-transparent" />
 
           <div className="hero-content container mx-auto px-6 relative z-10">
@@ -193,7 +192,7 @@ const CompanyDetailsPage = () => {
                       className="h-full w-full object-contain"
                     />
                   ) : (
-                    <Building2 className="h-16 w-16 text-[#163B5C]" />
+                    <Building2 className="h-16 w-16 text-ink" />
                   )}
                 </div>
               </div>
@@ -201,15 +200,15 @@ const CompanyDetailsPage = () => {
               {/* Title */}
               <div className="flex-1 space-y-5 text-center lg:text-left">
                 <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                  {company.verification?.status === "verified" && <Badge className="flex items-center gap-2 rounded-full border-emerald-300/30 bg-emerald-400/15 px-3 py-1 text-xs font-black tracking-wider text-emerald-200">
+                  {company.verification?.status === "verified" && <Badge className="flex items-center gap-2 border-emerald-300/30 bg-emerald-400/15 px-3 py-1 text-xs font-semibold tracking-wider text-emerald-200">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
                     Verified Employer
                   </Badge>}
-                  <Badge className="rounded-full border-white/20 bg-white/10 px-3 py-1 text-xs font-black text-white">
+                  <Badge className="border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
                     {company.industries || "Company"}
                   </Badge>
                 </div>
-                <h1 className="text-4xl font-black tracking-tight text-white md:text-6xl">
+                <h1 className="text-4xl font-semibold tracking-tight text-white md:text-6xl">
                   {company.companyName}
                 </h1>
                 {(!!company.reviewStats?.reviews || replyTime) && <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-white lg:justify-start">
@@ -219,7 +218,7 @@ const CompanyDetailsPage = () => {
                 </div>}
                 {isJobSeeker && <button type="button" onClick={() => void toggleFollow()}
                   disabled={followingLoading || updatingFollow}
-                  aria-pressed={isFollowing} className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white px-4 py-2 text-sm font-semibold text-[#163B5C] disabled:opacity-60">
+                  aria-pressed={isFollowing} className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60">
                   {isFollowing ? <BellOff className="h-4 w-4"/> : <BellPlus className="h-4 w-4"/>}
                   {isFollowing ? "Unfollow employer" : "Follow for new jobs"}
                 </button>}
@@ -255,17 +254,17 @@ const CompanyDetailsPage = () => {
                 {stats.map((stat, i) => (
                   <Card
                     key={i}
-                    className="stat-item group rounded-3xl border border-[#163B5C]/10 bg-white/95 p-5 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-[#163B5C]/25 hover:shadow-xl hover:shadow-[#163B5C]/10"
+                    className="stat-item group border border-line bg-white/95 p-5 backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-brand-300"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#163B5C]/10 transition-colors group-hover:bg-[#163B5C]">
-                        <stat.icon className="h-5 w-5 text-[#163B5C] group-hover:text-white transition-colors" />
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 transition-colors group-hover:bg-ink-hover">
+                        <stat.icon className="h-5 w-5 text-ink group-hover:text-white transition-colors" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-[#516C83]">
+                        <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
                           {stat.label}
                         </p>
-                        <p className="truncate text-lg font-black text-[#163B5C]">
+                        <p className="truncate text-lg font-semibold text-ink">
                           {stat.value}
                         </p>
                       </div>
@@ -275,14 +274,14 @@ const CompanyDetailsPage = () => {
               </div>
 
               {/* Contact Card */}
-              <Card className="main-card space-y-5 rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-xl shadow-[#163B5C]/8 backdrop-blur">
-                <h3 className="flex items-center gap-2 text-lg font-black text-[#163B5C]">
-                  <Target className="h-5 w-5 text-[#163B5C]" />
+              <Card className="main-card space-y-5 border border-line bg-white/95 p-6 backdrop-blur">
+                <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
+                  <Target className="h-5 w-5 text-ink" />
                   Contact Details
                 </h3>
                 <div className="space-y-3">
                   <div
-                    className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] p-3 transition-colors hover:bg-[#163B5C]/5"
+                    className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-canvas p-3 transition-colors hover:bg-canvas"
                     onClick={() => {
                       if (company.userId?.email) {
                         navigator.clipboard.writeText(company.userId.email);
@@ -291,27 +290,27 @@ const CompanyDetailsPage = () => {
                     }}
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white shadow-sm">
-                      <Mail className="h-4 w-4 text-[#163B5C]" />
+                      <Mail className="h-4 w-4 text-ink" />
                     </div>
                     <div className="min-w-0 overflow-hidden">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-[#516C83]">
+                      <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
                         Email
                       </p>
-                      <p className="truncate text-sm font-bold text-[#163B5C]">
+                      <p className="truncate text-sm font-bold text-ink">
                         {company.userId?.email || "Not available"}
                       </p>
                     </div>
                   </div>
                   {company.userId?.phoneNumber && (
-                    <div className="flex items-center gap-3 rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB] p-3">
+                    <div className="flex items-center gap-3 rounded-2xl border border-line bg-canvas p-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white shadow-sm">
                         <Phone className="h-4 w-4 text-emerald-500" />
                       </div>
                       <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-[#516C83]">
+                        <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
                           Phone
                         </p>
-                        <p className="text-sm font-bold text-[#163B5C]">
+                        <p className="text-sm font-bold text-ink">
                           {company.userId?.phoneNumber}
                         </p>
                       </div>
@@ -323,25 +322,25 @@ const CompanyDetailsPage = () => {
 
             {/* Right: Description & Jobs */}
             <div className="space-y-6 lg:col-span-2">
-              <Card className="main-card rounded-3xl border border-[#163B5C]/10 bg-white/95 p-8 shadow-xl shadow-[#163B5C]/8 backdrop-blur">
-                <h2 className="mb-6 flex items-center gap-3 text-2xl font-black text-[#163B5C]">
-                  <ShieldCheck className="h-7 w-7 text-[#163B5C]" />
+              <Card className="main-card border border-line bg-white/95 p-8 backdrop-blur">
+                <h2 className="mb-6 flex items-center gap-3 text-2xl font-semibold text-ink">
+                  <ShieldCheck className="h-7 w-7 text-ink" />
                   About the Company
                 </h2>
-                <div className="max-w-none whitespace-pre-line text-base font-medium leading-8 text-[#516C83]">
+                <div className="max-w-none whitespace-pre-line text-base font-medium leading-8 text-ink-soft">
                   {company.description || "No description provided."}
                 </div>
               </Card>
 
               {/* Open Positions */}
               {company.jobs && company.jobs.length > 0 && (
-                <Card className="main-card space-y-6 rounded-3xl border border-[#163B5C]/10 bg-white/95 p-8 shadow-xl shadow-[#163B5C]/8 backdrop-blur">
+                <Card className="main-card space-y-6 border border-line bg-white/95 p-8 backdrop-blur">
                   <div className="flex items-center justify-between">
-                    <h2 className="flex items-center gap-3 text-xl font-black text-[#163B5C]">
-                      <Briefcase className="h-6 w-6 text-[#163B5C]" />
+                    <h2 className="flex items-center gap-3 text-xl font-semibold text-ink">
+                      <Briefcase className="h-6 w-6 text-ink" />
                       Open Positions
                     </h2>
-                    <Badge className="rounded-full border-none bg-[#163B5C]/10 px-3 py-1 text-xs font-black text-[#163B5C]">
+                    <Badge className="border-none bg-brand-50 px-3 py-1 text-xs font-semibold text-ink">
                       {company.jobs.length} Active
                     </Badge>
                   </div>
@@ -350,21 +349,21 @@ const CompanyDetailsPage = () => {
                     {company.jobs.map((job: any) => (
                       <div
                         key={job._id}
-                        className="group rounded-3xl border border-[#163B5C]/10 bg-[#F6F8FB] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-xl hover:shadow-[#163B5C]/10"
+                        className="group rounded-3xl border border-line bg-canvas p-5 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-xl"
                       >
                         {job.bannerUrl && <img src={job.bannerUrl} alt={`Banner for ${job.title}`} loading="lazy" className="mb-4 h-36 w-full rounded-2xl object-cover" />}
                         <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
                           <div className="space-y-2">
-                            <h3 className="text-lg font-black text-[#163B5C] transition-colors group-hover:text-[#516C83]">
+                            <h3 className="text-lg font-semibold text-ink transition-colors group-hover:text-brand">
                               {job.title}
                             </h3>
-                            <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-[#516C83]">
+                            <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-ink-soft">
                               <span className="flex items-center gap-1.5 rounded-2xl bg-white px-3 py-2">
-                                <MapPin className="h-3.5 w-3.5 text-[#163B5C]" />
+                                <MapPin className="h-3.5 w-3.5 text-ink" />
                                 {job.location || "Remote"} ({job.locationType})
                               </span>
                               <span className="flex items-center gap-1.5 rounded-2xl bg-white px-3 py-2">
-                                <Clock className="h-3.5 w-3.5 text-[#163B5C]" />
+                                <Clock className="h-3.5 w-3.5 text-ink" />
                                 {job.type?.replace("-", " ")}
                               </span>
                               <span className="flex items-center gap-1.5 rounded-2xl bg-white px-3 py-2">
@@ -374,7 +373,7 @@ const CompanyDetailsPage = () => {
                             </div>
                           </div>
                           <Link href={`/job/${job._id}`}>
-                            <Button className="h-11 rounded-2xl bg-gradient-to-r from-[#163B5C] to-[#516C83] px-6 font-black text-white shadow-md transition-all hover:shadow-lg active:scale-95">
+                            <Button className="h-11 bg-ink px-6 font-semibold text-white transition-all active:scale-95">
                               View Details
                               <ArrowUpRight className="ml-2 h-4 w-4" />
                             </Button>

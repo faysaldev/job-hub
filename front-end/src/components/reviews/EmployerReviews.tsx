@@ -35,13 +35,13 @@ export default function EmployerReviews() {
   const canReply = workspace?.teamRole === "owner" || workspace?.teamRole === "admin";
   return <RecruiterLayout><div className="mx-auto max-w-4xl space-y-6 pb-12">
     <PageHeader kicker="Hiring workspace" title="Reviews">Reviews are checked by JobHub before they appear and never name their author. A calm, specific reply helps candidates decide.</PageHeader>
-    <div className="flex gap-2" role="group" aria-label="Kind of review">{(["review", "interview"] as const).map((value) => <button key={value} type="button" aria-pressed={kind === value} className={kind === value ? ui.primary : ui.secondary}
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Kind of review">{(["review", "interview"] as const).map((value) => <button key={value} type="button" aria-pressed={kind === value} className={kind === value ? ui.primary : ui.secondary}
       onClick={() => { setKind(value); setPage(1); }}>{value === "review" ? "Company reviews" : "Interview experiences"}{data && ` (${data.summary[value === "review" ? "reviews" : "interviews"].count})`}</button>)}</div>
     <ListState loading={teamLoading || isLoading} error={isError} retry={() => void refetch()} what="reviews" />
     {!teamLoading && !companyId && <Empty>Create your company profile first.</Empty>}
     {data && !data.reviews.length && <Empty>Nothing here yet. We will tell you when someone shares {kind === "review" ? "a review" : "an interview experience"}.</Empty>}
-    {!!data?.reviews.length && <div className={`${ui.card} divide-y divide-slate-100 py-0`}>{data.reviews.map((review) => <ReviewCard key={review._id} review={review} when={monthLabel(review.month)} replyFrom="your company">
+    {!!data?.reviews.length && <div className={`${ui.card} divide-y divide-gray-100 py-0`}>{data.reviews.map((review) => <ReviewCard key={review._id} review={review} when={monthLabel(review.month)} replyFrom="your company">
       {canReply && <Reply review={review} />}<ReportButton targetId={review._id} targetKind="review" light /></ReviewCard>)}<Pager pagination={data.pagination} busy={isFetching} onPage={setPage} /></div>}
-    {data && !canReply && <p className="text-sm text-slate-600">Only the owner and company admins can reply.</p>}
+    {data && !canReply && <p className="text-sm text-gray-600">Only the owner and company admins can reply.</p>}
   </div></RecruiterLayout>;
 }

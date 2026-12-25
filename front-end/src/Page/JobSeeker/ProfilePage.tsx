@@ -31,8 +31,7 @@ export default function SeekerProfilePage() {
   return (
     <JobSeekerLayout>
       <div ref={containerRef} className="mx-auto max-w-7xl space-y-8">
-        <section className="profile-hero relative overflow-hidden rounded-3xl bg-[#163B5C] p-7 text-white shadow-2xl shadow-[#163B5C]/20 md:p-9">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:56px_56px]" />
+        <section className="profile-hero relative overflow-hidden rounded-3xl bg-ink p-7 text-white shadow-2xl md:p-9">
           <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/20 to-transparent" />
 
           <div className="relative z-10 grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -41,7 +40,7 @@ export default function SeekerProfilePage() {
                 <ShieldCheck className="h-4 w-4" />
                 <span>Verified Account</span>
               </div>
-              <h1 className="text-3xl font-black tracking-tight md:text-5xl">
+              <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
                 {user?.name ? `${user.name}'s Profile` : "Your Profile"}
               </h1>
               <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-white/75">
@@ -58,7 +57,7 @@ export default function SeekerProfilePage() {
               ].map(({ icon: Icon, label }) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-[10px] font-black uppercase tracking-wide text-white/90 backdrop-blur-sm"
+                  className="rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white/90 backdrop-blur-sm"
                 >
                   <Icon className="mr-2 inline h-4 w-4" />
                   {label}
@@ -69,18 +68,18 @@ export default function SeekerProfilePage() {
           <Sparkles className="absolute -bottom-8 -right-8 h-40 w-40 text-white/5" />
         </section>
 
-        <Card className="profile-card overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 shadow-2xl shadow-[#163B5C]/10 backdrop-blur pt-0">
-          <div className="border-b border-[#E1E8EF]/70 bg-gradient-to-r from-[#163B5C]/8 to-[#516C83]/8 p-5 md:p-6">
+        <Card className="profile-card overflow-hidden border border-line bg-white/95 backdrop-blur pt-0">
+          <div className="border-b border-line bg-canvas p-5 md:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-[#516C83]">
+                <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
                   Profile Builder
                 </p>
-                <h2 className="mt-1 text-2xl font-black text-[#163B5C]">
+                <h2 className="mt-1 text-2xl font-semibold text-ink">
                   Professional details
                 </h2>
               </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#163B5C] text-white shadow-lg shadow-[#163B5C]/15">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-white shadow-lg">
                 <User className="h-6 w-6" />
               </div>
             </div>

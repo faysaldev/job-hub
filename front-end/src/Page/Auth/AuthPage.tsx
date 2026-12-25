@@ -112,14 +112,14 @@ export default function AuthPage() {
       className="min-h-screen flex flex-col lg:flex-row bg-white"
     >
       {/* Left 50% Panel - Solid Deep Black Background (JobHub Talent Network) */}
-      <div className="w-full lg:w-1/2 min-h-[460px] lg:min-h-screen bg-black flex flex-col justify-between p-8 sm:p-12 lg:p-16 xl:p-20 text-white selection:bg-white selection:text-black">
+      <div className="w-full lg:w-1/2 min-h-[460px] lg:min-h-screen bg-ink flex flex-col justify-between p-8 sm:p-12 lg:p-16 xl:p-20 text-white selection:bg-white selection:text-ink">
         {/* Brand Logo */}
         <div>
           <Link
             href="/"
             className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0284c7] text-white shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
               <BriefcaseBusiness size={20} />
             </span>
             <span className="text-white text-lg font-bold tracking-tight">JobHub</span>
@@ -128,7 +128,7 @@ export default function AuthPage() {
 
         {/* Center Display: Eyebrow + Headline + 2x2 JobHub Pillars Grid */}
         <div className="my-auto py-10 lg:py-0">
-          <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-3 font-mono">
+          <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3 font-mono">
             JOBS AND HIRING
           </p>
 
@@ -140,41 +140,41 @@ export default function AuthPage() {
           {/* 2x2 Feature Cards Grid tailored specifically to JobHub */}
           <div className="mt-8 grid grid-cols-2 gap-3 max-w-sm">
             {/* Pillar 1: Open Roles */}
-            <div className="flex items-center gap-3 rounded-lg border border-neutral-800/80 bg-[#0d0d0d] px-3.5 py-3 transition-colors hover:border-neutral-700">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-amber-400 text-black">
+            <div className="flex items-center gap-3 rounded-lg border border-gray-800/80 bg-ink px-3.5 py-3 transition-colors hover:border-gray-700">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-amber-400 text-ink">
                 <Briefcase size={15} />
               </div>
-              <span className="text-xs font-medium text-neutral-200">Open Roles</span>
+              <span className="text-xs font-medium text-gray-200">Open Roles</span>
             </div>
 
             {/* Pillar 2: Candidate profiles */}
-            <div className="flex items-center gap-3 rounded-lg border border-neutral-800/80 bg-[#0d0d0d] px-3.5 py-3 transition-colors hover:border-neutral-700">
+            <div className="flex items-center gap-3 rounded-lg border border-gray-800/80 bg-ink px-3.5 py-3 transition-colors hover:border-gray-700">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-emerald-500 text-white">
                 <UserCheck size={15} />
               </div>
-              <span className="text-xs font-medium text-neutral-200">Candidate Profiles</span>
+              <span className="text-xs font-medium text-gray-200">Candidate Profiles</span>
             </div>
 
             {/* Pillar 3: Direct Apply */}
-            <div className="flex items-center gap-3 rounded-lg border border-neutral-800/80 bg-[#0d0d0d] px-3.5 py-3 transition-colors hover:border-neutral-700">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-sky-500 text-white">
+            <div className="flex items-center gap-3 rounded-lg border border-gray-800/80 bg-ink px-3.5 py-3 transition-colors hover:border-gray-700">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-brand-500 text-white">
                 <FileCheck2 size={15} />
               </div>
-              <span className="text-xs font-medium text-neutral-200">Direct Apply</span>
+              <span className="text-xs font-medium text-gray-200">Direct Apply</span>
             </div>
 
             {/* Pillar 4: Interviews & Offers */}
-            <div className="flex items-center gap-3 rounded-lg border border-neutral-800/80 bg-[#0d0d0d] px-3.5 py-3 transition-colors hover:border-neutral-700">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-purple-500 text-white">
+            <div className="flex items-center gap-3 rounded-lg border border-gray-800/80 bg-ink px-3.5 py-3 transition-colors hover:border-gray-700">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-brand-500 text-white">
                 <CalendarCheck size={15} />
               </div>
-              <span className="text-xs font-medium text-neutral-200">Interviews</span>
+              <span className="text-xs font-medium text-gray-200">Interviews</span>
             </div>
           </div>
         </div>
 
         {/* Bottom Left Copyright */}
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-gray-400">
           © {new Date().getFullYear()} JobHub. All rights reserved.
         </p>
       </div>
@@ -185,9 +185,9 @@ export default function AuthPage() {
         <div className="flex items-center justify-between lg:justify-end">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-lg font-bold text-neutral-900 lg:hidden"
+            className="inline-flex items-center gap-2 text-lg font-bold text-gray-900 lg:hidden"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0284c7] text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
               <BriefcaseBusiness size={18} />
             </span>
             <span>JobHub</span>
@@ -195,7 +195,7 @@ export default function AuthPage() {
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 visited:text-neutral-600 hover:text-neutral-900 transition-colors no-underline"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 visited:text-gray-600 hover:text-gray-900 transition-colors no-underline"
           >
             Back to website <ArrowUpRight size={14} />
           </Link>
@@ -205,14 +205,14 @@ export default function AuthPage() {
         <div className="my-auto py-8 w-full max-w-[400px] mx-auto">
           {/* Eyebrow with blue square bullet */}
           <div className="flex items-center gap-2 mb-3">
-            <span className="h-2 w-2 bg-[#0284c7] inline-block" />
-            <span className="text-xs font-bold uppercase tracking-widest text-neutral-900">
+            <span className="h-2 w-2 bg-brand inline-block" />
+            <span className="text-xs font-bold uppercase tracking-widest text-gray-900">
               JOBHUB DASHBOARD
             </span>
           </div>
 
           {/* Heading */}
-          <h2 className="text-3xl sm:text-4xl font-normal tracking-tight text-neutral-950 leading-tight">
+          <h2 className="text-3xl sm:text-4xl font-normal tracking-tight text-gray-950 leading-tight">
             {tab === "signin" ? (
               <>
                 Sign in to your <br />
@@ -227,7 +227,7 @@ export default function AuthPage() {
           </h2>
 
           {/* Subtitle */}
-          <p className="mt-2 text-xs sm:text-sm text-neutral-500 leading-relaxed">
+          <p className="mt-2 text-xs sm:text-sm text-gray-500 leading-relaxed">
             {tab === "signin"
               ? "Use the email and password associated with your JobHub account."
               : "Create a free account to find work or to hire."}
@@ -250,10 +250,10 @@ export default function AuthPage() {
                 setTab("signin");
                 setSignInError("");
               }}
-              className={`h-10 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center cursor-pointer rounded-none border ${
+              className={`h-10 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center cursor-pointer rounded-full border ${
                 tab === "signin"
-                  ? "bg-black text-white border-black shadow-xs"
-                  : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 hover:text-black"
+                  ? "bg-ink text-white border-ink"
+                  : "bg-white text-gray-600 border-gray-200 hover:border-gray-400 hover:text-ink"
               }`}
             >
               Sign In
@@ -264,10 +264,10 @@ export default function AuthPage() {
                 setTab("signup");
                 setSignUpError("");
               }}
-              className={`h-10 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center cursor-pointer rounded-none border ${
+              className={`h-10 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center cursor-pointer rounded-full border ${
                 tab === "signup"
-                  ? "bg-black text-white border-black shadow-xs"
-                  : "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 hover:text-black"
+                  ? "bg-ink text-white border-ink"
+                  : "bg-white text-gray-600 border-gray-200 hover:border-gray-400 hover:text-ink"
               }`}
             >
               Create Account
@@ -287,7 +287,7 @@ export default function AuthPage() {
               {signInError.toLowerCase().includes("verify") && (
                 <Link
                   href={`/verify-email?email=${encodeURIComponent(verificationEmail)}`}
-                  className="mt-3 inline-block text-xs font-semibold text-[#0369a1] hover:underline"
+                  className="mt-3 inline-block text-xs font-semibold text-brand hover:underline"
                 >
                   Resend verification email
                 </Link>
@@ -306,7 +306,7 @@ export default function AuthPage() {
               {signUpError.toLowerCase().includes("verification") && (
                 <Link
                   href={`/verify-email?email=${encodeURIComponent(verificationEmail)}`}
-                  className="mt-3 inline-block text-xs font-semibold text-[#0369a1] hover:underline"
+                  className="mt-3 inline-block text-xs font-semibold text-brand hover:underline"
                 >
                   Continue email verification
                 </Link>
@@ -316,9 +316,9 @@ export default function AuthPage() {
         </div>
 
         {/* Bottom Help Text */}
-        <div className="text-center lg:text-left text-xs text-neutral-500 pt-6">
+        <div className="text-center lg:text-left text-xs text-gray-500 pt-6">
           Having trouble?{" "}
-          <Link href="/contact" className="text-neutral-700 hover:text-black font-medium underline">
+          <Link href="/contact" className="text-gray-700 hover:text-ink font-medium underline">
             Contact us
           </Link>
         </div>

@@ -1,168 +1,53 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./theme.css";
 
-/* JobHub UI kit v2. Product-facing and workspace surfaces share these tokens. */
-:root {
-  color-scheme: light;
-  --jh-primary: #000000;
-  --jh-primary-hover: #1f2937;
-  --jh-secondary: #596d7e;
-  --jh-ink: #111827;
-  --jh-muted: #596d7e;
-  --jh-border: #e5e7eb;
-  --jh-canvas: #f4f6f8;
-  --jh-panel: #ffffff;
-  --jh-soft: #f3f4f6;
-  --jh-focus: #000000;
-  /* Retain aliases used by existing components during incremental modernization. */
-  --color-primary: var(--jh-primary);
-  --color-primary-dark: var(--jh-primary-hover);
-  --color-primary-light: #374151;
-  --color-secondary: var(--jh-secondary);
-  --color-secondary-light: #6b7280;
-  --color-surface: var(--jh-border);
-  --color-surface-light: var(--jh-canvas);
-  --color-bg: var(--jh-panel);
-  --primary: var(--jh-primary);
-  --secondary: var(--jh-secondary);
-  --third: var(--jh-border);
-  --radius-sm: .375rem;
-  --radius-md: .5rem;
-  --radius-lg: .625rem;
-  --radius-xl: .75rem;
-  --radius-2xl: 1rem;
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, .04);
-  --shadow-elevated: 0 12px 30px -15px rgba(0, 0, 0, .12);
-  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+/* Basics for every page. Colours, corners, shadows and movement come from theme.css. */
+@layer base {
+  html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; background: var(--jh-canvas); color: var(--jh-ink); text-rendering: geometricPrecision; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  a { text-underline-offset: .2em; }
+  button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
+  img, svg { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--jh-brand); }
+  input[type="checkbox"], input[type="radio"] { width: 1.125rem; height: 1.125rem; }
 }
-@theme inline {
-  --color-primary: var(--jh-primary);
-  --color-primary-foreground: #ffffff;
-  --color-secondary: var(--jh-soft);
-  --color-secondary-foreground: var(--jh-ink);
-  --color-background: var(--jh-panel);
-  --color-foreground: var(--jh-ink);
-  --color-card: var(--jh-panel);
-  --color-card-foreground: var(--jh-ink);
-  --color-muted: var(--jh-soft);
-  --color-muted-foreground: var(--jh-muted);
-  --color-accent: var(--jh-soft);
-  --color-accent-foreground: var(--jh-primary);
-  --color-border: var(--jh-border);
-  --color-input: var(--jh-border);
-  --color-ring: var(--jh-focus);
-  --color-destructive: #b42332;
+::selection { background: var(--jh-brand); color: white; }
+:focus-visible { outline: 2px solid var(--jh-brand) !important; outline-offset: 2px !important; }
+[aria-invalid="true"] { border-color: var(--jh-danger) !important; }
+
+/* Every plain field gets the same corners as the shared ones. No layer: this has to beat a page's own corner classes. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { border-radius: var(--jh-control-radius); }
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.25rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23565e6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .75rem center;
 }
-*, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
-body { min-height: 100vh; margin: 0; background: var(--jh-canvas); color: var(--jh-ink); font-family: var(--font-sans); }
-::selection { background: #d4e7f8; color: var(--jh-primary-hover); }
-:focus-visible { outline: 3px solid var(--jh-focus) !important; outline-offset: 3px !important; }
-[aria-invalid="true"] { border-color: #b42332 !important; }
-button:not(:disabled) { cursor: pointer; }
-a { text-underline-offset: .2em; }
-img, svg { max-width: 100%; }
-.skip-to-content { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 12px 16px; color: white; background: var(--jh-primary); transform: translateY(-150%); border-radius: 10px; }
+/* iPhones zoom the page when a field's text is smaller than this. */
+@media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+
+@layer components {
+  .jh-container { width: min(100% - 2rem, var(--jh-page)); margin-inline: auto; }
+  .jh-skeleton { border-radius: var(--jh-control-radius); background: linear-gradient(90deg, var(--color-gray-200) 0%, var(--color-gray-50) 45%, var(--color-gray-200) 90%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
+  .jh-rise { animation: rise .5s var(--jh-ease) both; }
+}
+.skip-to-content { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 12px 16px; color: white; background: var(--jh-ink); transform: translateY(-150%); border-radius: var(--jh-control-radius); }
 .skip-to-content:focus { transform: translateY(0); }
 
-/* Shared public shell and navigation. */
-.jh-public { background: var(--jh-canvas); min-height: 100vh; }
-.jh-container { width: min(100% - 2rem, 1280px); margin-inline: auto; }
-.jh-site-header { position: sticky; top: 0; z-index: 45; height: 62px; border-bottom: 1px solid #1f2937; background: #000000; color: #ffffff; }
-.jh-header-inner { height: 100%; display: flex; align-items: center; gap: 20px; }
-.jh-logo { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; letter-spacing: -.03em; color: #ffffff; white-space: nowrap; text-decoration: none; }
-.jh-logo:hover { color: #f3f4f6; }
-.jh-logo-mark { width: 30px; height: 30px; background: #111827; border: 1px solid #374151; border-radius: 7px; display: grid; place-items: center; color: white; }
-.text-\[\#66798a\] { color: #596d7e; }
-.text-\[\#7895ad\] { color: #516c83; }
-.jh-nav { display: flex; align-items: center; gap: 4px; }
-.jh-nav.hidden { display: none; }
-@media (min-width: 1024px) {
-  .jh-nav.lg\:flex { display: flex; }
-}
-.jh-nav-link { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 9999px; font-size: 12.5px; color: #9ca3af; font-weight: 500; transition: background-color .18s, color .18s; }
-.jh-nav-link:hover { color: #ffffff; background: rgba(255,255,255,0.08); }
-.jh-nav-link[data-active="true"] { background: #ffffff; color: #000000; font-weight: 600; }
-.jh-button { display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-height: 34px; border: 1px solid transparent; border-radius: 8px; background: #000000; padding: 6px 14px; font-size: 12px; font-weight: 600; color: white; transition: background-color .2s; }
-.jh-button:hover { background: #262626; }
-.jh-button--outline { background: white; color: #111827; border-color: #e5e7eb; }
-.jh-button--outline:hover { background: #f9fafb; border-color: #d1d5db; }
-.jh-button--ghost { background: transparent; color: #ffffff; }
-.jh-button--ghost:hover { background: rgba(255,255,255,0.1); }
-/* In a layer, so that classes such as lg:hidden can still hide the button. */
-@layer components {
-  .jh-icon-button { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid #27272a; border-radius: 8px; background: #111827; color: #ffffff; }
-  .jh-icon-button:hover { background: #1f2937; }
-}
-.jh-mobile-panel { border-top: 1px solid #1f2937; background: #0a0a0a; color: white; box-shadow: 0 20px 30px rgba(0,0,0,.5); }
-.jh-mobile-panel .jh-nav-link { display: flex; width: 100%; border-radius: 8px; }
-.jh-footer { border-top: 1px solid #e5e7eb; background: white; }
-.jh-panel { border: 1px solid #e5e7eb; border-radius: 16px; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.035); }
-.jh-kicker { font-size: 11px; line-height: 1.5; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #596d7e; }
-
-/* Workspaces use the same surface, radius, typography and navigation geometry. */
-.jobhub-workspace { min-height: 100vh; background: var(--jh-canvas); }
-.jh-workspace-shell { min-height: calc(100vh - 72px); display: flex; }
-.jh-workspace-sidebar { width: 250px; flex: 0 0 250px; border-right: 1px solid var(--jh-border); background: white; padding: 22px 14px; }
-.jh-workspace-nav { display: grid; gap: 3px; }
-.jh-sidebar-link { display: flex; align-items: center; gap: 11px; min-height: 43px; border-radius: 9px; padding: 10px 12px; font-size: 14px; font-weight: 550; color: var(--jh-secondary); }
-.jh-sidebar-link:hover { color: #000000; background: #f3f4f6; }
-.jh-sidebar-link[aria-current="page"] { color: #000000; background: #f3f4f6; font-weight: 680; }
-.jh-sidebar-label { padding: 8px 12px; font-size: 11px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: #8999a7; }
-.jh-workspace-main { min-width: 0; flex: 1; }
-.jh-workspace-inner { width: min(100%, 1450px); margin: 0 auto; padding: 28px clamp(16px, 3vw, 42px) 72px; }
-.jobhub-workspace .font-black { font-weight: 700; }
-.jobhub-workspace .rounded-3xl, .jobhub-workspace .rounded-\[2rem\] { border-radius: 14px; }
-.jobhub-workspace .shadow-2xl, .jobhub-workspace .shadow-xl { box-shadow: var(--shadow-card); }
-.jobhub-workspace .backdrop-blur, .jobhub-workspace .backdrop-blur-xl { backdrop-filter: none; }
-.jobhub-workspace [data-slot="card"] { border-color: var(--jh-border); box-shadow: var(--shadow-card); }
-.jobhub-workspace :is(input,select,textarea) { max-width: 100%; }
+/* Workspace tables */
 .jobhub-workspace table { width: 100%; border-collapse: collapse; }
-.jobhub-workspace th { font-weight: 650; color: var(--jh-secondary); }
-.jobhub-workspace th, .jobhub-workspace td { text-align: left; border-bottom: 1px solid var(--jh-border); }
-@media (max-width: 1023px) {
-  .jh-workspace-sidebar { position: fixed; z-index: 65; left: 0; top: 0; height: 100dvh; width: min(300px, 86vw); transform: translateX(-105%); transition: transform .2s; overflow-y: auto; box-shadow: 15px 0 35px rgba(12,37,60,.08); }
-  .jh-workspace-sidebar[data-open="true"] { transform: translateX(0); }
-  .jh-workspace-inner { padding-top: 20px; }
-}
-@media (min-width: 1024px) { .jh-workspace-sidebar { position: sticky; top: 72px; height: calc(100vh - 72px); overflow-y: auto; } }
+.jobhub-workspace th, .jobhub-workspace td { text-align: left; border-bottom: 1px solid var(--jh-line); }
 
-/* Loading, feedback and legacy compatibility utilities. */
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-.skeleton, .jh-skeleton { border-radius: 8px; background: linear-gradient(90deg,#e8edf3 0%,#f5f8fb 45%,#e8edf3 90%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
-.jh-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 240px; border: 1px dashed var(--jh-border); border-radius: 14px; background: white; padding: 36px; text-align: center; }
-.jh-state h2 { color: var(--jh-ink); font-size: 18px; font-weight: 700; }
-.jh-state p { max-width: 440px; color: var(--jh-muted); font-size: 14px; line-height: 1.6; }
-.jobhub-page-bg { background: var(--jh-canvas); }
-.card-base { background: white; border: 1px solid var(--jh-border); border-radius: 14px; box-shadow: var(--shadow-card); }
-.card-elevated { background: white; border: 1px solid var(--jh-border); border-radius: 14px; box-shadow: var(--shadow-elevated); }
-.glass { background: rgba(255,255,255,.96); border: 1px solid var(--jh-border); }
-.gradient-text { color: var(--jh-primary); }
-.truncate-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.truncate-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-.animate-fade-in { animation: fadeIn .3s ease-out both; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: #c5d0da; border-radius: 20px; }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
-/* Reference Design Tokens */
-.jh-badge-green { background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 600; padding: 1.5px 7px; border-radius: 9999px; }
-.jh-badge-gray { background: #f3f4f6; color: #4b5563; font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 6px; }
-.jh-card-reference {
-  background: #ffffff;
-  border: 1px solid #eaecf0;
-  border-radius: 16px;
-  padding: 18px 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.jh-card-reference:hover {
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
-  border-color: #d0d5dd;
-  transform: translateY(-1px);
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--jh-line-strong); border-radius: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

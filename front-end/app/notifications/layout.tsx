@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 
 export default function CompanyLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#E3E3E3]">
+    <div className="min-h-screen bg-canvas">
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />

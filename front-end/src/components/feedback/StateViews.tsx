@@ -2,10 +2,18 @@
 import Link from "next/link";
 import { AlertCircle, Inbox, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/src/components/ui/button";
 
-export function EmptyState({ title = "Nothing here yet", description = "New items will appear here when available.", actionLabel, actionHref, icon }: { title?: string; description?: string; actionLabel?: string; actionHref?: string; icon?: ReactNode }) {
-  return <div className="jh-state"><div className="rounded-xl bg-[#edf3f8] p-3 text-[#163b5c]">{icon || <Inbox size={24} />}</div><h2>{title}</h2><p>{description}</p>{actionLabel && actionHref && <Link href={actionHref} className="jh-button mt-2">{actionLabel}</Link>}</div>;
+const box = "flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-white p-8 text-center shadow-sm";
+
+export function EmptyState({ title = "Nothing here yet", description = "New items will appear here when available.", actionLabel, actionHref, icon, children }: { title?: string; description?: string; actionLabel?: string; actionHref?: string; icon?: ReactNode; children?: ReactNode }) {
+  return <div className={box}><div className="grid size-12 place-items-center rounded-full bg-brand-50 text-brand">{icon || <Inbox size={22} aria-hidden="true" />}</div>
+    {title && <h2 className="text-lg font-semibold text-ink">{title}</h2>}{description && <p className="max-w-md text-sm leading-6 text-ink-soft">{description}</p>}
+    {children && <div className="max-w-md text-sm leading-6 text-ink-soft">{children}</div>}
+    {actionLabel && actionHref && <Button asChild className="mt-2"><Link href={actionHref}>{actionLabel}</Link></Button>}</div>;
 }
 export function ErrorState({ title = "Unable to load this content", description = "Please try again. If the issue continues, return to the previous page.", onRetry }: { title?: string; description?: string; onRetry?: () => void }) {
-  return <div role="alert" className="jh-state"><AlertCircle size={27} className="text-[#b42332]" /><h2>{title}</h2><p>{description}</p>{onRetry && <button type="button" className="jh-button mt-2" onClick={onRetry}><RefreshCw size={16} /> Try again</button>}</div>;
+  return <div role="alert" className={box}><div className="grid size-12 place-items-center rounded-full bg-red-50 text-destructive"><AlertCircle size={22} aria-hidden="true" /></div>
+    <h2 className="text-lg font-semibold text-ink">{title}</h2><p className="max-w-md text-sm leading-6 text-ink-soft">{description}</p>
+    {onRetry && <Button type="button" variant="outline" className="mt-2" onClick={onRetry}><RefreshCw /> Try again</Button>}</div>;
 }

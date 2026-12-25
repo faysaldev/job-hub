@@ -19,8 +19,8 @@ const AVAILABLE = { immediately: "available now", "1-week": "available in 1 week
 function Person({ person, job, full }: { person: TalentPerson; job?: WorkspaceJob; full: boolean }) {
   const [writing, setWriting] = useState(false);
   const facts = [LEVELS[person.experienceLevel || ""], person.totalExperience, person.userLocation, AVAILABLE[person.availability || ""]].filter(Boolean).join(" · "), pay = person.expectedPay;
-  return <li className="p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-[#163B5C]">{person.designation || "No headline shown"}</h3>{facts && <p className="mt-0.5 text-sm text-slate-600">{facts}</p>}
-    {pay && <p className="mt-0.5 text-sm text-slate-600">Hopes for {pay.currency} {pay.min.toLocaleString("en-US")}{pay.max ? ` – ${pay.max.toLocaleString("en-US")}` : " or more"} a year</p>}</div>{person.match && <MatchBadge match={person.match} />}</div>
+  return <li className="p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold text-ink">{person.designation || "No headline shown"}</h3>{facts && <p className="mt-0.5 text-sm text-gray-600">{facts}</p>}
+    {pay && <p className="mt-0.5 text-sm text-gray-600">Hopes for {pay.currency} {pay.min.toLocaleString("en-US")}{pay.max ? ` – ${pay.max.toLocaleString("en-US")}` : " or more"} a year</p>}</div>{person.match && <MatchBadge match={person.match} />}</div>
     <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Skills">{person.skills.slice(0, 15).map((skill) => <li key={skill} className={ui.chip}>{skill}</li>)}</ul>{person.badges.length > 0 && <div className="mt-3"><BadgeList skills={person.badges} /></div>}
     {writing ? <OfferForm talentId={person.talentId} job={job} onClose={() => setWriting(false)} /> : <button type="button" className={`${ui.secondary} mt-4`} disabled={full} onClick={() => setWriting(true)}>Offer to talk</button>}</li>;
 }
@@ -38,9 +38,9 @@ function Find() {
     <label className={ui.label}>Skill<input className={ui.input} maxLength={100} value={text.skill} onChange={(event) => setText({ ...text, skill: event.target.value })} /></label><label className={ui.label}>Location<input className={ui.input} maxLength={100} value={text.location} onChange={(event) => setText({ ...text, location: event.target.value })} /></label>
     <button className={`${ui.primary} sm:w-fit`}>Search</button></form>
     {full && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">You have sent all {data.plan.limit} offers in your plan this month. <Link href="/recruiter/billing" className="font-semibold underline">See plans</Link></p>}
-    <section className={`overflow-hidden rounded-xl border border-[#d9e3ea] bg-white ${isFetching && !isLoading ? "opacity-70" : ""}`} aria-label="People open to offers"><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="people" />
-      {data && !data.people.length && <p className="p-10 text-center text-sm text-slate-600">Nobody matches right now. Try fewer filters, or come back later.</p>}
-      {!!data?.people.length && <ul className="divide-y divide-slate-100">{data.people.map((person) => <Person key={`${person.talentId}-${filters.jobId || ""}`} person={person} full={full} job={open.find((job) => job._id === filters.jobId)} />)}</ul>}
+    <section className={`overflow-hidden rounded-xl border border-line bg-white ${isFetching && !isLoading ? "opacity-70" : ""}`} aria-label="People open to offers"><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="people" />
+      {data && !data.people.length && <p className="p-10 text-center text-sm text-gray-600">Nobody matches right now. Try fewer filters, or come back later.</p>}
+      {!!data?.people.length && <ul className="divide-y divide-gray-100">{data.people.map((person) => <Person key={`${person.talentId}-${filters.jobId || ""}`} person={person} full={full} job={open.find((job) => job._id === filters.jobId)} />)}</ul>}
       <Pager pagination={data?.pagination} busy={isFetching} onPage={(page) => change({ page })} /></section></>;
 }
 const STATUS = { sent: "Waiting for an answer", accepted: "Accepted", declined: "Declined", expired: "No answer", withdrawn: "Withdrawn" };
@@ -49,8 +49,8 @@ function Sent() {
   const [withdraw, { isLoading: saving }] = useWithdrawOfferMutation();
   if (!data) return <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="offers" />;
   if (!data.offers.length) return <Empty>You have not sent any offers yet.</Empty>;
-  return <ul className="space-y-4">{data.offers.map((offer) => <li key={offer._id} className={ui.card}><div className="flex flex-wrap items-start justify-between gap-3"><div className="text-sm"><h3 className="font-semibold text-[#163B5C]">{offer.person?.name || offer.seen.designation || "Anonymous candidate"}</h3>
-    {offer.person?.email && <a href={`mailto:${offer.person.email}`} className="text-[#163B5C] underline">{offer.person.email}</a>}<p className="mt-1 text-slate-600">{offer.title} · {payText(offer)}</p><p className="mt-1 text-slate-600">{offer.seen.skills.slice(0, 8).join(", ")}</p></div>
+  return <ul className="space-y-4">{data.offers.map((offer) => <li key={offer._id} className={ui.card}><div className="flex flex-wrap items-start justify-between gap-3"><div className="text-sm"><h3 className="font-semibold text-ink">{offer.person?.name || offer.seen.designation || "Anonymous candidate"}</h3>
+    {offer.person?.email && <a href={`mailto:${offer.person.email}`} className="text-ink underline">{offer.person.email}</a>}<p className="mt-1 text-gray-600">{offer.title} · {payText(offer)}</p><p className="mt-1 text-gray-600">{offer.seen.skills.slice(0, 8).join(", ")}</p></div>
     <span className={ui.chip}>{STATUS[offer.status]}{offer.status === "sent" ? `, ${daysLeft(offer.expiresAt)} days left` : ""}</span></div>
     {offer.status === "accepted" && offer.person?._id && <div className="mt-4 flex gap-2"><Link href="/recruiter/messages" className={ui.primary}>Open messages</Link>{offer.person.profileId && <Link href={`/candidates/${offer.person.profileId}`} className={ui.secondary}>View profile</Link>}</div>}
     {offer.status === "sent" && <button type="button" className={`${ui.secondary} mt-4`} disabled={saving} onClick={async () => { if (!await confirmAction({ title: "Withdraw this offer?", description: "It still counts towards this month.", confirmLabel: "Withdraw offer", danger: true })) return;

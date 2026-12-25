@@ -426,26 +426,26 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
   return (
     <div className="grid h-full grid-cols-1 gap-0 lg:grid-cols-[360px_1fr]">
       {/* ── Conversations Sidebar ────────────────────────────────────── */}
-      <div className="flex flex-col overflow-hidden border-r border-[#163B5C]/10 bg-white">
-        <div className="space-y-3 border-b border-[#E1E8EF]/70 bg-gradient-to-r from-[#163B5C]/8 to-[#516C83]/8 px-5 py-4">
+      <div className="flex flex-col overflow-hidden border-r border-line bg-white">
+        <div className="space-y-3 border-b border-line bg-canvas px-5 py-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-widest text-[#516C83]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
               Inbox
             </p>
-            <h3 className="flex items-center gap-2 font-black text-[#163B5C]">
+            <h3 className="flex items-center gap-2 font-semibold text-ink">
               <MessageSquare className="h-5 w-5" />
               {viewerRole === "recruiter" ? "Candidate Chats" : "Recruiter Chats"}
             </h3>
           </div>
           <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-4 h-4 w-4 text-[#516C83]" />
+            <Search className="pointer-events-none absolute left-4 h-4 w-4 text-ink-soft" />
             <input
               type="text"
               placeholder="Type the name and hit enter"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="h-11 w-full rounded-2xl border border-transparent bg-white/80 pl-11 pr-4 text-sm font-semibold text-[#163B5C] outline-none transition-all placeholder:text-[#516C83]/55 focus:border-[#163B5C]/15 focus:bg-white focus:ring-2 focus:ring-[#163B5C]/10"
+              className="h-11 w-full rounded-2xl border border-transparent bg-white/80 pl-11 pr-4 text-sm font-semibold text-ink outline-none transition-all placeholder:text-ink-soft focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
             />
           </div>
         </div>
@@ -455,15 +455,15 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
             [1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-20 w-full animate-pulse rounded-2xl bg-[#F4F7F8]"
+                className="h-20 w-full animate-pulse rounded-2xl bg-canvas"
               />
             ))
           ) : conversations.length === 0 ? (
             <div className="py-12 text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl bg-[#163B5C]/10">
-                <MessageSquare className="h-7 w-7 text-[#163B5C]/45" />
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl bg-brand-50">
+                <MessageSquare className="h-7 w-7 text-ink-soft" />
               </div>
-              <p className="text-sm font-semibold text-[#516C83]">
+              <p className="text-sm font-semibold text-ink-soft">
                 No conversations yet
               </p>
             </div>
@@ -478,13 +478,13 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                   onClick={() => selectConversation(conv._id)}
                   className={`w-full rounded-3xl p-3 text-left transition-all duration-200 ${
                     isSelected
-                      ? "bg-[#163B5C] text-white shadow-lg shadow-[#163B5C]/15"
-                      : "border border-transparent hover:border-[#163B5C]/10 hover:bg-[#F6F8FB]"
+                      ? "bg-ink text-white shadow-lg "
+                      : "border border-transparent hover:border-brand-300 hover:bg-canvas"
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className={`h-11 w-11 flex-shrink-0 overflow-hidden rounded-2xl border ${isSelected ? "border-white/20" : "border-[#163B5C]/10"}`}
+                      className={`h-11 w-11 flex-shrink-0 overflow-hidden rounded-2xl border ${isSelected ? "border-white/20" : "border-line"}`}
                     >
                       {other?.image ? (
                         <img
@@ -493,41 +493,41 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#163B5C]/10">
-                          <User className="h-5 w-5 text-[#163B5C]" />
+                        <div className="flex h-full w-full items-center justify-center bg-brand-50">
+                          <User className="h-5 w-5 text-ink" />
                         </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-center mb-0.5">
                         <h4
-                          className={`truncate text-sm font-black ${isSelected ? "text-white" : "text-[#163B5C]"}`}
+                          className={`truncate text-sm font-semibold ${isSelected ? "text-white" : "text-ink"}`}
                         >
                           {other?.name}
                         </h4>
                         <span
-                          className={`ml-1 flex-shrink-0 text-[10px] font-bold ${isSelected ? "text-white/60" : "text-[#516C83]/60"}`}
+                          className={`ml-1 flex-shrink-0 text-xs font-bold ${isSelected ? "text-white/60" : "text-ink-soft"}`}
                         >
                           {formatTime(conv.updatedAt)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <p
-                          className={`truncate text-xs font-semibold ${isSelected ? "text-white/80" : "text-[#516C83]"}`}
+                          className={`truncate text-xs font-semibold ${isSelected ? "text-white/80" : "text-ink-soft"}`}
                         >
                           {conv.role}
                         </p>
                         <Badge
-                          className={`${isSelected ? "bg-white/20 text-white" : "bg-[#163B5C]/5 text-[#163B5C]"} h-4 flex-shrink-0 rounded-full border-none px-2 py-0 text-[9px] font-black capitalize`}
+                          className={`${isSelected ?"bg-white/20 text-white" :"bg-canvas text-ink"} h-4 flex-shrink-0 border-none px-2 py-0 text-xs font-semibold capitalize`}
                         >
                           {conv.status?.replace(/_/g, " ")}
                         </Badge>
                       </div>
                       {conv.lastMessage && (
-                        <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${isSelected ? "text-white/70" : "text-[#516C83]"} ${!isSelected && conv.unreadCount ? "font-bold" : ""}`}>
+                        <p className={`mt-1 flex items-center justify-between gap-2 text-xs ${isSelected ? "text-white/70" : "text-ink-soft"} ${!isSelected && conv.unreadCount ? "font-bold" : ""}`}>
                           <span className="truncate">{conv.lastMessageSenderId === userId ? "You: " : ""}{conv.lastMessage}</span>
                           {!isSelected && !!conv.unreadCount && (
-                            <span aria-label={`${conv.unreadCount} unread`} className="flex-shrink-0 rounded-full bg-[#163B5C] px-1.5 text-[10px] font-black leading-4 text-white">
+                            <span aria-label={`${conv.unreadCount} unread`} className="flex-shrink-0 rounded-full bg-ink px-1.5 text-xs font-semibold leading-4 text-white">
                               {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
                             </span>
                           )}
@@ -543,13 +543,13 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
       </div>
 
       {/* ── Chat Window ──────────────────────────────────────────────── */}
-      <div className="flex flex-col overflow-hidden bg-[#F6F8FB]">
+      <div className="flex flex-col overflow-hidden bg-canvas">
         {selectedConv && otherParticipant ? (
           <>
             {/* Header */}
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-[#E1E8EF]/70 bg-white px-5 py-4">
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-line bg-white px-5 py-4">
               <div className="flex items-center gap-3">
-                <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-2xl border border-[#163B5C]/10 bg-[#F6F8FB]">
+                <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-2xl border border-line bg-canvas">
                   {otherParticipant.image ? (
                     <img
                       src={otherParticipant.image}
@@ -557,23 +557,23 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-[#163B5C]/5">
-                      <User className="h-4 w-4 text-[#163B5C]" />
+                    <div className="flex h-full w-full items-center justify-center bg-canvas">
+                      <User className="h-4 w-4 text-ink" />
                     </div>
                   )}
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-[#163B5C]">
+                  <h3 className="text-base font-semibold text-ink">
                     {otherParticipant.name}
                   </h3>
                   <div className="flex items-center gap-2">
                     {selectedConv.role && (
-                      <Badge className="h-5 rounded-full border-none bg-[#163B5C]/5 px-2 py-0 text-[10px] font-black text-[#163B5C]">
+                      <Badge className="h-5 border-none bg-canvas px-2 py-0 text-xs font-semibold text-ink">
                         {selectedConv.role}
                       </Badge>
                     )}
                     {selectedConv.status && (
-                      <Badge className="h-5 rounded-full border-none bg-[#E1E8EF]/70 px-2 py-0 text-[10px] font-black capitalize text-[#516C83]">
+                      <Badge className="h-5 border-none bg-canvas px-2 py-0 text-xs font-semibold capitalize text-ink-soft">
                         {selectedConv.status.replace(/_/g, " ")}
                       </Badge>
                     )}
@@ -584,7 +584,7 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
               <div className="flex items-center">
               <button
                 onClick={handleBlock}
-                className="rounded-2xl p-2 text-[#516C83] transition-all hover:bg-[#163B5C]/5"
+                className="rounded-2xl p-2 text-ink-soft transition-all hover:bg-canvas"
                 title="Block this person"
                 aria-label="Block this person"
               >
@@ -602,11 +602,11 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
 
             {/* Load-more button */}
             {pagination?.hasNext && (
-              <div className="flex flex-shrink-0 justify-center border-b border-[#E1E8EF]/70 bg-white/70 py-2">
+              <div className="flex flex-shrink-0 justify-center border-b border-line bg-white/70 py-2">
                 <button
                   onClick={loadMoreMessages}
                   disabled={isLoadingMore}
-                  className="flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-black text-[#163B5C] transition-all hover:bg-[#163B5C]/5"
+                  className="flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold text-ink transition-all hover:bg-canvas"
                 >
                   {isLoadingMore ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -622,18 +622,18 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
             <div
               ref={chatContainerRef}
               onScroll={handleScroll}
-              className="custom-scrollbar flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-[#F6F8FB] to-white p-5"
+              className="custom-scrollbar flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-canvas to-white p-5"
             >
               {isLoadingMsgs ? (
                 <div className="flex justify-center items-center h-full">
-                  <Loader2 className="h-6 w-6 text-[#163B5C] animate-spin" />
+                  <Loader2 className="h-6 w-6 text-ink animate-spin" />
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full py-10">
-                  <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-3xl bg-[#163B5C]/5">
-                    <MessageSquare className="h-7 w-7 text-[#163B5C]/30" />
+                  <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-3xl bg-canvas">
+                    <MessageSquare className="h-7 w-7 text-ink-soft" />
                   </div>
-                  <p className="text-xs text-[#516C83] font-medium">
+                  <p className="text-xs text-ink-soft font-medium">
                     No messages yet — say hello!
                   </p>
                 </div>
@@ -652,7 +652,7 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                       <div key={msg._id}>
                         {showDate && (
                           <div className="flex justify-center my-3">
-                            <span className="rounded-full bg-[#E1E8EF]/70 px-3 py-1 text-[10px] font-black text-[#516C83]">
+                            <span className="rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-ink-soft">
                               {formatDate(msg.createdAt)}
                             </span>
                           </div>
@@ -664,8 +664,8 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                           <div
                             className={`relative max-w-[78%] ${
                               isMe
-                                ? "rounded-3xl rounded-tr-md bg-[#163B5C] text-white"
-                                : "rounded-3xl rounded-tl-md border border-[#163B5C]/10 bg-white text-[#163B5C] shadow-sm"
+                                ? "rounded-3xl rounded-tr-md bg-ink text-white"
+                                : "rounded-3xl rounded-tl-md border border-line bg-white text-ink shadow-sm"
                             } px-4 py-3`}
                           >
                             {isEditing ? (
@@ -705,12 +705,12 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                                   ))}
                                 </div>
                                 <div className="flex items-center gap-1.5 flex-shrink-0 mb-[-2px]">
-                                  <span className="text-[9px] opacity-50">
+                                  <span className="text-xs opacity-50">
                                     {formatTime(msg.createdAt)}
                                   </span>
                                   {isMe && (
                                     <span
-                                      className={`text-[9px] opacity-60 ${msg.isRead ? "text-blue-300" : ""}`}
+                                      className={`text-xs opacity-60 ${msg.isRead ? "text-brand-300" : ""}`}
                                     >
                                       {msg.isRead ? "✓✓" : "✓"}
                                     </span>
@@ -720,10 +720,10 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                             )}
 
                             {!isEditing && isMe && (
-                              <div className="absolute -top-8 right-0 hidden items-center gap-1 rounded-2xl border border-[#163B5C]/10 bg-white px-1.5 py-1 shadow-lg group-hover:flex">
+                              <div className="absolute -top-8 right-0 hidden items-center gap-1 rounded-2xl border border-line bg-white px-1.5 py-1 shadow-lg group-hover:flex">
                                 <button
                                   onClick={() => startEdit(msg)}
-                                  className="p-1 text-[#516C83] hover:text-[#163B5C] hover:bg-gray-50 rounded-lg transition-all"
+                                  className="p-1 text-ink-soft hover:text-ink hover:bg-gray-50 rounded-lg transition-all"
                                 >
                                   <Pencil className="h-3 w-3" />
                                 </button>
@@ -746,17 +746,17 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
             </div>
 
             {/* Input */}
-            <div className="flex-shrink-0 border-t border-[#E1E8EF]/70 bg-white p-4">
-              {attachment && <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
+            <div className="flex-shrink-0 border-t border-line bg-white p-4">
+              {attachment && <div className="mb-2 flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-700">
                 <FileText className="h-4 w-4" /> <span className="truncate">{attachment.fileName}</span>
                 <button type="button" onClick={() => setAttachment(null)} aria-label="Remove attachment" className="ml-auto"><X className="h-4 w-4" /></button>
               </div>}
               <input ref={fileRef} type="file" className="sr-only" accept=".jpg,.jpeg,.png,.webp,.pdf,.docx"
                 aria-label="Choose message attachment" onChange={(event) => { void handleAttachment(event.target.files?.[0]); event.target.value = ""; }}/>
 
-              <div className="flex gap-2 rounded-3xl border border-[#163B5C]/10 bg-[#F6F8FB] p-2 shadow-inner">
+              <div className="flex gap-2 rounded-3xl border border-line bg-canvas p-2 shadow-inner">
                 <button type="button" aria-label="Attach a private file" title="Attach a file" disabled={isUploadingFile || isSending}
-                  onClick={() => fileRef.current?.click()} className="rounded-xl p-2 text-[#163B5C] hover:bg-white focus-visible:ring-2 focus-visible:ring-[#163B5C]">
+                  onClick={() => fileRef.current?.click()} className="rounded-xl p-2 text-ink hover:bg-white focus-visible:ring-2 focus-visible:ring-brand">
                   {isUploadingFile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
                 </button>
                 <input
@@ -764,12 +764,12 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
                   type="text"
                   placeholder="Type a message..."
                   onKeyDown={handleKeyPress}
-                  className="h-11 flex-1 border-none bg-transparent px-3 text-sm text-[#163B5C] placeholder:text-[#516C83]/50 outline-none focus:outline-none focus:ring-0 shadow-none"
+                  className="h-11 flex-1 border-none bg-transparent px-3 text-sm text-ink placeholder:text-ink-soft outline-none focus:outline-none focus:ring-0 shadow-none"
                 />
                 <Button
                   onClick={handleSendMessage}
                   disabled={isSending || isUploadingFile}
-                  className="h-11 w-11 flex-shrink-0 rounded-2xl bg-[#163B5C] p-0 text-white hover:bg-[#0C2C48]"
+                  className="h-11 w-11 flex-shrink-0 bg-ink p-0 text-white hover:bg-ink-hover"
                 >
                   <Send className="h-4 w-4" />
                 </Button>
@@ -777,12 +777,12 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
             </div>
           </>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center bg-[#F6F8FB] p-8 text-center">
-            <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#163B5C]/5">
-              <MessageSquare className="h-8 w-8 text-[#163B5C]/40" />
+          <div className="flex flex-1 flex-col items-center justify-center bg-canvas p-8 text-center">
+            <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-canvas">
+              <MessageSquare className="h-8 w-8 text-ink-soft" />
             </div>
-            <h3 className="text-xl font-black text-[#163B5C]">Your Messages</h3>
-            <p className="mt-2 max-w-[240px] text-sm text-[#516C83]">
+            <h3 className="text-xl font-semibold text-ink">Your Messages</h3>
+            <p className="mt-2 max-w-[240px] text-sm text-ink-soft">
               Select a conversation from the left to start chatting
             </p>
           </div>

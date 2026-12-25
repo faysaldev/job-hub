@@ -33,10 +33,10 @@ const ExperienceItem = memo(
 
     if (!editing) {
       return (
-        <div className="group border-l-4 border-[#163B5C] pl-6 py-1 relative">
+        <div className="group border-l border-line-strong pl-6 py-1 relative">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
-            <h4 className="text-xl font-bold text-[#163B5C]">{field.title}</h4>
-            <div className="flex items-center gap-2 px-3 py-1 bg-[#163B5C]/5 rounded-full text-sm font-semibold text-[#516C83]">
+            <h4 className="text-xl font-bold text-ink">{field.title}</h4>
+            <div className="flex items-center gap-2 px-3 py-1 bg-canvas rounded-full text-sm font-semibold text-ink-soft">
               <Clock className="h-3.5 w-3.5" />
               {field.startDate
                 ? new Date(field.startDate).toLocaleDateString(undefined, {
@@ -55,11 +55,11 @@ const ExperienceItem = memo(
                   : ""}
             </div>
           </div>
-          <p className="text-lg font-semibold text-[#516C83] flex items-center gap-2 mt-1">
+          <p className="text-lg font-semibold text-ink-soft flex items-center gap-2 mt-1">
             <Briefcase className="h-4 w-4" /> {field.company}
           </p>
           {field.description && (
-            <p className="text-[#163B5C]/80 leading-relaxed bg-gray-50/50 p-4 rounded-xl border border-gray-100 mt-2">
+            <p className="text-ink leading-relaxed bg-gray-50/50 p-4 rounded-xl border border-gray-100 mt-2">
               {field.description}
             </p>
           )}
@@ -68,7 +68,7 @@ const ExperienceItem = memo(
     }
 
     return (
-      <div className="group border-l-4 border-[#163B5C] pl-6 py-1 relative">
+      <div className="group border-l border-line-strong pl-6 py-1 relative">
         <button
           type="button"
           onClick={() => onRemove(index)}
@@ -82,12 +82,12 @@ const ExperienceItem = memo(
             <Input
               {...register(`experience.${index}.title`)}
               placeholder="Job Title"
-              className="font-bold text-[#163B5C] border-[#516C83]/30 focus:border-[#163B5C]"
+             
             />
             <Input
               {...register(`experience.${index}.company`)}
               placeholder="Company"
-              className="border-[#516C83]/30 focus:border-[#163B5C]"
+             
             />
           </div>
           <div className="space-y-4">
@@ -102,11 +102,11 @@ const ExperienceItem = memo(
                     placeholderText="Start Date"
                     dateFormat="MM/yyyy"
                     showMonthYearPicker
-                    className="flex h-10 w-full rounded-md border border-[#516C83]/30 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#163B5C]"
+                    className="flex h-10 w-full rounded-md border border-line bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                 )}
               />
-              <span className="text-[#516C83]">-</span>
+              <span className="text-ink-soft">-</span>
               <Controller
                 control={control}
                 name={`experience.${index}.endDate`}
@@ -118,7 +118,7 @@ const ExperienceItem = memo(
                     dateFormat="MM/yyyy"
                     showMonthYearPicker
                     disabled={isCurrent}
-                    className="flex h-10 w-full rounded-md border border-[#516C83]/30 bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#163B5C] disabled:opacity-50"
+                    className="flex h-10 w-full rounded-md border border-line bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
                   />
                 )}
               />
@@ -128,11 +128,11 @@ const ExperienceItem = memo(
                 type="checkbox"
                 {...register(`experience.${index}.current`)}
                 id={`current-${field.id}`}
-                className="rounded border-[#163B5C] text-[#163B5C] focus:ring-[#163B5C]"
+                className="rounded border-ink text-ink focus:ring-brand"
               />
               <label
                 htmlFor={`current-${field.id}`}
-                className="text-sm font-medium text-[#516C83]"
+                className="text-sm font-medium text-ink-soft"
               >
                 I am currently working here
               </label>
@@ -142,7 +142,7 @@ const ExperienceItem = memo(
             <textarea
               {...register(`experience.${index}.description`)}
               placeholder="Describe your achievements and responsibilities..."
-              className="w-full p-4 border border-[#516C83]/30 rounded-xl focus:ring-[#163B5C] bg-gray-50 min-h-[100px]"
+              className="w-full p-4 border border-line rounded-xl focus:ring-brand bg-gray-50 min-h-[100px]"
             />
           </div>
         </div>
@@ -188,20 +188,20 @@ const AddExperienceForm = memo(({ onAdd }: { onAdd: (exp: any) => void }) => {
   }, [startDate, endDate, current, onAdd]);
 
   return (
-    <div className="mt-10 p-6 bg-[#E1E8EF]/30 rounded-2xl border-2 border-dashed border-[#516C83]/30">
-      <h4 className="text-lg font-bold text-[#163B5C] mb-6 flex items-center gap-2">
+    <div className="mt-10 p-6 bg-canvas rounded-2xl border-2 border-dashed border-line">
+      <h4 className="text-lg font-bold text-ink mb-6 flex items-center gap-2">
         <Plus className="h-5 w-5" /> Add New Experience
       </h4>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Input
           ref={titleRef}
           placeholder="Job Title"
-          className="border-[#516C83]/30"
+         
         />
         <Input
           ref={companyRef}
           placeholder="Company Name"
-          className="border-[#516C83]/30"
+         
         />
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
@@ -210,11 +210,11 @@ const AddExperienceForm = memo(({ onAdd }: { onAdd: (exp: any) => void }) => {
               checked={current}
               onChange={(e) => setCurrent(e.target.checked)}
               id="new-exp-current"
-              className="rounded border-[#163B5C] text-[#163B5C]"
+              className="rounded border-ink text-ink"
             />
             <label
               htmlFor="new-exp-current"
-              className="text-sm font-medium text-[#516C83]"
+              className="text-sm font-medium text-ink-soft"
             >
               Currently working here
             </label>
@@ -226,9 +226,9 @@ const AddExperienceForm = memo(({ onAdd }: { onAdd: (exp: any) => void }) => {
               placeholderText="Start Date"
               dateFormat="MM/yyyy"
               showMonthYearPicker
-              className="flex h-10 w-full rounded-md border border-[#516C83]/30 bg-background px-3 py-2 text-sm"
+              className="flex h-10 w-full rounded-md border border-line bg-background px-3 py-2 text-sm"
             />
-            <span className="text-[#516C83]">-</span>
+            <span className="text-ink-soft">-</span>
             <DatePicker
               selected={endDate}
               onChange={setEndDate}
@@ -236,7 +236,7 @@ const AddExperienceForm = memo(({ onAdd }: { onAdd: (exp: any) => void }) => {
               dateFormat="MM/yyyy"
               showMonthYearPicker
               disabled={current}
-              className="flex h-10 w-full rounded-md border border-[#516C83]/30 bg-background px-3 py-2 text-sm disabled:opacity-50"
+              className="flex h-10 w-full rounded-md border border-line bg-background px-3 py-2 text-sm disabled:opacity-50"
             />
           </div>
         </div>
@@ -244,13 +244,13 @@ const AddExperienceForm = memo(({ onAdd }: { onAdd: (exp: any) => void }) => {
           <textarea
             ref={descRef}
             placeholder="Describe your achievements and responsibilities..."
-            className="w-full p-4 border border-[#516C83]/30 rounded-xl bg-gray-50 min-h-[100px]"
+            className="w-full p-4 border border-line rounded-xl bg-gray-50 min-h-[100px]"
           />
         </div>
         <Button
           type="button"
           onClick={handleAdd}
-          className="h-12 rounded-2xl bg-[#163B5C] px-8 font-black text-white shadow-xl shadow-[#163B5C]/20 transition-all hover:-translate-y-0.5 hover:bg-[#516C83]"
+          className="h-12 bg-ink px-8 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
         >
           <Plus className="h-4 w-4 mr-2" /> Add to Profile
         </Button>
@@ -272,12 +272,12 @@ const ExperienceSection = memo(({ editing }: ExperienceSectionProps) => {
   const handleAdd = useCallback((exp: any) => append(exp), [append]);
 
   return (
-    <Card className="p-8 border-[#516C83]/30 bg-white shadow-lg rounded-2xl">
+    <Card className="p-8 border-line bg-white">
       <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 bg-[#163B5C]/10 rounded-xl">
-          <Briefcase className="h-5 w-5 text-[#163B5C]" />
+        <div className="p-2 bg-brand-50 rounded-xl">
+          <Briefcase className="h-5 w-5 text-ink" />
         </div>
-        <h3 className="text-xl font-bold text-[#163B5C]">Work Experience</h3>
+        <h3 className="text-xl font-bold text-ink">Work Experience</h3>
       </div>
 
       <div className="space-y-8">
@@ -294,7 +294,7 @@ const ExperienceSection = memo(({ editing }: ExperienceSectionProps) => {
         {editing && <AddExperienceForm onAdd={handleAdd} />}
 
         {!editing && fields.length === 0 && (
-          <p className="text-[#516C83] italic text-center py-6 bg-gray-50 rounded-xl">
+          <p className="text-ink-soft italic text-center py-6 bg-gray-50 rounded-xl">
             No work experience added yet.
           </p>
         )}

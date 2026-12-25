@@ -1,0 +1,65 @@
+import { BadgeCheck, BarChart3, Bell, Briefcase, BriefcaseBusiness, Building2, CalendarDays, CreditCard, FileText, Gift, Globe, HandCoins, Heart, LayoutDashboard, MessageSquare, Plus, Radio, Search, Settings, ShieldCheck, Star, Target, UserRound, Users, type LucideIcon } from "lucide-react";
+
+export type NavLink = { href: string; label: string; icon: LucideIcon };
+export type NavGroup = { title: string; links: NavLink[] };
+
+/** The side menu of each workspace. */
+export const WORKSPACES: Record<"seeker" | "recruiter", { title: string; label: string; groups: NavGroup[] }> = {
+  seeker: { title: "My career", label: "Candidate", groups: [
+    { title: "Job search", links: [
+      { href: "/job-seeker", label: "Overview", icon: LayoutDashboard },
+      { href: "/job", label: "Browse jobs", icon: Search },
+      { href: "/job-seeker/recommended", label: "Jobs for you", icon: Target },
+      { href: "/job/saved", label: "Saved jobs", icon: Heart },
+      { href: "/job-seeker/search-alerts", label: "Search alerts", icon: Bell },
+    ] },
+    { title: "In progress", links: [
+      { href: "/job-seeker/applications", label: "My applications", icon: FileText },
+      { href: "/job-seeker/interviews", label: "Interviews", icon: CalendarDays },
+      { href: "/job-seeker/messages", label: "Messages", icon: MessageSquare },
+      { href: "/job-seeker/offers", label: "Offers to talk", icon: HandCoins },
+    ] },
+    { title: "Stand out", links: [
+      { href: "/job-seeker/profile", label: "My profile", icon: UserRound },
+      { href: "/job-seeker/tests", label: "Skill tests", icon: BadgeCheck },
+      { href: "/events", label: "Hiring events", icon: Radio },
+      { href: "/referrals", label: "Referrals", icon: Gift },
+      { href: "/job-seeker/reviews", label: "My reviews", icon: Star },
+    ] },
+    { title: "Account", links: [
+      { href: "/notifications", label: "Notifications", icon: Bell },
+      { href: "/job-seeker/privacy", label: "Privacy settings", icon: ShieldCheck },
+      { href: "/job-seeker/settings", label: "Account settings", icon: Settings },
+    ] },
+  ] },
+  recruiter: { title: "Recruiting", label: "Recruiter", groups: [
+    { title: "Hiring", links: [
+      { href: "/recruiter", label: "Overview", icon: LayoutDashboard },
+      { href: "/recruiter/create-job", label: "Create job", icon: Plus },
+      { href: "/recruiter/jobs", label: "Job listings", icon: BriefcaseBusiness },
+      { href: "/recruiter/applicants", label: "Applicants", icon: Users },
+      { href: "/recruiter/interview-schedule", label: "Interviews", icon: CalendarDays },
+      { href: "/recruiter/messages", label: "Messages", icon: MessageSquare },
+    ] },
+    { title: "Find people", links: [
+      { href: "/recruiter/talent", label: "Offers to talk", icon: HandCoins },
+      { href: "/events", label: "Hiring events", icon: Radio },
+      { href: "/recruiter/referrals", label: "Referrals", icon: Gift },
+      { href: "/recruiter/tests", label: "Skill tests", icon: BadgeCheck },
+    ] },
+    { title: "Company", links: [
+      { href: "/recruiter/company", label: "Company profile", icon: Building2 },
+      { href: "/recruiter/careers", label: "Careers page", icon: Globe },
+      { href: "/recruiter/team", label: "Team access", icon: UserRound },
+      { href: "/recruiter/templates", label: "Templates", icon: FileText },
+      { href: "/recruiter/reviews", label: "Reviews", icon: Star },
+      { href: "/recruiter/analytics", label: "Analytics", icon: BarChart3 },
+    ] },
+    { title: "Account", links: [
+      { href: "/notifications", label: "Notifications", icon: Bell },
+      { href: "/recruiter/billing", label: "Plans & billing", icon: CreditCard },
+      { href: "/recruiter/settings", label: "Account settings", icon: Settings },
+      { href: "/job", label: "Browse jobs", icon: Briefcase },
+    ] },
+  ] },
+};

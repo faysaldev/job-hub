@@ -19,5 +19,5 @@ export default function ReferButton({ jobId, className }: { jobId: string; class
     } catch (error: unknown) { toast.error(apiErrorMessage(error, "The link could not be made")); }
   };
   return <div className="space-y-2"><button type="button" className={className} disabled={isLoading} onClick={() => void make()}><Gift size={16} aria-hidden="true" />{isLoading ? "Making your link…" : "Refer someone"}</button>
-    {link && <input readOnly aria-label="Your referral link" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700" value={link} onFocus={(event) => event.target.select()} />}</div>;
+    {link && <input readOnly aria-label="Your referral link" className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700" value={link} onFocus={(event) => event.target.select()} />}</div>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { ui } from "@/src/components/layout/workspaceUi";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -10,7 +11,7 @@ import { useUpdateCandidateEngagementMutation } from "@/src/redux/features/seeke
 import MatchBadge, { MatchSkills } from "./MatchBadge";
 import Pager from "./Pager";
 
-const secondary = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#163B5C] hover:bg-slate-50 disabled:opacity-50";
+const secondary = ui.secondary;
 function Candidate({ candidate }: { candidate: SuggestedCandidate }) {
   const [update, { isLoading }] = useUpdateCandidateEngagementMutation();
   const [bookmark, setBookmark] = useState(candidate.bookmark);
@@ -22,8 +23,8 @@ function Candidate({ candidate }: { candidate: SuggestedCandidate }) {
   };
   const facts = [candidate.userLocation, candidate.experienceLevel?.replace("-", " "), candidate.totalExperience].filter(Boolean).join(" · ");
   return <li className="p-5">
-    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold text-[#163B5C]">{candidate.name}</p>
-      <p className="mt-0.5 text-sm text-slate-600">{candidate.designation || "Headline not added"}</p>{facts && <p className="mt-0.5 text-xs text-slate-500">{facts}</p>}</div>
+    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold text-ink">{candidate.name}</p>
+      <p className="mt-0.5 text-sm text-gray-600">{candidate.designation || "Headline not added"}</p>{facts && <p className="mt-0.5 text-xs text-gray-500">{facts}</p>}</div>
       <MatchBadge match={candidate.match} /></div>
     <div className="my-4"><MatchSkills match={candidate.match} missingLabel="Not on their profile" /></div>
     <div className="flex flex-wrap gap-2"><Link className={secondary} href={`/candidates/${candidate._id}`}>View profile</Link>
@@ -37,16 +38,16 @@ export default function SuggestedCandidates({ jobId }: { jobId: string }) {
   const { data, isLoading, isFetching, isError, error, refetch } = useGetSuggestedCandidatesQuery({ jobId, page }, { refetchOnMountOrArgChange: true });
   if (data && !isFetching && page > Math.max(1, data.pagination.totalPages)) setPage(Math.max(1, data.pagination.totalPages));
   return <RecruiterLayout><div className="mx-auto max-w-4xl space-y-6 pb-12">
-    <header><Link href="/recruiter/jobs" className="text-sm font-medium text-[#456882] hover:underline">Back to job postings</Link>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#163B5C]">Suggested candidates{job?.data.title ? ` for ${job.data.title}` : ""}</h1>
-      <p className="mt-2 text-sm text-slate-600">People who chose to be found by recruiters and have not applied to this job. The score only compares their public profile with your job; read the profile before you decide.</p></header>
-    <section aria-label="Suggested candidates" className={`overflow-hidden rounded-xl border border-[#d9e3ea] bg-white ${isFetching && !isLoading ? "opacity-70" : ""}`}>
-      {isLoading && <div className="m-5 h-40 animate-pulse rounded-lg bg-slate-100" aria-label="Loading candidates" />}
+    <header><Link href="/recruiter/jobs" className="text-sm font-medium text-ink-soft hover:underline">Back to job postings</Link>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Suggested candidates{job?.data.title ? ` for ${job.data.title}` : ""}</h1>
+      <p className="mt-2 text-sm text-gray-600">People who chose to be found by recruiters and have not applied to this job. The score only compares their public profile with your job; read the profile before you decide.</p></header>
+    <section aria-label="Suggested candidates" className={`overflow-hidden rounded-xl border border-line bg-white ${isFetching && !isLoading ? "opacity-70" : ""}`}>
+      {isLoading && <div className="m-5 h-40 animate-pulse rounded-lg bg-gray-100" aria-label="Loading candidates" />}
       {isError && <p role="alert" className="p-5 text-sm text-red-700">{apiErrorMessage(error, "Could not load candidates.")} <button type="button" className="underline" onClick={() => void refetch()}>Retry</button></p>}
-      {data?.needsSkills && <p className="p-10 text-center text-sm text-slate-600"><Link className="font-semibold text-[#163B5C] underline" href={`/recruiter/jobs/${jobId}/edit`}>Add skills to this job</Link> to see matching candidates.</p>}
-      {data && !data.needsSkills && !data.candidates.length && <p className="p-10 text-center text-sm text-slate-600">No matching candidates yet. New people appear here as they join or update their profile.</p>}
-      {!!data?.candidates.length && <ul className="divide-y divide-slate-100">{data.candidates.map((candidate) => <Candidate key={candidate._id} candidate={candidate} />)}</ul>}
-      {!!data?.plan?.hidden && <p className="border-t border-slate-100 bg-slate-50 p-5 text-sm text-slate-700">Your plan shows the {data.plan.limit} best matches. {data.plan.hidden} more {data.plan.hidden === 1 ? "person matches" : "people match"} this job. <Link href="/recruiter/billing" className="font-semibold text-[#163B5C] underline">See plans</Link></p>}
+      {data?.needsSkills && <p className="p-10 text-center text-sm text-gray-600"><Link className="font-semibold text-ink underline" href={`/recruiter/jobs/${jobId}/edit`}>Add skills to this job</Link> to see matching candidates.</p>}
+      {data && !data.needsSkills && !data.candidates.length && <p className="p-10 text-center text-sm text-gray-600">No matching candidates yet. New people appear here as they join or update their profile.</p>}
+      {!!data?.candidates.length && <ul className="divide-y divide-gray-100">{data.candidates.map((candidate) => <Candidate key={candidate._id} candidate={candidate} />)}</ul>}
+      {!!data?.plan?.hidden && <p className="border-t border-gray-100 bg-gray-50 p-5 text-sm text-gray-700">Your plan shows the {data.plan.limit} best matches. {data.plan.hidden} more {data.plan.hidden === 1 ? "person matches" : "people match"} this job. <Link href="/recruiter/billing" className="font-semibold text-ink underline">See plans</Link></p>}
       <Pager pagination={data?.pagination} busy={isFetching} onPage={setPage} />
     </section>
   </div></RecruiterLayout>;

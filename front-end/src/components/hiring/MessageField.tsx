@@ -1,9 +1,10 @@
 "use client";
+import { ui } from "@/src/components/layout/workspaceUi";
 import { useRef } from "react";
 import { useGetTemplatesQuery } from "@/src/redux/features/hiring/hiringApi";
 
 const PLACEHOLDERS = { candidate_name: "Candidate name", job_title: "Job title", company_name: "Company name" };
-const field = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+const field = ui.field;
 /** Message text with placeholders, optionally started from a saved template. */
 export default function MessageField({ id, value, onChange, withTemplates, required }: {
   id: string; value: string; onChange: (text: string) => void; withTemplates?: boolean; required?: boolean;
@@ -23,9 +24,9 @@ export default function MessageField({ id, value, onChange, withTemplates, requi
         const rows = templates.filter((row) => row.builtIn === builtIn);
         return rows.length > 0 && <optgroup key={String(label)} label={String(label)}>{rows.map((row) => <option key={row._id} value={row._id}>{row.name}</option>)}</optgroup>;
       })}</select>}
-    <label htmlFor={id} className="block text-sm font-medium text-slate-700">Message</label>
+    <label htmlFor={id} className="block text-sm font-medium text-gray-700">Message</label>
     <textarea id={id} ref={area} className={`${field} min-h-36`} maxLength={3000} required={required} value={value} onChange={(event) => onChange(event.target.value)} />
-    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">Insert:{Object.entries(PLACEHOLDERS).map(([name, label]) =>
-      <button key={name} type="button" onClick={() => insert(name)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 font-medium text-[#163B5C] hover:bg-slate-50">{label}</button>)}</div>
+    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">Insert:{Object.entries(PLACEHOLDERS).map(([name, label]) =>
+      <button key={name} type="button" onClick={() => insert(name)} className="rounded-full border border-gray-300 bg-white px-2.5 py-1 font-medium text-ink hover:bg-gray-50">{label}</button>)}</div>
   </div>;
 }

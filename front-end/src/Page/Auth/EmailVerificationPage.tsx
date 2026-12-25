@@ -87,37 +87,37 @@ export default function EmailVerificationPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8fafc] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
       <div className="w-full max-w-[480px]">
         {/* Top Header */}
         <div className="mb-6 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight text-neutral-900"
+            className="inline-flex items-center gap-2 text-xl font-semibold tracking-tight text-gray-900"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-[#0284c7]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand">
               <BriefcaseBusiness size={20} />
             </span>
             JobHub
           </Link>
           <Link
             href="/auth"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-neutral-900 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors"
           >
             <ArrowLeft size={14} /> Back to sign in
           </Link>
         </div>
 
         {/* Card */}
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-7 sm:p-10 shadow-xs">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-sky-100 bg-sky-50 text-[#0369a1]">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-7 sm:p-10 shadow-xs">
+          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand">
             <Mail size={22} />
           </div>
 
-          <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
             Verify your email
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-neutral-500 sm:text-sm">
+          <p className="mt-2 text-xs leading-relaxed text-gray-500 sm:text-sm">
             We&apos;ve sent a six-digit verification code to your email. Enter it below to activate your account.
           </p>
 
@@ -150,7 +150,7 @@ export default function EmailVerificationPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="verify-email"
-                className="block text-xs font-bold uppercase tracking-wider text-neutral-700"
+                className="block text-xs font-bold uppercase tracking-wider text-gray-700"
               >
                 Email address
               </label>
@@ -161,7 +161,7 @@ export default function EmailVerificationPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
-                className="h-11 rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:ring-0 focus:outline-none"
+               
                 placeholder="you@example.com"
               />
             </div>
@@ -169,7 +169,7 @@ export default function EmailVerificationPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="verify-code"
-                className="block text-xs font-bold uppercase tracking-wider text-neutral-700"
+                className="block text-xs font-bold uppercase tracking-wider text-gray-700"
               >
                 Verification code
               </label>
@@ -183,7 +183,7 @@ export default function EmailVerificationPage() {
                 value={code}
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 required
-                className="h-11 rounded-none border border-neutral-300 bg-white text-sm text-neutral-900 tracking-[.25em] focus:border-black focus:ring-0 focus:outline-none"
+                className="tracking-[.25em]"
                 placeholder="000000"
               />
             </div>
@@ -191,22 +191,22 @@ export default function EmailVerificationPage() {
             <button
               type="submit"
               disabled={isVerifying}
-              className="w-full h-11 rounded-none bg-black hover:bg-neutral-800 active:bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-black mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+              className="w-full h-11 rounded-full bg-ink hover:bg-gray-800 active:bg-gray-900 text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border border-ink mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
             >
               <ShieldCheck size={16} />
               {isVerifying ? "Verifying…" : "Verify Email"}
             </button>
           </form>
 
-          <div className="mt-6 border-t border-neutral-100 pt-5">
-            <p className="text-xs text-neutral-500">
+          <div className="mt-6 border-t border-gray-100 pt-5">
+            <p className="text-xs text-gray-500">
               Didn&apos;t get the email? Check your spam folder or request a new code.
             </p>
             <button
               type="button"
               onClick={() => void resend()}
               disabled={isResending || cooldown > 0}
-              className="mt-3 w-full h-11 rounded-none border border-black bg-white text-xs font-bold uppercase tracking-widest text-black hover:bg-neutral-50 active:bg-neutral-100 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+              className="mt-3 w-full h-11 rounded-full border border-ink bg-white text-xs font-bold uppercase tracking-widest text-ink hover:bg-gray-50 active:bg-gray-100 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
             >
               <RefreshCw size={14} />
               {cooldown > 0 ? `Resend available in ${cooldown}s` : isResending ? "Requesting…" : "Resend Verification Code"}

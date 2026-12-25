@@ -7,8 +7,8 @@ import LocationOptions, { LOCATION_OPTIONS_ID } from "@/src/components/jobs/Loca
 
 interface SearchSectionProps { search: JobSearch; onChange: (change: Partial<JobSearch>) => void }
 
-const field = "flex min-h-10 items-center gap-2 rounded-lg px-2.5 focus-within:bg-neutral-50 lg:border-l lg:border-neutral-200 lg:rounded-none";
-const control = "w-full min-w-0 bg-transparent py-2 text-sm text-[#111827] placeholder:text-neutral-500";
+const field = "flex min-h-10 items-center gap-2 rounded-lg px-2.5 focus-within:bg-gray-50 lg:border-l lg:border-gray-200 lg:rounded-none";
+const control = "w-full min-w-0 bg-transparent py-2 text-sm text-ink placeholder:text-gray-500";
 
 /** Typed text is searched on Enter or the button; the menus act at once. */
 export default function SearchSection({ search, onChange }: SearchSectionProps) {
@@ -29,23 +29,23 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
   const typeValue = search.types.length > 1 ? "several" : search.types[0] || "";
 
   return (
-    <section className="bg-[#f4f6f8] pb-3 pt-5" aria-label="Search jobs">
+    <section className="bg-canvas pb-3 pt-5" aria-label="Search jobs">
       <div className="jh-container">
-        <form role="search" onSubmit={submit} className="rounded-2xl border border-[#eaecf0] bg-white p-1.5 shadow-2xs">
+        <form role="search" onSubmit={submit} className="rounded-2xl border border-line bg-white p-1.5 shadow-2xs">
           <div className="flex flex-col gap-1 lg:flex-row lg:items-center">
             <div className="flex min-h-10 flex-[2] items-center gap-2 px-2.5">
-              <Search size={16} className="shrink-0 text-neutral-500" aria-hidden="true" />
+              <Search size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
               <input type="search" aria-label="Job title, skill or keyword" placeholder="Job title, skill or keyword" maxLength={120}
                 value={words} onChange={(event) => setWords(event.target.value)} className={control} />
             </div>
             <div className={`${field} flex-1`}>
-              <MapPin size={16} className="shrink-0 text-neutral-500" aria-hidden="true" />
+              <MapPin size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
               <input aria-label="City or country" placeholder="City, country or Remote" maxLength={120} list={LOCATION_OPTIONS_ID}
                 value={place} onChange={(event) => setPlace(event.target.value)} className={control} />
               <LocationOptions />
             </div>
             <div className={field}>
-              <Briefcase size={16} className="shrink-0 text-neutral-500" aria-hidden="true" />
+              <Briefcase size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
               <select aria-label="Job type" value={typeValue} className={control}
                 onChange={(event) => onChange({ ...typed(), types: event.target.value ? [event.target.value] : [] })}>
                 <option value="">Any job type</option>
@@ -54,7 +54,7 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
               </select>
             </div>
             <div className={field}>
-              <DollarSign size={16} className="shrink-0 text-neutral-500" aria-hidden="true" />
+              <DollarSign size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
               <select aria-label="Yearly pay" value={payValue} className={control}
                 onChange={(event) => onChange({ ...typed(), ...(event.target.value ? PAY_BANDS[Number(event.target.value)] : { min: undefined, max: undefined }) })}>
                 <option value="">Any pay</option>
@@ -62,7 +62,7 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
                 {PAY_BANDS.map(({ min, max }, index) => <option key={index} value={index}>{payLabel(min, max)}</option>)}
               </select>
             </div>
-            <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-5 text-sm font-semibold text-white hover:bg-neutral-800">Search</button>
+            <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-gray-800">Search</button>
           </div>
         </form>
       </div>

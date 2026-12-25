@@ -54,12 +54,12 @@ const ResumePortfolioSection = memo(
     };
 
     return (
-      <Card className="p-8 border-[#516C83]/30 bg-white shadow-lg rounded-2xl">
+      <Card className="p-8 border-line bg-white">
         <div className="flex items-center gap-3 mb-8">
-          <div className="p-2 bg-[#163B5C]/10 rounded-xl">
-            <ExternalLink className="h-5 w-5 text-[#163B5C]" />
+          <div className="p-2 bg-brand-50 rounded-xl">
+            <ExternalLink className="h-5 w-5 text-ink" />
           </div>
-          <h3 className="text-xl font-bold text-[#163B5C]">
+          <h3 className="text-xl font-bold text-ink">
             Documents & Professional Links
           </h3>
         </div>
@@ -67,35 +67,35 @@ const ResumePortfolioSection = memo(
         {editing ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-[#163B5C]">
+              <label className="text-sm font-bold text-ink">
                 Resume (PDF or DOCX, max 10 MB)
               </label>
-              <label className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-[#516C83]/30 bg-[#F6F8FB] px-4 text-sm font-semibold text-[#163B5C] focus-within:ring-2 focus-within:ring-[#163B5C]">
+              <label className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-line bg-canvas px-4 text-sm font-semibold text-ink focus-within:ring-2 focus-within:ring-brand">
                 <Upload className="h-4 w-4" /> {isUploading ? "Uploading securely..." : "Choose resume file"}
                 <input type="file" className="sr-only" disabled={isUploading}
                   accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   onChange={(event) => { void uploadResume(event.target.files?.[0]); event.target.value = ""; }} />
               </label>
-              {selectedResume?.startsWith("asset:") && <p className="text-xs text-[#516C83]">Private document ready to save{uploadedName ? `: ${uploadedName}` : ""}</p>}
-              {selectedResume?.startsWith("asset:") && <div className="rounded-xl border border-[#163B5C]/15 bg-[#F6F8FB] p-4">
-                <Button type="button" variant="outline" disabled={isReading || isUploading} onClick={() => void fillFromResume()} className="border-[#163B5C] bg-white font-bold text-[#163B5C]">
+              {selectedResume?.startsWith("asset:") && <p className="text-xs text-ink-soft">Private document ready to save{uploadedName ? `: ${uploadedName}` : ""}</p>}
+              {selectedResume?.startsWith("asset:") && <div className="rounded-xl border border-line bg-canvas p-4">
+                <Button type="button" variant="outline" disabled={isReading || isUploading} onClick={() => void fillFromResume()} className="border-ink bg-white font-bold text-ink">
                   {isReading ? "Reading your resume…" : "Fill my profile from this resume"}
                 </Button>
-                <p role="status" className="mt-2 text-xs leading-5 text-[#516C83]">{!filled ? "Fills empty fields only. Nothing is saved until you save your profile." :
+                <p role="status" className="mt-2 text-xs leading-5 text-ink-soft">{!filled ? "Fills empty fields only. Nothing is saved until you save your profile." :
                   filled.length ? `Added: ${filled.join(", ")}. Check each part before you save; dates and job titles are the most likely to be wrong.` : "Nothing new was found in this resume."}</p>
               </div>}
-              <label className="text-xs text-[#516C83]">Or keep an existing HTTPS resume link</label>
+              <label className="text-xs text-ink-soft">Or keep an existing HTTPS resume link</label>
               <Input
                 aria-label="Resume link"
                 {...register("resume")}
                 {...errorProps("resume", errors.resume?.message)}
                 placeholder="https://..."
-                className="border-[#516C83]/30 rounded-xl h-12"
+               
               />
               <FieldError id="resume" message={errors.resume?.message} />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-bold text-[#163B5C]">
+              <label className="text-sm font-bold text-ink">
                 Personal Website/Portfolio
               </label>
               <Input
@@ -103,7 +103,7 @@ const ResumePortfolioSection = memo(
                 {...register("website")}
                 {...errorProps("website", errors.website?.message)}
                 placeholder="https://yourportfolio.com"
-                className="border-[#516C83]/30 rounded-xl h-12"
+               
               />
               <FieldError id="website" message={errors.website?.message} />
             </div>
@@ -113,15 +113,15 @@ const ResumePortfolioSection = memo(
             <Button
               variant="outline"
               onClick={() => { if (profileData?.resume?.resumeLink) void openAsset(profileData.resume.resumeLink); }}
-              className="h-16 flex items-center justify-start gap-4 border-2 border-[#163B5C] text-[#163B5C] hover:bg-[#163B5C]/5 rounded-2xl group transition-all"
+              className="h-16 flex items-center justify-start gap-4 border-2 border-ink text-ink hover:bg-canvas group transition-all"
               disabled={!profileData?.resume?.resumeLink}
             >
-              <div className="w-10 h-10 rounded-xl bg-[#163B5C] text-white flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-ink text-white flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Mail className="h-5 w-5" />
               </div>
               <div className="text-left">
                 <p className="font-bold">View Resume</p>
-                <p className="text-xs text-[#516C83]">
+                <p className="text-xs text-ink-soft">
                   {profileData?.resume?.resumeLink
                     ? (profileData.resume.resumeLink.startsWith("asset:") ? "Private file" : "External link")
                     : "No resume uploaded"}
@@ -136,15 +136,15 @@ const ResumePortfolioSection = memo(
                 profileData?.portfolio &&
                 window.open(profileData.portfolio, "_blank")
               }
-              className="h-16 flex items-center justify-start gap-4 border-2 border-[#516C83] text-[#163B5C] hover:bg-[#516C83]/5 rounded-2xl group transition-all"
+              className="h-16 flex items-center justify-start gap-4 border-2 border-line text-ink hover:bg-canvas group transition-all"
               disabled={!profileData?.portfolio}
             >
-              <div className="w-10 h-10 rounded-xl bg-[#516C83] text-white flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Briefcase className="h-5 w-5" />
               </div>
               <div className="text-left">
                 <p className="font-bold">Portfolio Website</p>
-                <p className="text-xs text-[#516C83]">
+                <p className="text-xs text-ink-soft">
                   {profileData?.portfolio ? "Visit site" : "No link added"}
                 </p>
               </div>

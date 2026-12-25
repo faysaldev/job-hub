@@ -23,23 +23,23 @@ export default function SeekerApplicationsPage() {
   return (
     <JobSeekerLayout>
       <div className="mx-auto max-w-7xl space-y-6">
-        <section className="relative overflow-hidden rounded-2xl bg-black p-6 sm:p-8 text-white border border-neutral-800 shadow-xs">
+        <section className="relative overflow-hidden rounded-2xl bg-ink p-6 sm:p-8 text-white border border-gray-800 shadow-xs">
           <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
-              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs font-semibold text-neutral-300">
-                <Send className="h-3.5 w-3.5 text-neutral-400" />
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gray-800 bg-gray-900 px-3 py-1 text-xs font-semibold text-gray-300">
+                <Send className="h-3.5 w-3.5 text-gray-400" />
                 <span>Application Tracker</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-white">
                 Your Applications
               </h1>
-              <p className="mt-1 max-w-2xl text-xs sm:text-sm text-neutral-400">
+              <p className="mt-1 max-w-2xl text-xs sm:text-sm text-gray-400">
                 Monitor every role you have applied to, review submitted materials, and stay organized.
               </p>
             </div>
 
             <Button
-              className="h-9 rounded-xl bg-white px-5 text-xs font-bold uppercase tracking-wider text-black hover:bg-neutral-100"
+              className="h-9 bg-white px-5 text-xs font-bold uppercase tracking-wider text-ink hover:bg-gray-100"
               onClick={() => router.push("/job")}
             >
               <Briefcase className="mr-1.5 h-3.5 w-3.5" />
@@ -56,9 +56,9 @@ export default function SeekerApplicationsPage() {
             ].map(({ icon: Icon, label }) => (
               <div
                 key={label}
-                className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-300"
+                className="rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-gray-300"
               >
-                <Icon className="mr-1.5 inline h-3.5 w-3.5 text-neutral-400" />
+                <Icon className="mr-1.5 inline h-3.5 w-3.5 text-gray-400" />
                 {label}
               </div>
             ))}
@@ -66,18 +66,18 @@ export default function SeekerApplicationsPage() {
         </section>
 
         <CandidateOffers />
-        <Card className="overflow-hidden rounded-2xl border border-[#eaecf0] bg-white shadow-xs p-0">
-          <div className="border-b border-neutral-100 bg-[#f8fafc] p-5">
+        <Card className="overflow-hidden border border-line bg-white p-0">
+          <div className="border-b border-gray-100 bg-canvas p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">
                   Application Pipeline
                 </p>
-                <h2 className="mt-0.5 text-base font-bold text-neutral-950">
+                <h2 className="mt-0.5 text-base font-bold text-gray-950">
                   Roles you have applied for
                 </h2>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-black text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white">
                 <Briefcase className="h-4 w-4" />
               </div>
             </div>

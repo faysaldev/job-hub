@@ -23,9 +23,9 @@ export default function ReviewForm({ kind, companyId, companyName, existing, onD
     try { await save({ id: existing?._id, companyId, draft: body }).unwrap(); toast.success("Thank you. We check it before it is shown."); onDone(); }
     catch (error: unknown) { toast.error(Object.values(apiFieldErrors(error))[0] || apiErrorMessage(error, "Your review could not be saved")); }
   };
-  return <form onSubmit={submit} className="space-y-4 rounded-xl border border-[#d9e3ea] bg-slate-50 p-5">
+  return <form onSubmit={submit} className="space-y-4 rounded-xl border border-line bg-gray-50 p-5">
     <div><h3 className={ui.h2}>{existing ? "Edit" : kind === "review" ? "Review" : "Share your interview at"} {existing ? (kind === "review" ? "your review" : "your interview experience") : companyName}</h3>
-      <p className="mt-1 text-sm text-slate-600">Your name is never shown to the company or to visitors. Please do not name private people or share confidential information.</p></div>
+      <p className="mt-1 text-sm text-gray-600">Your name is never shown to the company or to visitors. Please do not name private people or share confidential information.</p></div>
     {kind === "review" ? <>
       <StarInput name="rating" label="Overall rating" required value={draft.rating} onChange={(rating) => set({ rating })} />
       <div className="grid gap-4 sm:grid-cols-2"><label className={ui.label}>Job title<input className={ui.input} required minLength={2} maxLength={100} value={draft.role} onChange={(event) => set({ role: event.target.value })} /></label>
@@ -36,7 +36,7 @@ export default function ReviewForm({ kind, companyId, companyName, existing, onD
       <label className={ui.label}>Cons<textarea className={ui.input} rows={3} required minLength={20} maxLength={2000} value={draft.cons} onChange={(event) => set({ cons: event.target.value })} /></label>
       <div className="grid gap-4 sm:grid-cols-2">{(Object.keys(SCORE_LABELS) as ScoreName[]).map((name) => <StarInput key={name} name={name} label={SCORE_LABELS[name]} value={draft.scores?.[name]}
         onChange={(value) => set({ scores: { ...draft.scores, [name]: value } })} />)}</div>
-      <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" className="h-4 w-4 accent-[#163B5C]" checked={draft.recommend} onChange={(event) => set({ recommend: event.target.checked })} />I would recommend working here</label>
+      <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" className="h-4 w-4 accent-brand" checked={draft.recommend} onChange={(event) => set({ recommend: event.target.checked })} />I would recommend working here</label>
     </> : <>
       <div className="grid gap-4 sm:grid-cols-2"><label className={ui.label}>Role you interviewed for<input className={ui.input} required minLength={2} maxLength={100} value={draft.role} onChange={(event) => set({ role: event.target.value })} /></label>
         <label className={ui.label}>Your experience<select className={ui.input} value={draft.experience} onChange={(event) => set({ experience: event.target.value as ReviewDraft["experience"] })}>
@@ -46,7 +46,7 @@ export default function ReviewForm({ kind, companyId, companyName, existing, onD
         <label className={ui.label}>Outcome<select className={ui.input} value={draft.outcome} onChange={(event) => set({ outcome: event.target.value as ReviewDraft["outcome"] })}>
           {Object.entries(OUTCOME_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>
       <label className={ui.label}>How did it go?<textarea className={ui.input} rows={4} required minLength={30} maxLength={3000} placeholder="The steps, who you met and how long it took" value={draft.process} onChange={(event) => set({ process: event.target.value })} /></label>
-      <label className={ui.label}>Questions you were asked <span className="font-normal text-slate-500">(optional, one per line)</span><textarea className={ui.input} rows={3} value={questions} onChange={(event) => setQuestions(event.target.value)} /></label>
+      <label className={ui.label}>Questions you were asked <span className="font-normal text-gray-500">(optional, one per line)</span><textarea className={ui.input} rows={3} value={questions} onChange={(event) => setQuestions(event.target.value)} /></label>
     </>}
     <div className="flex gap-2"><button className={ui.primary} disabled={isLoading}>{isLoading ? "Sending…" : "Send for approval"}</button><button type="button" className={ui.secondary} onClick={onDone}>Cancel</button></div>
   </form>;

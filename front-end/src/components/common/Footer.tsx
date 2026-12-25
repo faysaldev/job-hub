@@ -1,74 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import Logo from "@/src/components/common/Logo";
 import { useAuth } from "@/src/hooks/useAuth";
 import { homeFor } from "@/src/lib/roles";
 
-const footerSections = [
-  {
-    title: "Explore",
-    links: [
-      { label: "Find Jobs", href: "/job" },
-      { label: "Companies", href: "/companies" },
-      { label: "Salaries", href: "/salaries" },
-      { label: "Hiring Events", href: "/events" },
-      { label: "Find Candidates", href: "/candidates" },
-    ],
-  },
-  {
-    title: "Platform",
-    links: [
-      { label: "About Us", href: "/about" },
-      { label: "Contact", href: "/contact" },
-      { label: "Sign In", href: "/auth" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Privacy Policy", href: "/privacy-policy" },
-      { label: "Terms of Service", href: "/terms-of-service" },
-    ],
-  },
-];
+const link = "text-sm text-ink-soft transition-colors hover:text-brand";
 
 export default function Footer() {
   const { user, isAuthenticated } = useAuth();
+  const account = isAuthenticated
+    ? { label: user?.role === "admin" ? "Admin portal" : "Dashboard", href: homeFor(user?.role) }
+    : { label: "Sign In", href: "/auth" };
+  const sections = [
+    { title: "Find work", links: [{ label: "Find Jobs", href: "/job" }, { label: "Companies", href: "/companies" }, { label: "Salaries", href: "/salaries" }, { label: "Hiring Events", href: "/events" }] },
+    { title: "Hire people", links: [{ label: "Find Candidates", href: "/candidates" }, account] },
+    { title: "JobHub", links: [{ label: "About Us", href: "/about" }, { label: "Contact", href: "/contact" }, { label: "Privacy Policy", href: "/privacy-policy" }, { label: "Terms of Service", href: "/terms-of-service" }] },
+  ];
   return (
-    <footer className="jh-footer border-t border-[#e5e7eb] bg-white text-[#111827]">
-      <div className="jh-container grid gap-10 py-14 md:grid-cols-[2fr_1fr_1fr_1fr]">
-        <div className="space-y-4">
-          <Link href="/" className="inline-flex items-center gap-2 group select-none" aria-label="JOB ! HUB home">
-            <div className="flex flex-col leading-none font-black text-[#111827]">
-              <span className="text-[12px] font-black tracking-widest text-[#111827]">JOB !</span>
-              <span className="text-sm font-black tracking-tight text-neutral-500">HUB</span>
-            </div>
-          </Link>
-          <p className="max-w-sm text-xs leading-6 text-[#596d7e]">
-            Find jobs, compare salaries and read company reviews. Employers can post jobs and manage hiring in one place.
-          </p>
+    <footer className="border-t border-line bg-white">
+      <div className="jh-container grid gap-10 py-14 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="sm:col-span-3 lg:col-span-1">
+          <Logo />
+          <p className="mt-4 max-w-xs text-sm leading-6 text-ink-soft">Find jobs, compare salaries and read company reviews. Employers can post jobs and manage hiring in one place.</p>
         </div>
-        {footerSections.map((section) => (
-          <div key={section.title}>
-            <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-[#111827]">{section.title}</h2>
-            <ul className="space-y-2.5">
-              {section.links.map((link) => link.href === "/auth" && isAuthenticated ? { label: user?.role === "admin" ? "Admin portal" : "Dashboard", href: homeFor(user?.role) } : link).map((link) => (
-                <li key={link.href}>
-                  <Link className="text-xs text-[#596d7e] hover:text-black transition-colors" href={link.href}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {sections.map((section) => (
+          <nav key={section.title} aria-label={section.title}>
+            <h2 className="mb-4 text-sm font-semibold text-ink">{section.title}</h2>
+            <ul className="space-y-3">{section.links.map((item) => <li key={item.href}><Link className={link} href={item.href}>{item.label}</Link></li>)}</ul>
+          </nav>
         ))}
       </div>
-      <div className="border-t border-[#e5e7eb]">
-        <div className="jh-container flex flex-wrap justify-between gap-3 py-6 text-xs text-[#596d7e]">
-          <span>© {new Date().getFullYear()} JOB ! HUB. All rights reserved.</span>
-          <span>Jobs and hiring in one place</span>
-        </div>
-      </div>
+      <div className="jh-container border-t border-line py-6 text-sm text-ink-soft">© {new Date().getFullYear()} JobHub. All rights reserved.</div>
     </footer>
   );
 }

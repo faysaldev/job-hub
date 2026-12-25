@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Manrope } from "next/font/google";
 import "./globals.css";
 import ReduxProvider from "@/src/Provider/ReduxProvider";
 import PushKeeper from "@/src/components/notifications/PushKeeper";
@@ -7,7 +7,7 @@ import SocketProvider from "@/src/Provider/SocketProvider";
 import ConfirmHost from "@/src/components/feedback/ConfirmHost";
 import { Toaster } from "sonner";
 
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+const font = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-main" });
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -20,5 +20,5 @@ export const metadata: Metadata = {
   category: "jobs",
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className={inter.variable}><body className="antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" richColors closeButton /><PushKeeper />{children}<ConfirmHost /></SocketProvider></ReduxProvider></body></html>;
+  return <html lang="en" className={font.variable}><body className="font-sans antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" richColors closeButton /><PushKeeper />{children}<ConfirmHost /></SocketProvider></ReduxProvider></body></html>;
 }

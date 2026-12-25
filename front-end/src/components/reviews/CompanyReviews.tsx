@@ -23,28 +23,28 @@ export default function CompanyReviews({ companyId, companyName }: { companyId: 
   const pick = (next: ReviewKind) => { setKind(next); setPage(1); setWriting(false); };
   const reviews = data?.summary.reviews, interviews = data?.summary.interviews;
   const tab = (value: ReviewKind, label: string, count?: number) => <button type="button" aria-pressed={kind === value} onClick={() => pick(value)}
-    className={`rounded-full border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${kind === value ? "border-[#163B5C] bg-[#163B5C] text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>{label}{count !== undefined && ` (${count})`}</button>;
-  return <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-24 rounded-3xl border border-[#163B5C]/10 bg-white p-6 shadow-sm sm:p-8">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="reviews-title" className="text-xl font-black text-[#163B5C]">Reviews and interviews</h2>
+    className={`rounded-full border px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${kind === value ? "border-ink bg-ink text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"}`}>{label}{count !== undefined && ` (${count})`}</button>;
+  return <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-24 rounded-3xl border border-line bg-white p-6 shadow-sm sm:p-8">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="reviews-title" className="text-xl font-semibold text-ink">Reviews and interviews</h2>
       {isJobSeeker ? !writing && <button type="button" className={ui.primary} onClick={() => setWriting(true)}>{existing ? "Edit yours" : kind === "review" ? "Write a review" : "Share an interview"}</button> :
         !isAuthenticated && <Link className={ui.secondary} href="/auth">Sign in to write a review</Link>}</div>
     <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Kind of review">{tab("review", "Company reviews", reviews?.count)}{tab("interview", "Interview experiences", interviews?.count)}</div>
     {writing && <div className="mt-5"><ReviewForm key={`${kind}-${existing?._id}`} kind={kind} companyId={companyId} companyName={companyName} existing={existing} onDone={() => setWriting(false)} /></div>}
     <div className="mt-5"><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="reviews" /></div>
     {data && <>
-      {kind === "review" && !!reviews?.count && <div className="grid gap-6 rounded-xl bg-[#F6F8FB] p-5 sm:grid-cols-2">
-        <div><p className="flex items-center gap-3 text-4xl font-semibold text-[#163B5C]">{reviews.average?.toFixed(1)} <Stars value={reviews.average || 0} size={20} /></p>
-          <p className="mt-2 text-sm text-slate-600">{reviews.recommendPercent}% would recommend working here</p>
-          <ul className="mt-3 space-y-1">{reviews.distribution.map(({ stars, count }) => <li key={stars} className="flex items-center gap-2 text-xs text-slate-600"><span className="w-12 whitespace-nowrap">{stars} {stars === 1 ? "star" : "stars"}</span>
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#dde6ed]" aria-hidden="true"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${(count / reviews.count) * 100}%` }} /></span><span className="w-6 text-right tabular-nums">{count}</span></li>)}</ul></div>
+      {kind === "review" && !!reviews?.count && <div className="grid gap-6 rounded-xl bg-canvas p-5 sm:grid-cols-2">
+        <div><p className="flex items-center gap-3 text-4xl font-semibold text-ink">{reviews.average?.toFixed(1)} <Stars value={reviews.average || 0} size={20} /></p>
+          <p className="mt-2 text-sm text-gray-600">{reviews.recommendPercent}% would recommend working here</p>
+          <ul className="mt-3 space-y-1">{reviews.distribution.map(({ stars, count }) => <li key={stars} className="flex items-center gap-2 text-xs text-gray-600"><span className="w-12 whitespace-nowrap">{stars} {stars === 1 ? "star" : "stars"}</span>
+            <span className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200" aria-hidden="true"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${(count / reviews.count) * 100}%` }} /></span><span className="w-6 text-right tabular-nums">{count}</span></li>)}</ul></div>
         <dl className="space-y-2 self-center text-sm">{(Object.entries(reviews.scores) as [ScoreName, number | null][]).filter(([, value]) => value !== null).map(([name, value]) =>
-          <div key={name} className="flex items-center justify-between gap-3"><dt className="text-slate-600">{SCORE_LABELS[name]}</dt><dd className="font-semibold tabular-nums text-[#163B5C]">{value!.toFixed(1)}</dd></div>)}</dl></div>}
-      {kind === "interview" && !!interviews?.count && <p className="rounded-xl bg-[#F6F8FB] p-5 text-sm text-slate-700"><strong className="text-[#163B5C]">{interviews.positivePercent}%</strong> had a positive interview. Usual difficulty: <strong className="text-[#163B5C]">{DIFFICULTY_LABELS[Math.round(interviews.difficulty || 3) - 1].toLowerCase()}</strong>.</p>}
-      {kind === "review" && data.reviews.length > 1 && <label className="mt-4 flex items-center justify-end gap-2 text-sm text-slate-600">Sort by<select className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+          <div key={name} className="flex items-center justify-between gap-3"><dt className="text-gray-600">{SCORE_LABELS[name]}</dt><dd className="font-semibold tabular-nums text-ink">{value!.toFixed(1)}</dd></div>)}</dl></div>}
+      {kind === "interview" && !!interviews?.count && <p className="rounded-xl bg-canvas p-5 text-sm text-gray-700"><strong className="text-ink">{interviews.positivePercent}%</strong> had a positive interview. Usual difficulty: <strong className="text-ink">{DIFFICULTY_LABELS[Math.round(interviews.difficulty || 3) - 1].toLowerCase()}</strong>.</p>}
+      {kind === "review" && data.reviews.length > 1 && <label className="mt-4 flex items-center justify-end gap-2 text-sm text-gray-600">Sort by<select className="border border-gray-300 bg-white px-2 py-1.5 text-sm" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
         <option value="newest">Newest</option><option value="highest">Highest rating</option><option value="lowest">Lowest rating</option></select></label>}
-      <div className={`divide-y divide-slate-100 ${isFetching ? "opacity-60" : ""}`}>{data.reviews.map((review) => <ReviewCard key={review._id} review={review} when={monthLabel(review.month)} replyFrom={companyName}>
+      <div className={`divide-y divide-gray-100 ${isFetching ? "opacity-60" : ""}`}>{data.reviews.map((review) => <ReviewCard key={review._id} review={review} when={monthLabel(review.month)} replyFrom={companyName}>
         <ReportButton targetId={review._id} targetKind="review" light /></ReviewCard>)}</div>
-      {!data.reviews.length && <p className="py-8 text-center text-sm text-slate-600">{kind === "review" ? "No reviews yet. If you worked here, yours would be the first." : "No interview experiences yet."}</p>}
+      {!data.reviews.length && <p className="py-8 text-center text-sm text-gray-600">{kind === "review" ? "No reviews yet. If you worked here, yours would be the first." : "No interview experiences yet."}</p>}
       <Pager pagination={data.pagination} busy={isFetching} onPage={setPage} />
     </>}
   </section>;

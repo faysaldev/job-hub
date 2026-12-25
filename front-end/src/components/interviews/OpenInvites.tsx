@@ -11,8 +11,8 @@ export default function OpenInvites() {
   const waiting = data.filter((invite) => invite.status === "open");
   if (!waiting.length) return null;
   return <section className={ui.card} aria-labelledby="open-invites"><h2 id="open-invites" className={ui.h2}>Waiting for the candidate to choose</h2>
-    <ul className="divide-y divide-slate-100">{waiting.map((invite) => <li key={invite._id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><span><strong className="text-[#163B5C]">{(typeof invite.interviewee === "object" && invite.interviewee?.name) || "Candidate"}</strong> · {invite.job_id?.title}
-      <br /><span className="text-slate-600">{invite.slots.length ? `${invite.slots.length} ${invite.slots.length === 1 ? "time" : "times"} still open, until ${new Date(invite.expiresAt).toLocaleDateString()}` : "No open times left. Offer new ones from the applicant's page."}</span></span>
+    <ul className="divide-y divide-gray-100">{waiting.map((invite) => <li key={invite._id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><span><strong className="text-ink">{(typeof invite.interviewee === "object" && invite.interviewee?.name) || "Candidate"}</strong> · {invite.job_id?.title}
+      <br /><span className="text-gray-600">{invite.slots.length ? `${invite.slots.length} ${invite.slots.length === 1 ? "time" : "times"} still open, until ${new Date(invite.expiresAt).toLocaleDateString()}` : "No open times left. Offer new ones from the applicant's page."}</span></span>
       <button type="button" className={ui.secondary} disabled={isLoading} onClick={async () => {
         if (!await confirmAction({ title: "Withdraw these interview times?", description: "The candidate can no longer choose one of them.", confirmLabel: "Withdraw times", danger: true })) return;
         try { await cancel(invite._id).unwrap(); toast.success("Times withdrawn"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to withdraw the times")); }

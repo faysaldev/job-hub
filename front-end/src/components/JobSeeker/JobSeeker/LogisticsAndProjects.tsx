@@ -31,18 +31,18 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
   const jobType = watch("jobType");
 
   return (
-    <Card className="p-8 border-[#516C83]/30 bg-white shadow-lg rounded-2xl">
+    <Card className="p-8 border-line bg-white">
       <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 bg-[#163B5C]/10 rounded-xl">
-          <Layers className="h-5 w-5 text-[#163B5C]" />
+        <div className="p-2 bg-brand-50 rounded-xl">
+          <Layers className="h-5 w-5 text-ink" />
         </div>
-        <h3 className="text-xl font-bold text-[#163B5C]">Career Logistics</h3>
+        <h3 className="text-xl font-bold text-ink">Career Logistics</h3>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
         {/* Total Experience */}
         <div className="space-y-3">
-          <label className="text-sm font-black text-[#516C83] uppercase tracking-wider flex items-center gap-2">
+          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
             <Briefcase className="h-4 w-4" />
             Experience
           </label>
@@ -50,10 +50,10 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
             <Input
               {...register("totalExperience")}
               placeholder="e.g. 5+ Years"
-              className="border-[#516C83]/30 rounded-xl focus:ring-[#163B5C] h-12"
+             
             />
           ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-[#163B5C]">
+            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink">
               {totalExperience || "Not specified"}
             </div>
           )}
@@ -61,13 +61,13 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
 
         {/* Experience Level */}
         <div className="space-y-3">
-          <label className="text-sm font-black text-[#516C83] uppercase tracking-wider flex items-center gap-2">
+          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
             <Star className="h-4 w-4" /> Seniority Level
           </label>
           {editing ? (
             <select
               {...register("experienceLevel")}
-              className="w-full h-12 px-4 border border-[#516C83]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#163B5C] bg-white text-[#163B5C] font-medium"
+              className="w-full h-12 px-4 border border-line focus:outline-none focus:ring-2 focus:ring-brand bg-white text-ink font-medium"
             >
               <option value="">Select Level</option>
               <option value="entry-level">Entry Level</option>
@@ -76,7 +76,7 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
               <option value="expert">Expert / Principal</option>
             </select>
           ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-[#163B5C] capitalize">
+            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink capitalize">
               {experienceLevel?.replace("-", " ") || "Not specified"}
             </div>
           )}
@@ -84,13 +84,13 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
 
         {/* Availability */}
         <div className="space-y-3">
-          <label className="text-sm font-black text-[#516C83] uppercase tracking-wider flex items-center gap-2">
+          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
             <Clock className="h-4 w-4" /> Availability
           </label>
           {editing ? (
             <select
               {...register("availability")}
-              className="w-full h-12 px-4 border border-[#516C83]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#163B5C] bg-white text-[#163B5C] font-medium"
+              className="w-full h-12 px-4 border border-line focus:outline-none focus:ring-2 focus:ring-brand bg-white text-ink font-medium"
             >
               <option value="">Select Availability</option>
               <option value="immediately">Immediately</option>
@@ -99,7 +99,7 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
               <option value="1-month">1 Month</option>
             </select>
           ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-[#163B5C] capitalize">
+            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink capitalize">
               {availability?.replace("-", " ") || "Not specified"}
             </div>
           )}
@@ -107,13 +107,13 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
 
         {/* Job Type */}
         <div className="space-y-3">
-          <label className="text-sm font-black text-[#516C83] uppercase tracking-wider flex items-center gap-2">
+          <label className="text-sm font-semibold text-ink-soft uppercase tracking-wider flex items-center gap-2">
             <Map className="h-4 w-4" /> Job Preference
           </label>
           {editing ? (
             <select
               {...register("jobType")}
-              className="w-full h-12 px-4 border border-[#516C83]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#163B5C] bg-white text-[#163B5C] font-medium"
+              className="w-full h-12 px-4 border border-line focus:outline-none focus:ring-2 focus:ring-brand bg-white text-ink font-medium"
             >
               <option value="">Select Type</option>
               <option value="remote">Remote Only</option>
@@ -121,7 +121,7 @@ export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
               <option value="hybrid">Hybrid</option>
             </select>
           ) : (
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-[#163B5C] capitalize">
+            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 font-bold text-ink capitalize">
               {jobType || "Not specified"}
             </div>
           )}
@@ -141,13 +141,13 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
   });
 
   return (
-    <Card className="p-8 border-[#516C83]/30 bg-white shadow-lg rounded-2xl">
+    <Card className="p-8 border-line bg-white">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-[#163B5C]/10 rounded-xl">
-            <Layout className="h-5 w-5 text-[#163B5C]" />
+          <div className="p-2 bg-brand-50 rounded-xl">
+            <Layout className="h-5 w-5 text-ink" />
           </div>
-          <h3 className="text-xl font-bold text-[#163B5C]">Recent Projects</h3>
+          <h3 className="text-xl font-bold text-ink">Recent Projects</h3>
         </div>
         {editing && (
           <Button
@@ -155,7 +155,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
             onClick={() =>
               append({ project_name: "", description: "", live_url: "" })
             }
-            className="h-11 rounded-2xl bg-[#163B5C] px-5 font-black text-white shadow-xl shadow-[#163B5C]/20 transition-all hover:-translate-y-0.5 hover:bg-[#516C83]"
+            className="h-11 bg-ink px-5 font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-ink-hover"
           >
             <Plus className="h-4 w-4 mr-2" /> Add Project
           </Button>
@@ -166,7 +166,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
         {fields.map((field, index) => (
           <div
             key={field.id}
-            className="relative p-6 bg-gray-50 rounded-2xl border border-gray-100 group transition-all hover:border-blue-100 hover:shadow-md"
+            className="relative p-6 bg-gray-50 rounded-2xl border border-gray-100 group transition-all hover:border-brand-100 hover:shadow-md"
           >
             {editing && (
               <button
@@ -187,7 +187,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
                     {...register(`recentProjects.${index}.project_name`, { validate: (value) => !!value.trim() || "Enter the project name" })}
                     {...errorProps(`recentProjects-${index}-project_name`, errors.recentProjects?.[index]?.project_name?.message)}
                     placeholder="Project Name"
-                    className="font-bold text-lg border-[#516C83]/30"
+                    className="text-lg"
                   />
                   <FieldError id={`recentProjects-${index}-project_name`} message={errors.recentProjects?.[index]?.project_name?.message} />
                   <textarea
@@ -195,7 +195,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
                     {...register(`recentProjects.${index}.description`, { validate: (value) => !!value.trim() || "Describe the project" })}
                     {...errorProps(`recentProjects-${index}-description`, errors.recentProjects?.[index]?.description?.message)}
                     placeholder="Brief project description..."
-                    className="w-full p-3 text-sm border border-[#516C83]/30 rounded-xl focus:ring-[#163B5C] h-24 bg-white"
+                    className="w-full p-3 text-sm border border-line rounded-xl focus:ring-brand h-24 bg-white"
                   />
                   <FieldError id={`recentProjects-${index}-description`} message={errors.recentProjects?.[index]?.description?.message} />
                   <div className="flex items-center gap-2">
@@ -205,7 +205,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
                     {...register(`recentProjects.${index}.live_url`)}
                     {...errorProps(`recentProjects-${index}-live_url`, errors.recentProjects?.[index]?.live_url?.message)}
                       placeholder="https://..."
-                      className="text-sm border-[#516C83]/30"
+                     
                     />
                   </div>
                   <FieldError id={`recentProjects-${index}-live_url`} message={errors.recentProjects?.[index]?.live_url?.message} />
@@ -213,7 +213,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
               ) : (
                 <>
                   <div className="flex justify-between items-start">
-                    <h4 className="text-xl font-black text-[#163B5C]">
+                    <h4 className="text-xl font-semibold text-ink">
                       {field.project_name}
                     </h4>
                     {field.live_url && (
@@ -221,13 +221,13 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
                         href={field.live_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-2 bg-white rounded-lg shadow-sm text-blue-500 hover:text-blue-600 transition-colors"
+                        className="p-2 bg-white rounded-lg shadow-sm text-brand-500 hover:text-brand-600 transition-colors"
                       >
                         <ExternalLink className="h-5 w-5" />
                       </a>
                     )}
                   </div>
-                  <p className="text-[#516C83] text-sm leading-relaxed">
+                  <p className="text-ink-soft text-sm leading-relaxed">
                     {field.description}
                   </p>
                 </>
@@ -239,7 +239,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
         {fields.length === 0 && !editing && (
           <div className="col-span-full py-12 text-center bg-gray-50 rounded-2xl border-2 border-dashed border-gray-100">
             <Layout className="h-12 w-12 text-gray-200 mx-auto mb-4" />
-            <p className="text-gray-400 font-medium">No projects added yet.</p>
+            <p className="text-ink-soft font-medium">No projects added yet.</p>
           </div>
         )}
       </div>
@@ -256,19 +256,19 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
   const twitter = watch("socialProfiles.twitter");
 
   return (
-    <Card className="p-6 border-[#516C83]/30 bg-white shadow-lg rounded-2xl">
+    <Card className="p-6 border-line bg-white">
       <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 bg-[#163B5C]/10 rounded-xl">
-          <Github className="h-5 w-5 text-[#163B5C]" />
+        <div className="p-2 bg-brand-50 rounded-xl">
+          <Github className="h-5 w-5 text-ink" />
         </div>
-        <h3 className="text-xl font-bold text-[#163B5C]">Online Presence</h3>
+        <h3 className="text-xl font-bold text-ink">Online Presence</h3>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
         <div className="space-y-2">
           <div className="flex items-center gap-2 mb-2">
-            <Linkedin className="h-4 w-4 text-[#0A66C2]" />
-            <span className="text-xs font-black text-[#516C83] uppercase">
+            <Linkedin className="h-4 w-4 text-ink-soft" />
+            <span className="text-xs font-semibold text-ink-soft uppercase">
               LinkedIn
             </span>
           </div>
@@ -278,12 +278,12 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
               {...register("socialProfiles.linkedin")}
               {...errorProps("linkedin", errors.socialProfiles?.linkedin?.message)}
               placeholder="LinkedIn Profile link or username"
-              className="border-[#516C83]/30 rounded-xl h-12"
+             
             />
             <FieldError id="linkedin" message={errors.socialProfiles?.linkedin?.message} /></>
           ) : (
             <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
-              <span className="text-sm font-medium text-[#163B5C] truncate">
+              <span className="text-sm font-medium text-ink truncate">
                 {linkedin || "Not linked"}
               </span>
             </div>
@@ -292,8 +292,8 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
 
         <div className="space-y-1">
           <div className="flex items-center gap-2 mb-2">
-            <Github className="h-4 w-4 text-[#181717]" />
-            <span className="text-xs font-black text-[#516C83] uppercase">
+            <Github className="h-4 w-4 text-ink" />
+            <span className="text-xs font-semibold text-ink-soft uppercase">
               GitHub
             </span>
           </div>
@@ -303,12 +303,12 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
               {...register("socialProfiles.github")}
               {...errorProps("github", errors.socialProfiles?.github?.message)}
               placeholder="GitHub Profile link or username"
-              className="border-[#516C83]/30 rounded-xl h-12"
+             
             />
             <FieldError id="github" message={errors.socialProfiles?.github?.message} /></>
           ) : (
             <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
-              <span className="text-sm font-medium text-[#163B5C] truncate">
+              <span className="text-sm font-medium text-ink truncate">
                 {github || "Not linked"}
               </span>
             </div>
@@ -317,8 +317,8 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
 
         <div className="space-y-1">
           <div className="flex items-center gap-2 mb-2">
-            <Twitter className="h-4 w-4 text-[#1DA1F2]" />
-            <span className="text-xs font-black text-[#516C83] uppercase">
+            <Twitter className="h-4 w-4 text-ink-soft" />
+            <span className="text-xs font-semibold text-ink-soft uppercase">
               {" "}
               X
             </span>
@@ -329,12 +329,12 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
               {...register("socialProfiles.twitter")}
               {...errorProps("twitter", errors.socialProfiles?.twitter?.message)}
               placeholder="X Profile link or username"
-              className="border-[#516C83]/30 rounded-xl h-12"
+             
             />
             <FieldError id="twitter" message={errors.socialProfiles?.twitter?.message} /></>
           ) : (
             <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
-              <span className="text-sm font-medium text-[#163B5C] truncate">
+              <span className="text-sm font-medium text-ink truncate">
                 {twitter || "Not linked"}
               </span>
             </div>

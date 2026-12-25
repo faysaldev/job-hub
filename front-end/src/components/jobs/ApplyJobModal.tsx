@@ -171,32 +171,32 @@ export default function ApplyJobModal({
         disabled={isApplied || (isAuthenticated && checkingApplications)}
         aria-label={isApplied ? "Already applied to this job" : "Apply for this job"}
         className={cn(
-          "w-full h-12 rounded-xl font-semibold mb-4 group transition-all",
+         "w-full h-12 font-semibold mb-4 group transition-all",
           isApplied
-            ? "bg-gray-300 text-gray-500 cursor-not-allowed hover:from-transparent hover:to-transparent"
-            : "bg-gradient-to-r from-[#163B5C] to-[#516C83] hover:from-[#163B5C]/90 hover:to-[#516C83]/90 text-white"
+            ?"bg-gray-300 text-gray-500 cursor-not-allowed hover:from-transparent hover:to-transparent"
+            :"bg-ink text-white hover:bg-ink-hover"
         )}
       >
         <Send className="h-4 w-4 mr-2 group-hover:translate-x-1 transition-transform" />
         {isApplied ? "Applied" : isAuthenticated && checkingApplications ? "Checking application..." : "Apply Now"}
       </Button>
-      <DialogContent className="w-[95vw] sm:max-w-[620px] md:max-w-[680px] bg-white rounded-[32px] border-none shadow-2xl p-0 overflow-hidden">
+      <DialogContent className="w-[95vw] sm:max-w-[620px] md:max-w-[680px] bg-white border-none p-0 overflow-hidden">
         <form onSubmit={handleApply} className="relative">
           {/* Top Section - Blurred when boosting */}
           <div
             className="transition-all duration-300"
           >
-            <div className="bg-gradient-to-br from-[#163B5C] to-[#516C83] p-8 text-white">
+            <div className="bg-ink p-8 text-white">
               <DialogHeader>
-                <DialogTitle className="text-2xl font-black tracking-tight flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <DialogTitle className="text-2xl font-semibold tracking-tight flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <span className="break-words max-w-full">Apply for {jobTitle}</span>
                   {isSaved && (
-                    <span className="w-fit flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-xs font-black uppercase tracking-wider text-white">
+                    <span className="w-fit flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-white">
                       ★ Saved
                     </span>
                   )}
                 </DialogTitle>
-                <DialogDescription className="text-blue-100/80 font-medium break-words">
+                <DialogDescription className="text-brand-100/80 font-medium break-words">
                   at {companyName}
                 </DialogDescription>
               </DialogHeader>
@@ -205,7 +205,7 @@ export default function ApplyJobModal({
             <div className="p-8 pb-0 space-y-6 max-h-[45vh] overflow-y-auto">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-sm font-black text-[#163B5C] flex items-center gap-2 uppercase tracking-widest">
+                  <Label className="text-sm font-semibold text-ink flex items-center gap-2 uppercase tracking-widest">
                     <LinkIcon className="h-4 w-4" />
                     Resume
                   </Label>
@@ -217,10 +217,10 @@ export default function ApplyJobModal({
                           <FileText className="h-5 w-5 text-green-600" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-black text-green-900 truncate">
+                          <p className="text-sm font-semibold text-green-900 truncate">
                             {uploadedResumeName || currentResumeName}
                           </p>
-                          <p className="text-[10px] font-bold text-green-700/70 uppercase tracking-wider truncate">
+                          <p className="text-xs font-bold text-green-700/70 uppercase tracking-wider truncate">
                             {uploadedResumeName ? "New resume, ready to send" : "From your profile"}
                           </p>
                         </div>
@@ -233,17 +233,17 @@ export default function ApplyJobModal({
                           <FileText className="h-5 w-5 text-red-600" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-black text-red-900 truncate">
+                          <p className="text-sm font-semibold text-red-900 truncate">
                             No Resume Uploaded
                           </p>
-                          <p className="text-[10px] font-bold text-red-700/70 uppercase tracking-wider truncate">
+                          <p className="text-xs font-bold text-red-700/70 uppercase tracking-wider truncate">
                             Choose a PDF or DOCX file below
                           </p>
                         </div>
                       </div>
                     </div>
                   )}
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#163B5C]/20 bg-white px-4 py-2 text-sm font-semibold text-[#163B5C] focus-within:ring-2 focus-within:ring-[#163B5C]">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink focus-within:ring-2 focus-within:ring-brand">
                     <FileText className="h-4 w-4" /> {isUploadingResume ? "Uploading..." : "Upload or replace resume"}
                     <input type="file" className="sr-only" disabled={isUploadingResume}
                       accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -258,7 +258,7 @@ export default function ApplyJobModal({
                 <div className="space-y-2">
                   <Label
                     htmlFor="coverLetter"
-                    className="text-sm font-black text-[#163B5C] flex items-center gap-2 uppercase tracking-widest"
+                    className="text-sm font-semibold text-ink flex items-center gap-2 uppercase tracking-widest"
                   >
                     <FileText className="h-4 w-4" />
                     Cover Letter
@@ -269,12 +269,12 @@ export default function ApplyJobModal({
                     value={coverLetter}
                     onChange={(e) => setCoverLetter(e.target.value)}
                     maxLength={1300}
-                    className="min-h-[180px] max-h-[220px] overflow-y-auto rounded-2xl border-[#E1E8EF] focus:border-[#163B5C] focus:ring-[#163B5C]/10 p-5 leading-relaxed font-medium"
+                    className="min-h-[180px] max-h-[220px] overflow-y-auto p-5 leading-relaxed"
                     required
                   />
                   <div className="flex justify-between items-center px-1">
                     <span
-                      className={`text-[10px] font-black uppercase tracking-widest ${
+                      className={`text-xs font-semibold uppercase tracking-widest ${
                         coverLetter.length < 150
                           ? "text-red-500"
                           : coverLetter.length > 1300
@@ -288,7 +288,7 @@ export default function ApplyJobModal({
                           ? "Limit exceeded"
                           : "Requirement met"}
                     </span>
-                    <p className="text-[10px] font-black text-[#516C83] uppercase tracking-widest">
+                    <p className="text-xs font-semibold text-ink-soft uppercase tracking-widest">
                       {coverLetter.length} / 1300 max
                     </p>
                   </div>
@@ -297,21 +297,21 @@ export default function ApplyJobModal({
             </div>
           </div>
 
-          {referral && <p className="flex items-center justify-between gap-3 px-8 pt-4 text-xs text-slate-600"><span>You came through a referral link. The employer will see who referred you.</span>
-            <button type="button" className="shrink-0 font-semibold text-[#163B5C] underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></p>}
+          {referral && <p className="flex items-center justify-between gap-3 px-8 pt-4 text-xs text-gray-600"><span>You came through a referral link. The employer will see who referred you.</span>
+            <button type="button" className="shrink-0 font-semibold text-ink underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></p>}
 
           {/* Optional, server-priced checkout; no bids or ranking guarantees. */}
           <div className="px-8 py-5">
-            <label className={`flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 ${canBoost ? "cursor-pointer" : "opacity-75"}`}>
+            <label className={`flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 ${canBoost ? "cursor-pointer" : "opacity-75"}`}>
               <input type="checkbox" checked={boostSelected} disabled={!canBoost || boostPriceLoading}
                 onChange={(event) => setBoostSelected(event.target.checked)}
-                className="mt-1 h-4 w-4 accent-[#163B5C]" />
+                className="mt-1 h-4 w-4 accent-brand" />
               <span>
-                <span className="block text-sm font-semibold text-[#163B5C]">Optional application highlight</span>
-                <span className="mt-1 block text-sm font-semibold text-[#163B5C]" aria-live="polite">
+                <span className="block text-sm font-semibold text-ink">Optional application highlight</span>
+                <span className="mt-1 block text-sm font-semibold text-ink" aria-live="polite">
                   {boostPriceLoading ? "Checking price…" : formattedBoostPrice ? `${formattedBoostPrice} USD, one-time` : "Highlight unavailable — Standard applications remain free"}
                 </span>
-                <span className="block text-xs text-slate-600 mt-1">You can review payment in secure Stripe Checkout. Highlight activates only after verified payment; it does not guarantee an interview or an offer.</span>
+                <span className="block text-xs text-gray-600 mt-1">You can review payment in secure Stripe Checkout. Highlight activates only after verified payment; it does not guarantee an interview or an offer.</span>
               </span>
             </label>
           </div>
@@ -323,14 +323,14 @@ export default function ApplyJobModal({
                 type="button"
                 variant="ghost"
                 onClick={() => setOpen(false)}
-                className="rounded-xl h-14 px-8 text-[#516C83] font-black uppercase tracking-widest text-xs"
+                className="h-14 px-8 text-ink-soft font-semibold uppercase tracking-widest text-xs"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isLoading || questionsLoading || questionsError || coverLetter.length < 150 || coverLetter.length > 1300 || !resumeUrl || (boostSelected && !canBoost)}
-                className="rounded-2xl h-14 px-10 bg-[#163B5C] text-white hover:bg-[#0C2C48] font-black text-sm shadow-xl shadow-blue-900/10 min-w-[180px] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-14 px-10 bg-ink text-white hover:bg-ink-hover font-semibold text-sm shadow-brand-900/10 min-w-[180px] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading ? (
                   <Loader2 className="h-5 w-5 animate-spin" />

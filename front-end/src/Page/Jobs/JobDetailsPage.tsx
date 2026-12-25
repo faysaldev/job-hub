@@ -89,27 +89,27 @@ function RelatedJobsCard({ job }: { job: PopulatedJob }) {
   const { data, isFetching, isError } = useGetJobsQuery({ limit: 24 });
   const candidates = relatedJobs(job, data?.data?.jobs || [], 3);
   return (
-    <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white p-6 shadow-sm">
-      <h3 className="mb-2 flex items-center gap-2 text-lg font-black text-[#163B5C]">
+    <Card className="jd-card border border-line bg-white p-6">
+      <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold text-ink">
         <Sparkles className="h-5 w-5" /> Similar opportunities
       </h3>
-      <p className="mb-4 text-sm text-[#516C83]">Other open roles you may want to explore.</p>
-      {isFetching && !data ? <p role="status" className="text-sm text-[#516C83]">Finding related positions…</p> : null}
-      {isError ? <p role="status" className="mb-3 text-sm text-[#516C83]">Recommendations are temporarily unavailable.</p> : null}
+      <p className="mb-4 text-sm text-ink-soft">Other open roles you may want to explore.</p>
+      {isFetching && !data ? <p role="status" className="text-sm text-ink-soft">Finding related positions…</p> : null}
+      {isError ? <p role="status" className="mb-3 text-sm text-ink-soft">Recommendations are temporarily unavailable.</p> : null}
       {!isFetching && !isError && candidates.length === 0 ? (
-        <p className="mb-3 text-sm text-[#516C83]">No other open roles are available right now.</p>
+        <p className="mb-3 text-sm text-ink-soft">No other open roles are available right now.</p>
       ) : null}
       <ul className="space-y-2">
         {candidates.map(candidate => (
           <li key={candidate._id || candidate.id}>
-            <Link href={`/job/${candidate._id || candidate.id}`} className="block rounded-xl border border-[#163B5C]/10 p-3 transition-colors hover:bg-[#F6F8FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163B5C]">
-              <span className="block text-sm font-bold text-[#163B5C]">{candidate.title}</span>
-              <span className="mt-1 block text-xs text-[#516C83]">{candidate.location || candidate.locationType || 'Location not specified'} · {formatJobSalary(candidate.salaryMin, candidate.salaryMax, candidate.salaryPeriod, true, candidate.salaryCurrency)}</span>
+            <Link href={`/job/${candidate._id || candidate.id}`} className="block rounded-xl border border-line p-3 transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              <span className="block text-sm font-bold text-ink">{candidate.title}</span>
+              <span className="mt-1 block text-xs text-ink-soft">{candidate.location || candidate.locationType || 'Location not specified'} · {formatJobSalary(candidate.salaryMin, candidate.salaryMax, candidate.salaryPeriod, true, candidate.salaryCurrency)}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <Link href="/job" className="mt-4 inline-flex text-sm font-bold text-[#163B5C] underline underline-offset-4 hover:text-[#516C83]">
+      <Link href="/job" className="mt-4 inline-flex text-sm font-bold text-ink underline underline-offset-4 hover:text-ink-soft">
         Browse all jobs
       </Link>
     </Card>
@@ -148,13 +148,13 @@ const JobDetailsPage = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col jobhub-page-bg">
+      <div className="min-h-screen flex flex-col bg-canvas">
         <Header />
         <div className="flex-1 flex items-center justify-center">
-          <div className="rounded-3xl border border-[#163B5C]/10 bg-white/90 p-10 text-center shadow-xl">
-            <div className="w-16 h-16 border-4 border-[#163B5C]/20 border-t-[#163B5C] rounded-full animate-spin mx-auto mb-4" />
-            <p className="font-bold text-[#163B5C]">Loading job details...</p>
-            <p className="mt-1 text-sm text-[#516C83]">
+          <div className="rounded-3xl border border-line bg-white/90 p-10 text-center shadow-xl">
+            <div className="w-16 h-16 border-4 border-line border-t-ink rounded-full animate-spin mx-auto mb-4" />
+            <p className="font-bold text-ink">Loading job details...</p>
+            <p className="mt-1 text-sm text-ink-soft">
               Preparing the role overview
             </p>
           </div>
@@ -168,14 +168,14 @@ const JobDetailsPage = () => {
     const status = "status" in error ? error.status : undefined;
     if (status === 404) notFound();
     return (
-      <div className="min-h-screen flex flex-col jobhub-page-bg">
+      <div className="min-h-screen flex flex-col bg-canvas">
         <Header />
         <main className="flex-1 mx-auto flex max-w-xl flex-col items-center justify-center px-5 py-24 text-center" role="alert">
-          <Briefcase className="mb-5 h-12 w-12 text-[#516C83]" aria-hidden="true" />
-          <h1 className="text-2xl font-black text-[#163B5C]">Job details are temporarily unavailable</h1>
-          <p className="mt-3 text-[#516C83]">Your connection or the jobs service may be unavailable. You can retry without losing your place.</p>
+          <Briefcase className="mb-5 h-12 w-12 text-ink-soft" aria-hidden="true" />
+          <h1 className="text-2xl font-semibold text-ink">Job details are temporarily unavailable</h1>
+          <p className="mt-3 text-ink-soft">Your connection or the jobs service may be unavailable. You can retry without losing your place.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button onClick={() => void refetch()} className="bg-[#163B5C] text-white">Try again</Button>
+            <Button onClick={() => void refetch()} className="bg-ink text-white">Try again</Button>
             <Button asChild variant="outline"><Link href="/job">Browse jobs</Link></Button>
           </div>
         </main>
@@ -236,13 +236,12 @@ const JobDetailsPage = () => {
     }
   };
   return (
-    <div className="min-h-screen flex flex-col jobhub-page-bg">
+    <div className="min-h-screen flex flex-col bg-canvas">
       <Header />
 
       {/* Hero */}
-      <div className="relative overflow-hidden bg-[#163B5C] pt-10 pb-36">
+      <div className="relative overflow-hidden bg-ink pt-10 pb-36">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.08)_1px,transparent_1px)] bg-[size:64px_64px]" />
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/20 to-transparent" />
           <div className="absolute left-10 top-28 hidden h-28 w-56 rotate-[-8deg] rounded-[2rem] border border-white/10 bg-white/5 lg:block" />
           <div className="absolute bottom-16 right-10 hidden h-32 w-64 rotate-[8deg] rounded-[2rem] border border-white/10 bg-white/5 lg:block" />
@@ -274,20 +273,20 @@ const JobDetailsPage = () => {
 
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <Badge className="rounded-full border border-emerald-300/20 bg-emerald-400/15 text-emerald-100">
+                  <Badge className="border border-emerald-300/20 bg-emerald-400/15 text-emerald-100">
                     <span className="w-2 h-2 bg-green-400 rounded-full mr-1.5 animate-pulse inline-block" />
                     Actively Hiring
                   </Badge>
-                  <Badge className="rounded-full bg-white/10 text-white border-white/20 capitalize">
+                  <Badge className="bg-white/10 text-white border-white/20 capitalize">
                     {job.type}
                   </Badge>
                   {job.locationType && (
-                    <Badge className="rounded-full bg-white/10 text-white border-white/20 capitalize">
+                    <Badge className="bg-white/10 text-white border-white/20 capitalize">
                       {job.locationType}
                     </Badge>
                   )}
                 </div>
-                <h1 className="mb-4 max-w-4xl text-3xl font-black tracking-tight text-white md:text-5xl">
+                <h1 className="mb-4 max-w-4xl text-3xl font-semibold tracking-tight text-white md:text-5xl">
                   {job.title}
                 </h1>
                 <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-white/80">
@@ -321,8 +320,8 @@ const JobDetailsPage = () => {
             <div className="flex gap-3 flex-wrap">
               <Button
                 variant="outline"
-                className={`rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/15 hover:text-white ${
-                  isSaved ? "border-white/50" : ""
+                className={` border-white/25 bg-white/10 text-white hover:bg-white/15 hover:text-white ${
+                  isSaved ?"border-white/50" :""
                 }`}
                 onClick={handleSave}
                 disabled={isSaving || isRemoving || (isAuthenticated && loadingSavedState)}
@@ -342,7 +341,7 @@ const JobDetailsPage = () => {
               </Button>
               <Button
                 variant="outline"
-                className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/15 hover:text-white"
+                className="border-white/25 bg-white/10 text-white hover:bg-white/15 hover:text-white"
                 onClick={handleShare}
               >
                 <Share2 className="h-4 w-4 mr-2" /> Share
@@ -350,7 +349,7 @@ const JobDetailsPage = () => {
             </div>
           </div>
           <ReferralCapture jobId={job._id} />
-          <ReferButton jobId={job._id} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 hover:text-white disabled:opacity-50" />
+          <ReferButton jobId={job._id} className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 hover:text-white disabled:opacity-50" />
           <ReportJobButton targetId={job._id} />
         </div>
       </div>
@@ -364,10 +363,10 @@ const JobDetailsPage = () => {
           {/* Left */}
           <div className="lg:col-span-2 space-y-5">
             {/* Skills */}
-            <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white/90 p-6 shadow-sm backdrop-blur">
-              <h3 className="mb-4 flex items-center gap-2 text-xl font-black text-[#163B5C]">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#163B5C]/10">
-                  <Sparkles className="h-5 w-5 text-[#163B5C]" />
+            <Card className="jd-card border border-line bg-white/90 p-6 backdrop-blur">
+              <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold text-ink">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50">
+                  <Sparkles className="h-5 w-5 text-ink" />
                 </span>
                 Required Skills
               </h3>
@@ -375,7 +374,7 @@ const JobDetailsPage = () => {
                 {job.skills.map((skill, i) => (
                   <Badge
                     key={i}
-                    className="rounded-full border border-[#163B5C]/10 bg-[#163B5C]/5 px-4 py-1.5 font-bold text-[#163B5C] transition-colors hover:bg-[#163B5C]/10"
+                    className="border border-line bg-canvas px-4 py-1.5 font-bold text-ink transition-colors hover:bg-brand-50"
                   >
                     {skill}
                   </Badge>
@@ -384,24 +383,24 @@ const JobDetailsPage = () => {
             </Card>
 
             {/* Description */}
-            <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white/90 p-7 shadow-sm backdrop-blur">
-              <h3 className="mb-4 flex items-center gap-2 text-xl font-black text-[#163B5C]">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#163B5C]/10">
-                  <Briefcase className="h-5 w-5 text-[#163B5C]" />
+            <Card className="jd-card border border-line bg-white/90 p-7 backdrop-blur">
+              <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold text-ink">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50">
+                  <Briefcase className="h-5 w-5 text-ink" />
                 </span>
                 About This Role
               </h3>
-              <p className="whitespace-pre-line leading-8 text-[#516C83]">
+              <p className="whitespace-pre-line leading-8 text-ink-soft">
                 {job.description}
               </p>
             </Card>
 
             {/* Responsibilities */}
             {job.responsibilities && job.responsibilities.length > 0 && (
-              <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white/90 p-7 shadow-sm backdrop-blur">
-                <h3 className="mb-5 flex items-center gap-2 text-xl font-black text-[#163B5C]">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#163B5C]/10">
-                    <CheckCircle className="h-5 w-5 text-[#163B5C]" />
+              <Card className="jd-card border border-line bg-white/90 p-7 backdrop-blur">
+                <h3 className="mb-5 flex items-center gap-2 text-xl font-semibold text-ink">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50">
+                    <CheckCircle className="h-5 w-5 text-ink" />
                   </span>
                   Responsibilities
                 </h3>
@@ -409,10 +408,10 @@ const JobDetailsPage = () => {
                   {job.responsibilities.map((item, i) => (
                     <li
                       key={i}
-                      className="flex items-start gap-3 rounded-2xl bg-[#F6F8FB] p-4 text-[#516C83]"
+                      className="flex items-start gap-3 rounded-2xl bg-canvas p-4 text-ink-soft"
                     >
-                      <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[#163B5C]/10">
-                        <CheckCircle className="h-3.5 w-3.5 text-[#163B5C]" />
+                      <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-brand-50">
+                        <CheckCircle className="h-3.5 w-3.5 text-ink" />
                       </div>
                       {item}
                     </li>
@@ -423,10 +422,10 @@ const JobDetailsPage = () => {
 
             {/* Requirements */}
             {job.requirements && job.requirements.length > 0 && (
-              <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white/90 p-7 shadow-sm backdrop-blur">
-                <h3 className="mb-5 flex items-center gap-2 text-xl font-black text-[#163B5C]">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#163B5C]/10">
-                    <Award className="h-5 w-5 text-[#163B5C]" />
+              <Card className="jd-card border border-line bg-white/90 p-7 backdrop-blur">
+                <h3 className="mb-5 flex items-center gap-2 text-xl font-semibold text-ink">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50">
+                    <Award className="h-5 w-5 text-ink" />
                   </span>
                   Requirements
                 </h3>
@@ -434,10 +433,10 @@ const JobDetailsPage = () => {
                   {job.requirements.map((item, i) => (
                     <li
                       key={i}
-                      className="flex items-start gap-3 rounded-2xl bg-[#F6F8FB] p-4 text-[#516C83]"
+                      className="flex items-start gap-3 rounded-2xl bg-canvas p-4 text-ink-soft"
                     >
-                      <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-[#163B5C]/10">
-                        <CheckCircle className="h-3.5 w-3.5 text-[#163B5C]" />
+                      <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-brand-50">
+                        <CheckCircle className="h-3.5 w-3.5 text-ink" />
                       </div>
                       {item}
                     </li>
@@ -448,10 +447,10 @@ const JobDetailsPage = () => {
 
             {/* Benefits */}
             {job.benefits && job.benefits.length > 0 && (
-              <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white/90 p-7 shadow-sm backdrop-blur">
-                <h3 className="mb-5 flex items-center gap-2 text-xl font-black text-[#163B5C]">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#163B5C]/10">
-                    <Award className="h-5 w-5 text-[#163B5C]" />
+              <Card className="jd-card border border-line bg-white/90 p-7 backdrop-blur">
+                <h3 className="mb-5 flex items-center gap-2 text-xl font-semibold text-ink">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50">
+                    <Award className="h-5 w-5 text-ink" />
                   </span>
                   Benefits & Perks
                 </h3>
@@ -462,7 +461,7 @@ const JobDetailsPage = () => {
                       className="flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4"
                     >
                       <CheckCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-600" />
-                      <span className="text-sm font-semibold text-[#163B5C]">
+                      <span className="text-sm font-semibold text-ink">
                         {b}
                       </span>
                     </div>
@@ -475,17 +474,16 @@ const JobDetailsPage = () => {
           {/* Right */}
           <div className="space-y-5">
             {/* Apply */}
-            <Card className="jd-card relative overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 p-6 shadow-xl shadow-[#163B5C]/10 backdrop-blur">
-              <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#163B5C] to-[#516C83]" />
+            <Card className="jd-card relative overflow-hidden border border-line bg-white/95 p-6 backdrop-blur">
               <div className="mb-5 mt-2 flex items-start gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#163B5C] text-white">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-white">
                   <Briefcase className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-black text-[#163B5C]">
+                  <h3 className="text-xl font-semibold text-ink">
                     Apply for this Position
                   </h3>
-                  <p className="mt-1 text-sm text-[#516C83]">
+                  <p className="mt-1 text-sm text-ink-soft">
                     {questionCount ? `You will answer ${questionCount} ${questionCount === 1 ? "question" : "questions"} from ${companyName}.` : `Your application goes straight to ${companyName}.`}
                   </p>
                 </div>
@@ -495,7 +493,7 @@ const JobDetailsPage = () => {
                 jobTitle={job.title}
                 companyName={companyName}
               />
-              <div className="mt-5 pt-5 border-t border-[#E1E8EF]/50 space-y-3">
+              <div className="mt-5 pt-5 border-t border-line space-y-3">
                 {[
                   {
                     label: "Openings",
@@ -509,10 +507,10 @@ const JobDetailsPage = () => {
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="flex items-center justify-between rounded-2xl bg-[#F6F8FB] px-4 py-3 text-sm"
+                    className="flex items-center justify-between rounded-2xl bg-canvas px-4 py-3 text-sm"
                   >
-                    <span className="text-[#516C83]">{row.label}</span>
-                    <span className="font-bold capitalize text-[#163B5C]">
+                    <span className="text-ink-soft">{row.label}</span>
+                    <span className="font-bold capitalize text-ink">
                       {row.value}
                     </span>
                   </div>
@@ -524,12 +522,12 @@ const JobDetailsPage = () => {
             <SalaryComparisonCard job={job} />
 
             {/* Company */}
-            <Card className="jd-card rounded-3xl border border-[#163B5C]/10 bg-white/90 p-6 shadow-sm backdrop-blur">
-              <h3 className="mb-4 text-lg font-black text-[#163B5C]">
+            <Card className="jd-card border border-line bg-white/90 p-6 backdrop-blur">
+              <h3 className="mb-4 text-lg font-semibold text-ink">
                 About {companyName}
               </h3>
               <div className="flex items-center gap-3 mb-4">
-                <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#163B5C] to-[#516C83]">
+                <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-ink">
                   {companyLogo ? (
                     <img
                       src={companyLogo}
@@ -541,30 +539,30 @@ const JobDetailsPage = () => {
                   )}
                 </div>
                 <div>
-                  <p className="font-black text-[#163B5C]">{companyName}</p>
-                  {companyObj?.industries && <p className="text-sm text-[#516C83]">{companyObj.industries}</p>}
+                  <p className="font-semibold text-ink">{companyName}</p>
+                  {companyObj?.industries && <p className="text-sm text-ink-soft">{companyObj.industries}</p>}
                 </div>
               </div>
-              <div className="mb-5 space-y-2 text-sm text-[#516C83]">
+              <div className="mb-5 space-y-2 text-sm text-ink-soft">
                 {companyObj?.verification?.status === "verified" && (
-                  <div className="flex items-center gap-2 rounded-2xl bg-[#F6F8FB] px-4 py-3">
-                    <Shield className="h-4 w-4 text-[#163B5C]" /> Verified employer
+                  <div className="flex items-center gap-2 rounded-2xl bg-canvas px-4 py-3">
+                    <Shield className="h-4 w-4 text-ink" /> Verified employer
                   </div>
                 )}
                 {companyObj?.website && /^https?:\/\//i.test(companyObj.website) && (
-                  <a href={companyObj.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-2xl bg-[#F6F8FB] px-4 py-3 text-[#163B5C] underline underline-offset-2">
+                  <a href={companyObj.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-2xl bg-canvas px-4 py-3 text-ink underline underline-offset-2">
                     <Globe className="h-4 w-4" /> Company website
                   </a>
                 )}
-                <div className="flex items-center gap-2 rounded-2xl bg-[#F6F8FB] px-4 py-3">
-                  <MapPin className="h-4 w-4 text-[#163B5C]" /> {companyObj?.companyLocation || job.location}
+                <div className="flex items-center gap-2 rounded-2xl bg-canvas px-4 py-3">
+                  <MapPin className="h-4 w-4 text-ink" /> {companyObj?.companyLocation || job.location}
                 </div>
                 {companyId && <CompanyInsights companyId={companyId} stats={companyObj?.reviewStats} />}
               </div>
               {companyId && (
                 <Link
                   href={`/company/${companyId}`}
-                  className="flex items-center gap-1.5 text-sm font-bold text-[#163B5C] hover:underline"
+                  className="flex items-center gap-1.5 text-sm font-bold text-ink hover:underline"
                 >
                   <Clock className="h-4 w-4" /> View Company Profile
                 </Link>
