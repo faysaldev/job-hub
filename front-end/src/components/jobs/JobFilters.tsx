@@ -36,7 +36,7 @@ const Choice = ({ label, count, checked, onToggle, nested }: { label: string; co
   <label className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-lg px-1 py-1 transition-colors hover:bg-gray-50 ${nested ? "ml-5" : ""}`}>
     <span className="flex min-w-0 items-center gap-2">
       <Checkbox checked={checked} onCheckedChange={onToggle} aria-label={label}
-        className="size-4 rounded-[4px] border-gray-400 data-[state=checked]:border-ink data-[state=checked]:bg-ink" />
+        className="size-4 rounded-[4px] border-gray-400 data-[state=checked]:border-button data-[state=checked]:bg-button" />
       <span className="truncate text-sm font-medium text-ink">{label}</span>
     </span>
     {count !== undefined && (

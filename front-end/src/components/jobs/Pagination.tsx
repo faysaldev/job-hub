@@ -137,7 +137,7 @@ const Pagination = ({
                 size="sm"
                 className={`h-9 min-w-[36px] px-3 font-medium transition-all duration-200 ${
                   currentPage === page
-                    ?" bg-ink text-white hover:bg-ink-hover"
+                    ?" bg-button text-white hover:bg-button-hover"
                     : page === -1
                     ?"cursor-default hover:bg-transparent"
                     :" text-ink-soft hover:bg-brand-50 hover:text-ink"

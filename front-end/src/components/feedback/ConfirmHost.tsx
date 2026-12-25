@@ -6,7 +6,7 @@ import { Field } from "@/src/components/ui/field";
 import { Input } from "@/src/components/ui/input";
 import { onConfirmChange, pendingConfirm } from "@/src/lib/confirm";
 
-/** Shows the question asked by confirmAction() or askForText(). Mounted once, in the root layout. */
+/** Shows the question asked by confirmAction() or askForText(). Mounted by ConfirmGate. */
 export default function ConfirmHost() {
   const request = useSyncExternalStore(onConfirmChange, pendingConfirm, () => null);
   const submit = (event: FormEvent<HTMLFormElement>) => {

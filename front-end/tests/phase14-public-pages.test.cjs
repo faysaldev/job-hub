@@ -52,7 +52,7 @@ test("questions are complete and asked once", async () => {
 test("movement stops for people who ask for less, and content does not wait for a script", () => {
   assert.match(read("src/hooks/useScrollFrame.ts"), /prefers-reduced-motion: no-preference/);
   const reveal = read("src/components/motion/Reveal.tsx");
-  assert.match(reveal, /prefers-reduced-motion: reduce/);
+  assert.match(reveal, /wantsLessMotion\(\)/); assert.match(read("src/lib/appearance.ts"), /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(reveal, /opacity-0|data-reveal=/, "hidden only by the script that also shows it");
 });
 test("candidate pictures are never asked from another website on public pages", () => {

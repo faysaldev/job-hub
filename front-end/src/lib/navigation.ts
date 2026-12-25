@@ -1,10 +1,10 @@
-import { BadgeCheck, BarChart3, Bell, Briefcase, BriefcaseBusiness, Building2, CalendarDays, CreditCard, FileText, Gift, Globe, HandCoins, Heart, LayoutDashboard, MessageSquare, Plus, Radio, Search, Settings, ShieldCheck, Star, Target, UserRound, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Banknote, BarChart3, Bell, Briefcase, BriefcaseBusiness, Building2, CalendarDays, CreditCard, FileClock, FileText, Flag, Gift, Globe, HandCoins, Heart, Layers, LayoutDashboard, LifeBuoy, MessageSquare, Palette, Plus, Radio, Search, Settings, ShieldCheck, Star, Target, UserRound, Users, Webhook, type LucideIcon } from "lucide-react";
 
 export type NavLink = { href: string; label: string; icon: LucideIcon };
 export type NavGroup = { title: string; links: NavLink[] };
 
 /** The side menu of each workspace. */
-export const WORKSPACES: Record<"seeker" | "recruiter", { title: string; label: string; groups: NavGroup[] }> = {
+export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: string; label: string; groups: NavGroup[] }> = {
   seeker: { title: "My career", label: "Candidate", groups: [
     { title: "Job search", links: [
       { href: "/job-seeker", label: "Overview", icon: LayoutDashboard },
@@ -60,6 +60,32 @@ export const WORKSPACES: Record<"seeker" | "recruiter", { title: string; label: 
       { href: "/recruiter/billing", label: "Plans & billing", icon: CreditCard },
       { href: "/recruiter/settings", label: "Account settings", icon: Settings },
       { href: "/job", label: "Browse jobs", icon: Briefcase },
+    ] },
+  ] },
+  admin: { title: "Administration", label: "Administrator", groups: [
+    { title: "Platform", links: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/users", label: "Accounts", icon: Users },
+      { href: "/admin/companies", label: "Companies", icon: Building2 },
+      { href: "/admin/jobs", label: "Jobs", icon: BriefcaseBusiness },
+    ] },
+    { title: "To check", links: [
+      { href: "/admin/reviews", label: "Company reviews", icon: Star },
+      { href: "/admin/reports", label: "Abuse reports", icon: Flag },
+      { href: "/admin/support", label: "Support requests", icon: LifeBuoy },
+    ] },
+    { title: "Money", links: [
+      { href: "/admin/plans", label: "Plans", icon: Layers },
+      { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+      { href: "/admin/invoices", label: "Invoices", icon: Banknote },
+      { href: "/admin/stripe-events", label: "Stripe events", icon: Webhook },
+    ] },
+    { title: "Site", links: [
+      { href: "/admin/appearance", label: "Appearance", icon: Palette },
+      { href: "/admin/tests", label: "Skill tests", icon: BadgeCheck },
+      { href: "/admin/events", label: "Hiring events", icon: Radio },
+      { href: "/admin/audit", label: "Audit trail", icon: FileClock },
+      { href: "/notifications", label: "Notifications", icon: Bell },
     ] },
   ] },
 };

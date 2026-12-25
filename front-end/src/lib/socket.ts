@@ -1,11 +1,12 @@
 /** Socket.IO singleton with authentication rotation and automatic room rejoin. */
-import { io, Socket } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 let socket: Socket | null = null;
 let activeToken = "";
 const joinedRooms = new Set<string>();
 const SOCKET_URL = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3001";
 
-export function initSocket(token: string): Socket {
+/** The library is loaded with the first sign-in, so visitors do not download it. Null when the person signed out meanwhile. */
+export async function initSocket(token: string): Promise<Socket | null> {
   const nextToken = token.replace(/['"]+/g, "");
   if (socket) {
     if (activeToken !== nextToken) {
@@ -19,6 +20,9 @@ export function initSocket(token: string): Socket {
     return socket;
   }
   activeToken = nextToken;
+  const { io } = await import("socket.io-client");
+  // While it loaded, the person may have signed out, or another part of the page may have connected.
+  if (activeToken !== nextToken || socket) return socket;
   socket = io(SOCKET_URL, {
     auth: { token: nextToken },
     transports: ["websocket", "polling"],

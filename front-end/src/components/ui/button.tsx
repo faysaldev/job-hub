@@ -11,7 +11,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-ink text-white hover:bg-ink-hover",
+        default: "bg-button text-white hover:bg-button-hover",
         brand: "bg-brand text-white hover:bg-brand-700",
         outline: "border border-line-strong bg-white text-ink hover:border-gray-400 hover:bg-gray-50",
         secondary: "bg-gray-100 text-ink hover:bg-gray-200",

@@ -16,5 +16,5 @@ export const LEGAL_LINKS = [{ label: "Privacy Policy", href: "/privacy-policy" }
 
 /** The most exact match only, so that "Saved jobs" does not also light up "Browse jobs". */
 export const activeHref = (pathname: string, hrefs: string[]) =>
-  hrefs.filter((href) => pathname === href || (href !== "/recruiter" && href !== "/job-seeker" && pathname.startsWith(`${href}/`)))
+  hrefs.filter((href) => pathname === href || (!["/recruiter", "/job-seeker", "/admin"].includes(href) && pathname.startsWith(`${href}/`)))
     .sort((a, b) => b.length - a.length)[0];

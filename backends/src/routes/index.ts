@@ -28,6 +28,7 @@ import assetRoutes from "../domains/Asset/asset.route";
 // General Service domains
 import generalRoutes from "../domains/Generals/general.route";
 import operationsRoutes from "../domains/Operations/operations.route";
+import appearanceRoutes from "../domains/Appearance/appearance.route";
 
 // Initialize the router
 const router = Router();
@@ -60,5 +61,6 @@ router.use("/assets", assetRoutes);
 // General routes
 router.use("/generals", generalRoutes);
 router.use("/operations", operationsRoutes);
+router.use("/appearance", appearanceRoutes);
 
 export default router;

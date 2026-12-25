@@ -39,7 +39,8 @@ function CompanyCard({ company }: { company: any }) {
   );
 }
 
-const CompaniesPage = () => {
+/** `first` is the unfiltered first page, read on the server. */
+const CompaniesPage = ({ first }: { first?: unknown }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearch = useDebouncedValue(searchTerm);
   const [industryFilter, setIndustryFilter] = useState("all");
@@ -50,7 +51,7 @@ const CompaniesPage = () => {
   const [paging, setPaging] = useState({ key: filterKey, page: 1 });
   const page = paging.key === filterKey ? paging.page : 1;
 
-  const { data: response, isLoading, isFetching, isError, refetch } = useGetAllCompaniesQuery({
+  const { currentData, isFetching: fetching, isError: failed, refetch } = useGetAllCompaniesQuery({
     search: debouncedSearch,
     industries: industryFilter !== "all" ? industryFilter : undefined,
     companySize: sizeFilter !== "all" ? sizeFilter : undefined,
@@ -59,6 +60,9 @@ const CompaniesPage = () => {
     limit: 12,
   });
 
+  const untouched = page === 1 && !debouncedSearch && industryFilter === "all" && sizeFilter === "all" && !startupFilter;
+  const response = currentData ?? (untouched && first ? { data: first } as NonNullable<typeof currentData> : undefined);
+  const isFetching = fetching && !response, isError = failed && !response;
   const companies = response?.data?.companies || [];
   const total = response?.data?.pagination?.total ?? companies.length;
 
@@ -74,8 +78,8 @@ const CompaniesPage = () => {
           <NativeSelect aria-label="Filter by company size" value={sizeFilter} onChange={(e) => setSizeFilter(e.target.value)}><option value="all">All sizes</option>{SIZES.map((s) => <option key={s} value={s}>{s} employees</option>)}</NativeSelect>
           <NativeSelect aria-label="Filter by startup stage" value={startupFilter} onChange={(e) => setStartupFilter(e.target.value)}><option value="">Startups and others</option><option value="any">All startups</option>{Object.entries(FUNDING_STAGES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect>
         </div>
-        <div className="mt-10 mb-6 flex min-h-9 items-center justify-between gap-4"><h2 aria-live="polite" className="text-xl font-semibold text-ink">{isLoading ? "Loading companies" : `${total} ${total === 1 ? "company" : "companies"}`}</h2>{filtered && <Button variant="ghost" size="sm" onClick={clear}>Clear filters</Button>}</div>
-        {isLoading || isFetching ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-60" />)}</div>
+        <div className="mt-10 mb-6 flex min-h-9 items-center justify-between gap-4"><h2 aria-live="polite" className="text-xl font-semibold text-ink">{isFetching ? "Loading companies" : isError ? "Companies" : `${total} ${total === 1 ? "company" : "companies"}`}</h2>{filtered && <Button variant="ghost" size="sm" onClick={clear}>Clear filters</Button>}</div>
+        {isFetching ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-60" />)}</div>
           : isError ? <ErrorState description="Company profiles could not be loaded." onRetry={() => void refetch()} />
             : companies.length > 0 ? <><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{companies.map((company: any, index: number) => <div key={company._id} className="jh-rise" style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}><CompanyCard company={company} /></div>)}</div>
               <div className="mt-6"><Pager pagination={response?.data?.pagination} busy={isFetching} onPage={(next) => setPaging({ key: filterKey, page: next })} /></div></>

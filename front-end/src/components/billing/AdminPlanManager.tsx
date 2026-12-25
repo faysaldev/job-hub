@@ -1,119 +1,89 @@
 "use client";
-import { ui } from "@/src/components/layout/workspaceUi";
-import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Layers, Plus, RefreshCw } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { MoreVertical, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/src/hooks/useAuth";
-import { useAdminPlansQuery, useCreateBillingPlanMutation, useManageBillingPlanMutation, type BillingPlan } from "@/src/redux/features/billing/billingApi";
+import { Empty, ListState, PageHeader } from "@/src/components/layout/workspaceUi";
+import { Badge } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/src/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/components/ui/dropdown-menu";
+import { Field } from "@/src/components/ui/field";
+import { Input } from "@/src/components/ui/input";
+import { Table, TableCell, TableHead, TableRow } from "@/src/components/ui/table";
+import { Textarea } from "@/src/components/ui/textarea";
+import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
 import { confirmAction } from "@/src/lib/confirm";
+import { limitText, planPrice } from "@/src/lib/plans";
+import { useAdminPlansQuery, useCreateBillingPlanMutation, useManageBillingPlanMutation, type BillingPlan, type PlanLimits } from "@/src/redux/features/billing/billingApi";
 
-const button = ui.secondary;
-const primary = ui.primary;
-const input = ui.input;
-const blank: BillingPlan = { key: "", name: "", description: "", priceCents: 0, currency: "usd", version: 1,
-  enterprise: false, features: [], published: false, isCurrent: false, limits: { activeJobs: 5, teamSeats: 1, monthlyCredits: 0, suggestedCandidates: 50, skillTests: 100, talentOffers: 50, eventBooths: 5 } };
-const money = (value: number | null) => value === null ? "Custom" : `$${(value/100).toFixed(2)}`;
+const LIMITS: Array<{ name: keyof PlanLimits; label: string; min: number; max: number; required?: boolean }> = [
+  { name: "activeJobs", label: "Open jobs at once", min: 0, max: 100000, required: true }, { name: "teamSeats", label: "People in the team", min: 1, max: 100000, required: true },
+  { name: "monthlyCredits", label: "Sponsoring credits a month", min: 0, max: 10000, required: true }, { name: "suggestedCandidates", label: "Suggested candidates per job", min: 0, max: 100000 },
+  { name: "skillTests", label: "Skill tests a month", min: 0, max: 100000 }, { name: "talentOffers", label: "Offers to talk a month", min: 0, max: 100000 }, { name: "eventBooths", label: "Event booths a month", min: 0, max: 100000 }];
+const START: Partial<PlanLimits> = { activeJobs: 5, teamSeats: 1, monthlyCredits: 0, suggestedCandidates: 50, skillTests: 100, talentOffers: 50, eventBooths: 5 };
+const problem = (error: unknown, fallback: string) => Object.values(apiFieldErrors(error))[0] || apiErrorMessage(error, fallback);
+
+function PlanDialog({ plan, onClose }: { plan?: BillingPlan; onClose: () => void }) {
+  const [create, { isLoading: creating }] = useCreateBillingPlanMutation(), [manage, { isLoading: saving }] = useManageBillingPlanMutation();
+  const [custom, setCustom] = useState(!!plan?.enterprise);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget), text = (name: string) => String(form.get(name) || "").trim();
+    const limits = Object.fromEntries(LIMITS.flatMap(({ name }) => text(name) === "" ? [] : [[name, Number(text(name))]])) as unknown as PlanLimits;
+    const values = { name: text("name"), description: text("description"), priceCents: custom ? null : Math.round(Number(text("price")) * 100), enterprise: custom, limits, features: text("features").split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 20) };
+    try {
+      if (plan?._id) await manage({ id: plan._id, body: { action: "edit", changes: values } }).unwrap(); else await create({ key: text("key"), ...values }).unwrap();
+      toast.success(plan ? "New version saved. Publish it when it is ready." : "Plan saved. Publish it when it is ready."); onClose();
+    } catch (error: unknown) { toast.error(problem(error, "The plan was not saved")); }
+  };
+  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="sm:max-w-2xl">
+    <DialogHeader><DialogTitle>{plan ? `Edit ${plan.name}` : "New plan"}</DialogTitle><DialogDescription>{plan ? "Companies that already pay keep what they bought. Your changes become a new version." : "Nobody can buy it before you publish it."}</DialogDescription></DialogHeader>
+    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+      <Field id="plan-name" label="Name" required className={plan ? "sm:col-span-2" : ""}><Input id="plan-name" name="name" required maxLength={80} defaultValue={plan?.name} /></Field>
+      {!plan && <Field id="plan-key" label="Short key" required hint="Small letters, numbers and hyphens. It cannot be changed later."><Input id="plan-key" name="key" required maxLength={40} pattern="[a-z][a-z0-9\-]{1,39}" title="Start with a small letter, then small letters, numbers or hyphens" /></Field>}
+      <Field id="plan-about" label="Description" className="sm:col-span-2"><Textarea id="plan-about" name="description" rows={2} maxLength={500} defaultValue={plan?.description} /></Field>
+      <Field id="plan-price" label="Price a month, in dollars" required={!custom}><Input id="plan-price" name="price" type="number" min={0} max={100000} step="0.01" required={!custom} disabled={custom} defaultValue={plan?.priceCents == null ? "" : plan.priceCents / 100} /></Field>
+      <label className="flex items-center gap-2.5 self-end pb-3 text-sm font-medium text-ink"><input type="checkbox" checked={custom} onChange={(event) => setCustom(event.target.checked)} />Price agreed with each company</label>
+      {LIMITS.map(({ name, label, min, max, required }) => <Field key={name} id={`plan-${name}`} label={label} required={required}><Input id={`plan-${name}`} name={name} type="number" min={min} max={max} required={required} placeholder={required ? undefined : "Standard amount"} defaultValue={(plan?.limits || START)[name] ?? ""} /></Field>)}
+      <Field id="plan-features" label="Extra points on the price page" hint="One on each line." className="sm:col-span-2"><Textarea id="plan-features" name="features" rows={3} maxLength={3000} defaultValue={plan?.features.join("\n")} /></Field>
+      <DialogFooter className="sm:col-span-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" loading={creating || saving}>{plan ? "Save new version" : "Save plan"}</Button></DialogFooter>
+    </form></DialogContent></Dialog>;
+}
+function CopyDialog({ plan, onClose }: { plan: BillingPlan; onClose: () => void }) {
+  const [manage, { isLoading }] = useManageBillingPlanMutation();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); const form = new FormData(event.currentTarget);
+    try { await manage({ id: plan._id!, body: { action: "duplicate", newKey: String(form.get("key")), newName: String(form.get("name")).trim() } }).unwrap(); toast.success("Copy saved as a draft"); onClose(); }
+    catch (error: unknown) { toast.error(problem(error, "The plan was not copied")); }
+  };
+  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Copy {plan.name}</DialogTitle><DialogDescription>The copy is a separate plan. Nobody can buy it before you publish it.</DialogDescription></DialogHeader>
+    <form onSubmit={submit} className="grid gap-4"><Field id="copy-name" label="Name" required><Input id="copy-name" name="name" required maxLength={80} pattern=".*\S.*" /></Field>
+      <Field id="copy-key" label="Short key" required hint="Small letters, numbers and hyphens."><Input id="copy-key" name="key" required maxLength={40} pattern="[a-z][a-z0-9\-]{1,39}" title="Start with a small letter, then small letters, numbers or hyphens" /></Field>
+      <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" loading={isLoading}>Copy plan</Button></DialogFooter></form></DialogContent></Dialog>;
+}
+
 export default function AdminPlanManager() {
-  const { user, logout, sessionChecked: rehydrated } = useAuth();
-  const router = useRouter();
-  const allowed = rehydrated && user?.role === "admin";
-  const { data, isLoading, isError, refetch } = useAdminPlansQuery(undefined, { skip: !allowed });
-  const [createPlan, { isLoading: creating }] = useCreateBillingPlanMutation();
+  const { data, isLoading, isError, refetch } = useAdminPlansQuery();
   const [manage, { isLoading: saving }] = useManageBillingPlanMutation();
-  const [editing, setEditing] = useState<BillingPlan | null>(null);
-  const [draft, setDraft] = useState<BillingPlan>({ ...blank, limits: { ...blank.limits } });
-  const [features, setFeatures] = useState("");
-  const [copyKey, setCopyKey] = useState("");
-  const [copyName, setCopyName] = useState("");
-  const [showEditor, setShowEditor] = useState(false);
-  useEffect(() => { if (rehydrated && !user) router.replace("/sign-in"); }, [rehydrated, user, router]);
-  const open = (plan?: BillingPlan) => {
-    setEditing(plan || null); const value = plan ? { ...plan, limits: { ...plan.limits }, features: [...plan.features] } : { ...blank, limits: { ...blank.limits } };
-    setDraft(value); setFeatures(value.features.join("\n")); setShowEditor(true);
-  };
-  const change = (name: keyof BillingPlan, value: any) => setDraft(p => ({ ...p, [name]: value }));
-  const commit = async (e: FormEvent) => { e.preventDefault();
-    try {
-      const payload = { key: draft.key.trim().toLowerCase(), name: draft.name.trim(), description: draft.description.trim(),
-        priceCents: draft.enterprise ? null : draft.priceCents, enterprise: !!draft.enterprise,
-        limits: draft.limits, features: features.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,20) };
-      if (editing?._id) await manage({ id: editing._id, body: { action: "edit", changes: {
-        name: payload.name, description: payload.description, priceCents: payload.priceCents,
-        enterprise: payload.enterprise, limits: payload.limits, features: payload.features,
-      } } }).unwrap();
-      else await createPlan(payload).unwrap();
-      toast.success(editing ? "Plan saved as a draft version. Publish it when ready." : "Unpublished plan created.");
-      setShowEditor(false);
-    } catch (error: any) { toast.error(error?.data?.message || "Could not save plan"); }
-  };
-  const run = async (plan: BillingPlan, action: "publish"|"hide"|"duplicate") => {
-    if (!plan._id) return;
-    if (action === "duplicate" && (!/^[a-z][a-z0-9-]{1,39}$/.test(copyKey) || !copyName.trim())) {
-      toast.error("Enter a valid new key and name for the duplicate"); return;
-    }
-    if (action !== "duplicate" && !await confirmAction({ title: `${action === "publish" ? "Publish" : "Hide"} ${plan.name} v${plan.version}?`,
-      description: action === "publish" ? "Companies can buy it straight away. It replaces the current version of this plan." : "Nobody new can buy it. Companies that already have it keep it.", confirmLabel: action === "publish" ? "Publish" : "Hide" })) return;
-    try {
-      await manage({ id: plan._id, body: action === "duplicate" ?
-        { action, newKey: copyKey.trim(), newName: copyName.trim() } : { action } }).unwrap();
-      toast.success(action === "publish" ? "Plan is now public" : action === "hide" ? "Plan hidden from new purchases" : "Duplicate draft created");
-      if (action === "duplicate") { setCopyKey(""); setCopyName(""); }
-    } catch (error: any) { toast.error(error?.data?.message || "Could not update plan"); }
-  };
-  if (!rehydrated) return <div className="min-h-screen bg-canvas p-10" role="status">Loading account permissions…</div>;
-  if (!allowed) return <main className="mx-auto max-w-xl p-10"><h1 className="text-xl font-semibold">Admin access required</h1><p className="mt-3 text-sm text-gray-600">Only platform administrators can manage plans.</p><Link className="mt-4 inline-block text-brand-700 underline" href="/">Back to JobHub</Link></main>;
+  const [editing, setEditing] = useState<BillingPlan | "new" | null>(null), [copying, setCopying] = useState<BillingPlan | null>(null);
   const plans = data?.data.plans || [];
-  return <div className="min-h-screen bg-canvas text-gray-800"><header className="border-b border-line bg-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-4">
-    <Link href="/" className="flex items-center gap-2 text-lg font-semibold text-ink"><Layers size={20}/>JobHub <span className="text-sm font-normal text-gray-500">/ Platform admin</span></Link>
-    <div className="flex items-center gap-2"><Link href="/admin" className={button}>Operations</Link><button onClick={logout} className={button}>Sign out</button></div></div></header>
-    <main className="mx-auto max-w-7xl space-y-6 px-5 py-9">
-      <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">Subscription catalog</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Plan management</h1>
-        <p className="mt-2 max-w-2xl text-sm text-gray-600">Versioned limits and USD pricing. Publishing a new version does not change paid customers' existing entitlements.</p></div>
-        <div className="flex gap-2"><button onClick={()=>refetch()} className={button}><RefreshCw className="mr-1 inline h-4 w-4"/>Refresh</button>
-          <button onClick={()=>open()} className={primary}><Plus className="mr-1 inline h-4 w-4"/>Create plan</button></div></div>
-      {isError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to load plans. Retry when the API is available.</p>}
-      {isLoading ? <div className="h-44 animate-pulse rounded-xl bg-white" aria-label="Loading plans"/> :
-        <section className="overflow-x-auto rounded-xl border border-line bg-white" aria-label="Plan versions">
-          <table className="w-full min-w-[840px] text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-600"><tr>
-            <th className="px-4 py-3">Plan</th><th className="px-4 py-3">Version</th><th className="px-4 py-3">Price/mo</th>
-            <th className="px-4 py-3">Jobs / seats / credits</th><th className="px-4 py-3">Visibility</th><th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody>
-            {plans.map(p => <tr key={p._id} className="border-t border-gray-100"><td className="px-4 py-4"><p className="font-semibold text-ink">{p.name}</p><p className="text-xs text-gray-500">{p.key}</p></td>
-              <td className="px-4 py-4">v{p.version}</td><td className="px-4 py-4">{money(p.priceCents)}</td>
-              <td className="px-4 py-4">{p.limits.activeJobs} / {p.limits.teamSeats} / {p.limits.monthlyCredits}</td>
-              <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${p.published&&p.isCurrent ? "bg-green-50 text-green-800" : "bg-gray-100 text-gray-600"}`}>{p.published&&p.isCurrent ? "Published" : p.isCurrent ? "Hidden" : "Draft / archived"}</span></td>
-              <td className="px-4 py-4"><div className="flex justify-end gap-2">{p._id && <><button onClick={()=>open(p)} className={button}>Edit</button>
-                {(!p.isCurrent || !p.published) && <button disabled={saving} onClick={()=>run(p,"publish")} className={button}>Publish</button>}
-                {p.isCurrent && p.published && p.key !== "free" && <button disabled={saving} onClick={()=>run(p,"hide")} className={button}>Hide</button>}
-                <button disabled={saving} onClick={()=>{setEditing(p);setShowEditor(false);setCopyKey("");setCopyName("");}} className={button}>Duplicate</button></>}</div></td></tr>)}
-            {!plans.length && <tr><td colSpan={6} className="px-5 py-10 text-center text-gray-500">No catalog plans. Run the Phase 5 plan seed to initialize Free, Starter, Growth, Business and Enterprise.</td></tr>}
-          </tbody></table></section>}
-      {editing && !showEditor && <section className="max-w-xl rounded-xl border border-line bg-white p-5" aria-label="Duplicate plan">
-        <h2 className="text-lg font-semibold text-ink">Duplicate {editing.name}</h2><p className="mt-1 text-sm text-gray-600">Create a new unpublished plan with a unique key.</p>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row"><input className={input} aria-label="New plan key" placeholder="new-plan-key" value={copyKey} onChange={e=>setCopyKey(e.target.value)}/>
-          <input className={input} aria-label="New plan name" placeholder="New plan name" value={copyName} onChange={e=>setCopyName(e.target.value)}/></div>
-        <div className="mt-4 flex gap-2"><button className={primary} disabled={saving} onClick={()=>run(editing,"duplicate")}>Create duplicate</button><button className={button} onClick={()=>setEditing(null)}>Cancel</button></div>
-      </section>}
-      {showEditor && <section className="max-w-3xl rounded-xl border border-line bg-white p-6" aria-labelledby="plan-form-title">
-        <div className="flex items-start justify-between"><div><h2 id="plan-form-title" className="text-xl font-semibold text-ink">{editing ? `Edit ${editing.name}` : "New plan"}</h2>
-          <p className="mt-1 text-sm text-gray-600">Published plans are versioned automatically; the new version starts unpublished.</p></div>
-          <button className={button} type="button" onClick={()=>{setEditing(null);setShowEditor(false);}}>Close</button></div>
-        <form onSubmit={commit} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium">Plan key<input className={input} disabled={!!editing} value={draft.key} onChange={e=>change("key",e.target.value)} required maxLength={40} pattern="[a-z][a-z0-9-]{1,39}"/></label>
-          <label className="text-sm font-medium">Name<input className={input} value={draft.name} onChange={e=>change("name",e.target.value)} required maxLength={80}/></label>
-          <label className="sm:col-span-2 text-sm font-medium">Description<textarea className={input} rows={2} value={draft.description} onChange={e=>change("description",e.target.value)} maxLength={500}/></label>
-          <label className="text-sm font-medium">Monthly price (USD cents)<input className={input} type="number" disabled={draft.enterprise} value={draft.priceCents ?? ""} onChange={e=>change("priceCents",Number(e.target.value))} min={0} max={10000000} required={!draft.enterprise}/></label>
-          <label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={!!draft.enterprise} onChange={e=>change("enterprise",e.target.checked)}/>Enterprise / custom contract</label>
-          {[{field:"activeJobs" as const,label:"Concurrent job limit",min:0},{field:"teamSeats" as const,label:"Total team seats",min:1},
-            {field:"monthlyCredits" as const,label:"Promotion credits per paid month",min:0},{field:"suggestedCandidates" as const,label:"Suggested candidates per job",min:0},
-            {field:"skillTests" as const,label:"Skill tests a month",min:0},{field:"talentOffers" as const,label:"Offers to talk a month",min:0},{field:"eventBooths" as const,label:"Event booths a month",min:0}].map(x=><label key={x.field} className="text-sm font-medium">{x.label}<input type="number" className={input} value={draft.limits[x.field] ?? ""} placeholder="Default" min={x.min} max={x.field === "monthlyCredits" ? 10000 : 100000} required={["activeJobs","teamSeats","monthlyCredits"].includes(x.field)}
-              onChange={e=>setDraft(p=>({...p,limits:{...p.limits,[x.field]:e.target.value === "" && !["activeJobs","teamSeats","monthlyCredits"].includes(x.field) ? undefined : Number(e.target.value)}}))}/></label>)}
-          <label className="sm:col-span-2 text-sm font-medium">Features (one per line)<textarea className={input} rows={3} value={features} onChange={e=>setFeatures(e.target.value)} maxLength={3000}/></label>
-          <div className="sm:col-span-2 flex gap-2"><button className={primary} disabled={saving||creating} type="submit">{saving||creating ? "Saving…" : "Save unpublished version"}</button></div>
-        </form>
-      </section>}
-      <p className="text-xs text-gray-500">The platform requires a MongoDB replica set for atomic publish, quota and billing operations. Verify Stripe live/test mode before publishing pricing.</p>
-    </main></div>;
+  const run = async (plan: BillingPlan, action: "publish" | "hide") => {
+    if (!plan._id || !await confirmAction(action === "publish" ? { title: `Publish version ${plan.version} of ${plan.name}?`, description: "Companies can buy it straight away. It replaces the version that is on sale now.", confirmLabel: "Publish" }
+      : { title: `Stop selling ${plan.name}?`, description: "Nobody new can buy it. Companies that already have it keep it.", confirmLabel: "Stop selling" })) return;
+    try { await manage({ id: plan._id, body: { action } }).unwrap(); toast.success(action === "publish" ? "Plan is on sale" : "Plan is no longer sold"); } catch (error: unknown) { toast.error(problem(error, "The plan was not changed")); }
+  };
+  return <div className="space-y-6">
+    <PageHeader kicker="Administration" title="Plans" action={<Button onClick={() => setEditing("new")}><Plus />New plan</Button>}>What companies can buy. A change becomes a new version, and paying companies keep theirs.</PageHeader>
+    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="plans" />
+    {data && !plans.length && <Empty>No plans yet. Add one to start selling.</Empty>}
+    {plans.length > 0 && <Table label="Plans"><thead><tr><TableHead>Plan</TableHead><TableHead>Price</TableHead><TableHead>Open jobs</TableHead><TableHead>Team</TableHead><TableHead>Credits</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></tr></thead>
+      <tbody>{plans.map((plan) => { const live = plan.published && plan.isCurrent, name = `${plan.name}, version ${plan.version}`; return <TableRow key={plan._id || plan.key}>
+        <TableCell className="min-w-40"><p className="font-medium text-ink">{plan.name}</p><p className="text-ink-soft">Version {plan.version}</p></TableCell><TableCell className="whitespace-nowrap">{planPrice(plan)}{plan.priceCents ? " a month" : ""}</TableCell>
+        <TableCell>{limitText(plan.limits.activeJobs)}</TableCell><TableCell>{limitText(plan.limits.teamSeats)}</TableCell><TableCell>{limitText(plan.limits.monthlyCredits)}</TableCell>
+        <TableCell><Badge variant={live ? "success" : "secondary"}>{live ? "On sale" : plan.isCurrent ? "Not sold" : "Draft or old"}</Badge></TableCell>
+        <TableCell>{plan._id && <div className="flex justify-end gap-2"><Button variant="outline" size="sm" aria-label={`Edit ${name}`} onClick={() => setEditing(plan)}>Edit</Button>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`} disabled={saving}><MoreVertical /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+            {!live && <DropdownMenuItem onSelect={() => void run(plan, "publish")}>Publish</DropdownMenuItem>}{live && plan.key !== "free" && <DropdownMenuItem onSelect={() => void run(plan, "hide")}>Stop selling</DropdownMenuItem>}<DropdownMenuItem onSelect={() => setCopying(plan)}>Copy</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>}</TableCell></TableRow>; })}</tbody></Table>}
+    {editing && <PlanDialog plan={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}{copying && <CopyDialog plan={copying} onClose={() => setCopying(null)} />}
+  </div>;
 }

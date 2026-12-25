@@ -3,6 +3,8 @@
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, Briefcase, CalendarDays, CircleCheck, CircleDollarSign, Globe, Heart, MapPin, Share2, Users } from "lucide-react";
+import DateText from "@/src/components/common/DateText";
+import Picture from "@/src/components/common/Picture";
 import CompanyLogo from "@/src/components/common/CompanyLogo";
 import DetailHeader, { DetailCard, Fact } from "@/src/components/public/DetailHeader";
 import DetailLoading from "@/src/components/public/DetailLoading";
@@ -94,19 +96,21 @@ function RelatedJobsCard({ job }: { job: PopulatedJob }) {
   );
 }
 
-const JobDetailsPage = () => {
+/** `first` is the job as the server read it, so the page is complete before any script runs. */
+const JobDetailsPage = ({ first }: { first?: unknown }) => {
   const params = useParams();
   const details = params?.details as string;
 
   const { data: apiResponse, isLoading, error, refetch } = useGetJobByIdQuery(details);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, sessionChecked } = useAuth();
   const { data: savedJobIds = [], isFetching: loadingSavedState } = useGetSavedJobIdsQuery(undefined, { skip: !isAuthenticated });
   const [saveJob, { isLoading: isSaving }] = useSaveJobMutation();
   const [deleteSavedJob, { isLoading: isRemoving }] = useDeleteSavedJobMutation();
 
-  if (isLoading) return <PublicPage className="bg-canvas"><DetailLoading what="job" /></PublicPage>;
+  const job = (apiResponse?.data ?? first) as PopulatedJob | undefined;
+  if (isLoading && !job) return <PublicPage className="bg-canvas"><DetailLoading what="job" /></PublicPage>;
 
-  if (error) {
+  if (error && (!job || ("status" in error && error.status === 404))) {
     // A network outage or 503 is not a missing job. Offer a real recovery action.
     const status = "status" in error ? error.status : undefined;
     if (status === 404) notFound();
@@ -124,7 +128,6 @@ const JobDetailsPage = () => {
       </PublicPage>
     );
   }
-  const job = apiResponse?.data as PopulatedJob | undefined;
   if (!job) notFound();
 
   const companyObj = typeof job.company === "object" ? job.company : null;
@@ -136,11 +139,7 @@ const JobDetailsPage = () => {
   const salaryRange = formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, false, job.salaryCurrency);
   const postedAt = job.publishedAt || job.createdAt;
   const postedDate = postedAt
-    ? new Date(postedAt).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
+    ? <DateText value={postedAt} />
     : job.posted || "Recently";
 
   const questionCount = job.screeningQuestions?.length || 0;
@@ -176,10 +175,10 @@ const JobDetailsPage = () => {
       /* ignore */
     }
   };
-  const checking = isAuthenticated && loadingSavedState, saving = isSaving || isRemoving;
+  const checking = !sessionChecked || (isAuthenticated && loadingSavedState), saving = isSaving || isRemoving;
   const lists = [["What you will do", job.responsibilities], ["What we are looking for", job.requirements], ["Benefits", job.benefits]] as const;
   const facts = [["Pay", salaryRange], ["Job type", jobWord(job.type)], ["Workplace", jobWord(job.locationType)], ["Openings", job.positions], ["Posted", postedDate],
-    ["Apply by", job.applicationDeadline && new Date(job.applicationDeadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })]].filter(([, value]) => value);
+    ["Apply by", job.applicationDeadline && <DateText key="deadline" value={job.applicationDeadline} />]].filter(([, value]) => value) as Array<[string, React.ReactNode]>;
   return (
     <PublicPage className="bg-canvas">
       <DetailHeader back={{ href: "/job", label: "All jobs" }} title={job.title}
@@ -189,7 +188,7 @@ const JobDetailsPage = () => {
         badges={<><Badge variant="brand">{jobWord(job.type)}</Badge>{job.locationType && <Badge variant="secondary">{jobWord(job.locationType)}</Badge>}{companyObj?.verification?.status === "verified" && <Badge variant="success"><BadgeCheck />Verified employer</Badge>}</>}
         actions={<><Button variant="outline" onClick={handleSave} loading={saving || checking} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved jobs" : "Save this job"}>{!saving && !checking && <Heart className={isSaved ? "fill-brand text-brand" : ""} />}{isSaved ? "Saved" : "Save"}</Button>
           <Button variant="outline" onClick={handleShare}><Share2 />Share</Button><ReferButton jobId={job._id} className={buttonVariants({ variant: "outline" })} /></>}>
-        {job.bannerUrl && <img src={job.bannerUrl} alt={`Banner for ${job.title}`} className="mt-8 h-52 w-full rounded-2xl object-cover" />}
+        {job.bannerUrl && <Picture src={job.bannerUrl} alt={`Banner for ${job.title}`} width={1200} height={400} sizes="(min-width: 1280px) 1240px, 100vw" first className="mt-8 h-52 w-full rounded-2xl object-cover" />}
         <ReferralCapture jobId={job._id} />
       </DetailHeader>
       <div className="jh-container grid items-start gap-6 py-10 lg:grid-cols-3">

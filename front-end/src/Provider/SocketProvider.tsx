@@ -16,7 +16,7 @@ const SocketProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (token) {
-      initSocket(token);
+      initSocket(token).catch(() => undefined);
     } else {
       // User logged out — clean up the socket
       disconnectSocket();

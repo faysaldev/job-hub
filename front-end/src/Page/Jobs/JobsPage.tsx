@@ -6,6 +6,8 @@ import { useState, useEffect, useCallback, useMemo, memo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Briefcase, CircleDollarSign, Laptop, MapPin, SlidersHorizontal, Users, X } from "lucide-react";
+import DateText, { AgoText } from "@/src/components/common/DateText";
+import Picture from "@/src/components/common/Picture";
 import CompanyLogo from "@/src/components/common/CompanyLogo";
 import { TableLoading } from "@/src/components/feedback/LoadingStates";
 import { EmptyState, ErrorState } from "@/src/components/feedback/StateViews";
@@ -59,35 +61,10 @@ interface ApiJob {
   };
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function timeAgo(dateString: string): string {
-  const now = Date.now();
-  const then = new Date(dateString).getTime();
-  const diff = Math.floor((now - then) / 1000); // seconds
-
-  if (diff < 60) return `${diff}s ago`;
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 2592000) return `${Math.floor(diff / 86400)}d ago`;
-  if (diff < 31536000) return `${Math.floor(diff / 2592000)}mo ago`;
-  return `${Math.floor(diff / 31536000)}y ago`;
-}
-
 // ─── Job Card ─────────────────────────────────────────────────────────────────
 
 const JobCard = memo(({ job, match }: { job: ApiJob; match?: Match | null }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const deadlineDate = useMemo(
-    () =>
-      new Date(job.applicationDeadline).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
-    [job.applicationDeadline],
-  );
 
   const isExpiringSoon = useMemo(() => {
     const daysLeft = Math.ceil(
@@ -113,11 +90,11 @@ const JobCard = memo(({ job, match }: { job: ApiJob; match?: Match | null }) => 
         <Fact icon={CircleDollarSign}><span className="font-medium text-ink">{formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}</span></Fact>
         <Fact icon={Users}>{job.positions} {job.positions === 1 ? "opening" : "openings"}</Fact>
       </ul>
-      {job.bannerUrl && <img src={job.bannerUrl} alt={`Banner for ${job.title}`} loading="lazy" className="mt-4 h-36 w-full rounded-xl object-cover" />}
+      {job.bannerUrl && <Picture src={job.bannerUrl} alt={`Banner for ${job.title}`} width={1200} height={400} sizes="(min-width: 1280px) 800px, 100vw" className="mt-4 h-36 w-full rounded-xl object-cover" />}
       <p className="mt-4 text-sm leading-6 text-ink-soft">{isExpanded ? job.description : truncate(job.description, 150)}
         {shouldTruncate(job.description, 150) && <button type="button" aria-expanded={isExpanded} onClick={() => setIsExpanded(!isExpanded)} className="ml-2 font-semibold text-brand hover:underline">{isExpanded ? "Show less" : "Show more"}</button>}</p>
       {job.skills?.length > 0 && <ul aria-label="Skills" className="mt-4 flex flex-wrap gap-1.5">{job.skills.slice(0, 5).map((skill) => <li key={skill}><Badge variant="secondary">{skill}</Badge></li>)}{job.skills.length > 5 && <li><Badge variant="secondary">+{job.skills.length - 5}</Badge></li>}</ul>}
-      <p className="mt-5 flex flex-wrap justify-between gap-2 border-t border-line pt-4 text-sm text-ink-soft"><span>Posted {timeAgo(job.postedAt || job.createdAt)}</span><span className={isExpiringSoon ? "font-medium text-destructive" : ""}>Apply by {deadlineDate}{isExpiringSoon && ", closing soon"}</span></p>
+      <p className="mt-5 flex flex-wrap justify-between gap-2 border-t border-line pt-4 text-sm text-ink-soft"><span>Posted <AgoText value={job.postedAt || job.createdAt} /></span><span className={isExpiringSoon ? "font-medium text-destructive" : ""}>Apply by <DateText value={job.applicationDeadline} />{isExpiringSoon && ", closing soon"}</span></p>
     </article>
   );
 });
@@ -132,7 +109,10 @@ const NoJobs = ({ filtered, onReset }: { filtered: boolean; onReset: () => void 
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-const Jobs = () => {
+/** The first answer, read on the server. `key` says for which search. */
+export interface FirstJobs { key: string; data: unknown }
+
+const Jobs = ({ first }: { first?: FirstJobs }) => {
   const searchParams = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const search = useMemo(() => readSearch(searchParams), [searchParams]);
@@ -144,7 +124,10 @@ const Jobs = () => {
   }, []);
   const reset = useCallback(() => window.history.pushState(null, "", "/job"), []);
 
-  const { data: searchJobsData, isFetching, isError, refetch } = useSearchJobsQuery(searchRequest(search));
+  // Newer data replaces the server's answer quietly; the loading rows are only for a search nobody has seen yet.
+  const { currentData, isFetching: fetching, isError: failed, refetch } = useSearchJobsQuery(searchRequest(search));
+  const searchJobsData = currentData ?? (first?.key === searchPath(search) ? { data: first.data } as NonNullable<typeof currentData> : undefined);
+  const isFetching = fetching && !searchJobsData, isError = failed && !searchJobsData;
   const apiJobs: ApiJob[] = useMemo(() => (searchJobsData as any)?.data?.jobs ?? [], [searchJobsData]);
   const { totalJobs = 0, totalPages = 0 } = searchJobsData?.data?.pagination ?? {};
   const facets = searchJobsData?.data?.facets;

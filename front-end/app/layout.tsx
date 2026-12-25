@@ -4,8 +4,10 @@ import "./globals.css";
 import ReduxProvider from "@/src/Provider/ReduxProvider";
 import PushKeeper from "@/src/components/notifications/PushKeeper";
 import SocketProvider from "@/src/Provider/SocketProvider";
-import ConfirmHost from "@/src/components/feedback/ConfirmHost";
+import ConfirmGate from "@/src/components/feedback/ConfirmGate";
 import CookieNotice from "@/src/components/common/CookieNotice";
+import { appearanceVars, DEFAULT_APPEARANCE, sameAppearance } from "@/src/lib/appearance";
+import { siteAppearance } from "@/src/lib/siteAppearance";
 import { Toaster } from "sonner";
 
 const font = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-main" });
@@ -20,6 +22,9 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   category: "jobs",
 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className={font.variable}><body className="font-sans antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" style={{ fontFamily: "inherit" }} richColors closeButton /><PushKeeper />{children}<ConfirmHost /><CookieNotice /></SocketProvider></ReduxProvider></body></html>;
+/** Pages built while the API was offline get the chosen look on their next refresh. */
+export const revalidate = 60;
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const look = await siteAppearance(), changed = !sameAppearance(look, DEFAULT_APPEARANCE);
+  return <html lang="en" className={font.variable} style={changed ? appearanceVars(look) as React.CSSProperties : undefined} data-motion={look.motion === "full" ? undefined : look.motion}><body className="font-sans antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" style={{ fontFamily: "inherit" }} richColors closeButton /><PushKeeper />{children}<ConfirmGate /><CookieNotice /></SocketProvider></ReduxProvider></body></html>;
 }

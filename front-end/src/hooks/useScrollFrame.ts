@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { wantsLessMotion } from "@/src/lib/appearance";
 
 const listeners = new Set<() => void>();
 let queued = false;
@@ -13,7 +14,7 @@ export function useScrollFrame(draw: () => void, media = "(prefers-reduced-motio
   useEffect(() => {
     const query = window.matchMedia(media), listener = () => latest.current();
     const update = () => {
-      if (!query.matches) { listeners.delete(listener); return; }
+      if (!query.matches || wantsLessMotion()) { listeners.delete(listener); return; }
       if (!listeners.size) { window.addEventListener("scroll", queue, { passive: true }); window.addEventListener("resize", queue, { passive: true }); }
       listeners.add(listener); queue();
     };

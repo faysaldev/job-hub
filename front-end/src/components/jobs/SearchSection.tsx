@@ -32,7 +32,7 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
   return (
     <section className="border-b border-line bg-white py-6" aria-label="Search jobs">
       <div className="jh-container">
-        <form role="search" onSubmit={submit} className="rounded-3xl border border-line bg-white p-2 shadow-lg lg:rounded-full">
+        <form role="search" onSubmit={submit} className="rounded-3xl border border-line bg-white p-2 shadow-lg lg:rounded-(--jh-button-radius)">
           <div className="flex flex-col gap-1 lg:flex-row lg:items-center">
             <div className="flex min-h-10 flex-[2] items-center gap-2 px-2.5">
               <Search size={16} className="shrink-0 text-ink-soft" aria-hidden="true" />

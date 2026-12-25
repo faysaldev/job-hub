@@ -47,6 +47,6 @@ export const baseApi = createApi({
   reducerPath: "baseApi", baseQuery: withRefresh,
   tagTypes: ["user", "jobs", "applications", "jobSeekerProfile", "recruiterProfile", "company",
     "messages", "conversations", "notifications", "savedJobs", "Asset", "analytics", "activities", "billing", "billingPlans", "operations", "templates", "reviews",
-    "interviews", "skillTests", "referrals", "talent", "events"],
+    "interviews", "skillTests", "referrals", "talent", "events", "appearance"],
   endpoints: () => ({}),
 });

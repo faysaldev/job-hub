@@ -49,7 +49,7 @@ test("both roles use one message screen", () => {
 });
 test("forms use the shared fields", () => {
   // Search bars draw one frame around several fields, so their own fields stay plain.
-  const plain = /\/ui\/|Admin|\/admin\/|HeroSearch|SearchSection|CandidatesListingPage|ContactPage/;
+  const plain = /\/ui\/|HeroSearch|SearchSection|CandidatesListingPage|ContactPage/;
   for (const file of sources.filter((name) => !plain.test(name))) assert.doesNotMatch(read(file), /<(select|textarea)\b|<input(?![^>]*type="(checkbox|radio|file)")/, file);
 });
 test("no library is installed that no page uses", () => {

@@ -44,9 +44,11 @@ export default function ApplyJobModal({
   companyName,
 }: ApplyJobModalProps) {
   const [open, setOpen] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, sessionChecked } = useAuth();
   // Fetch real persisted state. The old Redux ID arrays were never populated.
   const { data: appliedJobIds = [], isFetching: checkingApplications } = useGetAppliedJobIdsQuery(undefined, { skip: !isAuthenticated });
+  // The page is readable before it is known who is reading.
+  const checking = !sessionChecked || (isAuthenticated && checkingApplications);
   const { data: savedJobIds = [] } = useGetSavedJobIdsQuery(undefined, { skip: !isAuthenticated });
   const isApplied = appliedJobIds.includes(jobId);
   const isSaved = savedJobIds.includes(jobId);
@@ -164,8 +166,8 @@ export default function ApplyJobModal({
   const written = coverLetter.length, letterReady = written >= 150 && written <= 1300;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button size="lg" className="w-full" onClick={handleApplyClick} disabled={isApplied || (isAuthenticated && checkingApplications)} aria-label={isApplied ? "Already applied to this job" : "Apply for this job"}>
-        {isApplied ? <Check /> : <Send />}{isApplied ? "Applied" : isAuthenticated && checkingApplications ? "One moment…" : "Apply now"}</Button>
+      <Button size="lg" className="w-full" onClick={handleApplyClick} disabled={isApplied || checking} aria-label={isApplied ? "Already applied to this job" : "Apply for this job"}>
+        {isApplied ? <Check /> : <Send />}{isApplied ? "Applied" : checking ? "One moment…" : "Apply now"}</Button>
       <DialogContent className="sm:max-w-2xl sm:p-8">
         <form onSubmit={handleApply} className="min-w-0 space-y-6">
           <DialogHeader className="pr-8 text-left"><DialogTitle className="text-2xl font-semibold tracking-tight wrap-break-word text-ink">Apply for {jobTitle}</DialogTitle><DialogDescription>{companyName}{isSaved && " · on your saved jobs"}</DialogDescription></DialogHeader>

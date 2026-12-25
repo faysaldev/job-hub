@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 /** Scrolls sideways inside its own frame on small screens. `label` names the frame for screen readers. */
 function Table({ className, label, ...props }: React.ComponentProps<"table"> & { label: string }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
+    <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
       <table data-slot="table" className={cn("w-full text-left text-sm", className)} {...props} />
     </div>
   )

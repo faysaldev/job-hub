@@ -17,7 +17,7 @@ test("pages take every colour and text size from the theme", () => {
 
 test("the copies of the theme colours for the crash page and sharing picture match the theme", () => {
   const brand = read("src/lib/brand.ts");
-  for (const [key, name] of [["brand", "brand"], ["ink", "ink"], ["inkSoft", "ink-soft"], ["canvas", "canvas"]])
+  for (const [key, name] of [["ink", "ink"], ["inkSoft", "ink-soft"], ["canvas", "canvas"]])
     assert.ok(brand.includes(`${key}: "${token(name)}"`), `${key} differs from --jh-${name}`);
 });
 
@@ -32,6 +32,8 @@ test("text and buttons are easy to read on their backgrounds", () => {
 test("every link in the menus opens a page that exists", () => {
   const routes = new Set(walk("app").filter((file) => file.endsWith("/page.tsx"))
     .map((file) => file.slice(3, -9).replace(/\/\([^)]+\)/g, "") || "/"));
+  // The admin lists share one page file, which knows their names.
+  for (const [, name] of read("src/lib/adminRecords.ts").matchAll(/^  "?([a-z-]+)"?: \{ title:/gm)) routes.add(`/admin/${name}`);
   const links = [...(read("src/lib/navigation.ts") + read("src/lib/siteLinks.ts")).matchAll(/href: "([^"]+)"/g)].map((match) => match[1]);
   assert.ok(links.length > 30);
   assert.deepEqual(links.filter((href) => !routes.has(href)), []);

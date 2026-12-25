@@ -12,7 +12,7 @@ import { useRequireAccount } from "@/src/hooks/useRequireAccount";
 import { WORKSPACES } from "@/src/lib/navigation";
 import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
 
-export default function WorkspaceShell({ role, children }: { role: "recruiter" | "seeker"; children: ReactNode }) {
+export default function WorkspaceShell({ role, children }: { role: "recruiter" | "seeker" | "admin"; children: ReactNode }) {
   const allowed = useRequireAccount(role);
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);

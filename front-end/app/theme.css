@@ -1,5 +1,6 @@
-/* The look of JobHub. Change a value here and every page follows.
- * src/lib/brand.ts repeats three of these for the two places that cannot read CSS. */
+/* The normal look of JobHub. Every page follows these values.
+ * An administrator can change some of them on /admin/appearance; src/lib/appearance.ts repeats those.
+ * src/lib/brand.ts repeats three more, for the places that cannot read CSS. */
 :root {
   color-scheme: light;
 
@@ -7,6 +8,8 @@
   --jh-brand: #5b4ff0;
   --jh-ink: #16181d;
   --jh-ink-hover: #2f333d;
+  --jh-button: var(--jh-ink);
+  --jh-button-hover: color-mix(in oklab, var(--jh-button) 86%, white);
   --jh-ink-soft: #565e6c;
   --jh-line: #e4e8ed;
   --jh-line-strong: #cfd6de;
@@ -19,11 +22,12 @@
   --jh-button-radius: 999px;
   --jh-control-radius: calc(10px * var(--jh-corner));
 
-  /* Shadows */
-  --jh-shadow-xs: 0 1px 2px rgb(22 24 29 / .05);
-  --jh-shadow-card: 0 1px 2px rgb(22 24 29 / .04), 0 6px 16px -8px rgb(22 24 29 / .10);
-  --jh-shadow-raised: 0 2px 4px rgb(22 24 29 / .04), 0 16px 32px -14px rgb(22 24 29 / .18);
-  --jh-shadow-float: 0 4px 8px rgb(22 24 29 / .04), 0 28px 56px -20px rgb(22 24 29 / .26);
+  /* Shadows: 0 gives none, 1 the normal look, 2 strong ones. */
+  --jh-shadow: 1;
+  --jh-shadow-xs: 0 1px 2px rgb(22 24 29 / calc(.05 * var(--jh-shadow)));
+  --jh-shadow-card: 0 1px 2px rgb(22 24 29 / calc(.04 * var(--jh-shadow))), 0 6px 16px -8px rgb(22 24 29 / calc(.10 * var(--jh-shadow)));
+  --jh-shadow-raised: 0 2px 4px rgb(22 24 29 / calc(.04 * var(--jh-shadow))), 0 16px 32px -14px rgb(22 24 29 / calc(.18 * var(--jh-shadow)));
+  --jh-shadow-float: 0 4px 8px rgb(22 24 29 / calc(.04 * var(--jh-shadow))), 0 28px 56px -20px rgb(22 24 29 / calc(.26 * var(--jh-shadow)));
 
   /* Movement */
   --jh-ease: cubic-bezier(.22, 1, .36, 1);
@@ -41,6 +45,8 @@
   --color-ink: var(--jh-ink);
   --color-ink-hover: var(--jh-ink-hover);
   --color-ink-soft: var(--jh-ink-soft);
+  --color-button: var(--jh-button);
+  --color-button-hover: var(--jh-button-hover);
   --color-line: var(--jh-line);
   --color-line-strong: var(--jh-line-strong);
   --color-canvas: var(--jh-canvas);
@@ -73,7 +79,7 @@
   --color-gray-950: #0d0e12;
 
   /* Names used by the shared controls */
-  --color-primary: var(--jh-ink);
+  --color-primary: var(--jh-button);
   --color-primary-foreground: #ffffff;
   --color-secondary: var(--color-gray-100);
   --color-secondary-foreground: var(--jh-ink);

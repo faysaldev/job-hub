@@ -17,5 +17,5 @@ export default async function JobDetails({ params }: Props) {
   // Only open jobs are public, so an ended job loses its Google listing with this.
   const job = await publicEntity<PostedJob>("job", details);
   const data = job && jobPosting(job, new URL(`/job/${details}`, process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").toString());
-  return <>{data && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />}<JobDetailsPage /></>;
+  return <>{data && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />}<JobDetailsPage first={job ?? undefined} /></>;
 }

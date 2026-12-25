@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
+import { Bell, Menu, Plus } from "lucide-react";
 import Logo from "@/src/components/common/Logo";
 import { Button } from "@/src/components/ui/button";
-import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from "@/src/components/ui/dialog";
-import { Content as MenuPanel } from "@radix-ui/react-dialog";
 import { useAuth } from "@/src/hooks/useAuth";
 import { activeHref, SITE_LINKS } from "@/src/lib/siteLinks";
 import { signUpPath } from "@/src/lib/signIn";
@@ -18,10 +16,14 @@ import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsAp
 /** Only signed-in people need the account menu, so visitors do not download it. */
 const AccountMenu = dynamic(() => import("@/src/components/common/AccountMenu"), { ssr: false, loading: () => <span className="h-10.5 w-16 rounded-full border border-line bg-gray-50" /> });
 
+/** Loaded when somebody reaches for the menu button. */
+const loadMenu = () => import("@/src/components/common/PhoneMenu");
+const PhoneMenu = dynamic(loadMenu, { ssr: false });
+
 export default function Header({ wide = false }: { wide?: boolean }) {
   const pathname = usePathname();
-  const { user, isAuthenticated, logout } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { user, isAuthenticated } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false), [menuUsed, setMenuUsed] = useState(false), opener = useRef<HTMLButtonElement>(null);
   const { data: stats } = useGetHeaderStatsQuery(undefined, { skip: !isAuthenticated });
   const dashboard = homeFor(user?.role);
   const dashboardLabel = user?.role === "admin" ? "Admin portal" : "Dashboard";
@@ -66,41 +68,8 @@ export default function Header({ wide = false }: { wide?: boolean }) {
           )}
         </div>
 
-        <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-          <DialogTrigger asChild><Button variant="ghost" size="icon" className="-mr-2 lg:hidden" aria-label="Open navigation"><Menu className="size-6" /></Button></DialogTrigger>
-          <DialogPortal>
-            <DialogOverlay className="lg:hidden" />
-            <MenuPanel id="jh-mobile-navigation" aria-describedby={undefined} className="fixed inset-0 z-[75] flex flex-col overflow-y-auto bg-white data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:hidden">
-              <DialogTitle className="sr-only">Menu</DialogTitle>
-              <div className="jh-container flex h-(--jh-header) shrink-0 items-center justify-between border-b border-line">
-                <Logo />
-                <DialogClose asChild><Button variant="ghost" size="icon" className="-mr-2" aria-label="Close navigation"><X className="size-6" /></Button></DialogClose>
-              </div>
-              <nav aria-label="Mobile navigation" className="jh-container flex flex-1 flex-col py-4">
-                {SITE_LINKS.map(({ href, label }, index) => (
-                  <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active === href ? "page" : undefined} style={{ animationDelay: `${index * 50}ms` }}
-                    className="jh-rise border-b border-line py-4 text-xl font-semibold tracking-tight text-ink aria-[current=page]:text-brand">{label}</Link>
-                ))}
-                <div className="jh-rise mt-auto grid gap-3 pt-8 pb-4" style={{ animationDelay: "300ms" }}>
-                  {isAuthenticated ? (
-                    <>
-                      <p className="truncate text-sm text-ink-soft">{user?.email}</p>
-                      {recruiter && <Button asChild size="lg"><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
-                      <Button asChild size="lg" variant={recruiter ? "outline" : "default"}><Link href={dashboard}><LayoutDashboard /> {dashboardLabel}</Link></Button>
-                      <Button asChild size="lg" variant="outline"><Link href="/notifications"><Bell /> Notifications{unread > 0 ? ` (${unread})` : ""}</Link></Button>
-                      <Button size="lg" variant="ghost" className="text-destructive" onClick={logout}><LogOut /> Sign out</Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button asChild size="lg"><Link href={signUpPath("recruiter", "/recruiter/create-job")}>Post a Job</Link></Button>
-                      <Button asChild size="lg" variant="outline"><Link href="/sign-in">Sign In</Link></Button>
-                    </>
-                  )}
-                </div>
-              </nav>
-            </MenuPanel>
-          </DialogPortal>
-        </Dialog>
+        <Button ref={opener} variant="ghost" size="icon" className="-mr-2 lg:hidden" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={menuOpen} onPointerEnter={loadMenu} onFocus={loadMenu} onClick={() => { setMenuUsed(true); setMenuOpen(true); }}><Menu className="size-6" /></Button>
+        {menuUsed && <PhoneMenu open={menuOpen} onOpenChange={setMenuOpen} opener={opener} active={active} unread={unread} dashboard={dashboard} dashboardLabel={dashboardLabel} />}
       </div>
     </header>
   );

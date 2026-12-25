@@ -24,8 +24,10 @@ export function useSocket(): Socket | null {
       setSocket(null);
       return;
     }
-    const s = initSocket(token);
-    setSocket(s);
+    let current = true;
+    // Without the live connection the page still works, and newer messages come with the next refresh.
+    initSocket(token).then((live) => { if (current) setSocket(live); }).catch(() => undefined);
+    return () => { current = false; };
   }, [token]);
 
   return socket ?? getSocket();

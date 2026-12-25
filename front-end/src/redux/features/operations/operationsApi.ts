@@ -1,3 +1,4 @@
+import type { Appearance } from "@/src/lib/appearance";
 import { baseApi } from "@/src/redux/baseApi/baseApi";
 
 export type RecordKind = "companies"|"jobs"|"users"|"reports"|"reviews"|"support"|"subscriptions"|"invoices"|"stripe-events"|"audit";
@@ -11,7 +12,7 @@ export interface OpsOverview {
 export interface OpsRecord {
   _id: string; companyName?: string; name?: string; email?: string; website?: string; title?: string; subject?: string;
   status?: string; role?: string; isActive?: boolean; suspendedAt?: string;
-  verification?: { status?: string }; moderation?: { status?: string; reason?: string };
+  verification?: { status?: string; reason?: string }; moderation?: { status?: string; reason?: string };
   companyId?: { companyName?: string } | string; author?: { name?: string; email?: string };
   targetKind?: string; targetId?: string; category?: string; description?: string;
   lastError?: string; action?: string; reason?: string; createdAt?: string; paidAt?: string;
@@ -21,7 +22,9 @@ export interface OpsRecord {
   kind?: "review"|"interview"; evidence?: "hired"|"interviewed"|"applied"|"none"; rating?: number; pros?: string; cons?: string; process?: string; questions?: string[]; reply?: { text: string };
   /** Reports about an event chat. */
   chatMessage?: { text: string; name: string; eventId: string; removed: boolean };
-  reviewerId?: string; message?: string; fullName?: string; resolutionNote?: string;
+  actorId?: string; reviewerId?: string; message?: string; fullName?: string; resolutionNote?: string; suspensionReason?: string;
+  department?: string; type?: string; before?: string; after?: string; attempts?: number; reversedAt?: string; planVersion?: number;
+  paidThrough?: string; cancelAtPeriodEnd?: boolean; applicationDeadline?: string; companyLocation?: string;
 }
 export interface OpsRecords { kind: RecordKind; records: OpsRecord[];
   pagination: { page: number; limit: number; total: number; totalPages: number }; }
@@ -59,9 +62,13 @@ const api = baseApi.injectEndpoints({ endpoints: builder => ({
   recruiterAnalytics: builder.query<{ data: RecruiterAnalytics }, void>({
     query: () => "/operations/recruiter/analytics", providesTags: ["analytics"],
   }),
+  appearance: builder.query<{ data: Appearance }, void>({ query: () => "/appearance", providesTags: ["appearance"] }),
+  saveAppearance: builder.mutation<{ data: Appearance }, Appearance>({
+    query: body => ({ url: "/appearance", method: "PUT", body }), invalidatesTags: ["appearance", "operations"],
+  }),
   submitAbuseReport: builder.mutation<{ data: { _id: string; status: string } }, AbuseReport>({
     query: body => ({ url: "/operations/reports", method: "POST", body }),
   }),
 }) });
 export const { useOperationsOverviewQuery, useOperationsRecordsQuery, useOperationsActionMutation,
-  useRecruiterAnalyticsQuery, useSubmitAbuseReportMutation } = api;
+  useRecruiterAnalyticsQuery, useSubmitAbuseReportMutation, useAppearanceQuery, useSaveAppearanceMutation } = api;
