@@ -24,11 +24,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { formatJobSalary } from "@/src/lib/jobPresentation";
-import { toast } from "@/src/hooks/use-toast";
+import { toast } from "sonner";
+import { apiErrorMessage } from "@/src/lib/apiErrors";
 import gsap from "gsap";
 import {
   useGetUserSavedJobsQuery,
   useDeleteSavedJobMutation,
+  useSaveJobMutation,
 } from "@/src/redux/features/savedJobs/savedJobsApi";
 
 const SavedJobsPage = () => {
@@ -36,6 +38,7 @@ const SavedJobsPage = () => {
   const { data: apiResponse, isLoading, isError, refetch } = useGetUserSavedJobsQuery();
   const [deleteSavedJob, { isLoading: isDeleting }] =
     useDeleteSavedJobMutation();
+  const [saveJob] = useSaveJobMutation();
   const savedJobs = (apiResponse as any)?.data || [];
 
   useEffect(() => {
@@ -66,13 +69,12 @@ const SavedJobsPage = () => {
   const handleRemove = async (jobId: string) => {
     try {
       await deleteSavedJob(jobId).unwrap();
-      toast({ title: "Removed", description: "Job removed from saved list" });
-    } catch (err: any) {
-      toast({
-        title: "Error",
-        description: err?.data?.message || "Failed to remove",
-        variant: "destructive",
-      });
+      toast.success("Removed from your saved jobs", { duration: 10_000, action: { label: "Undo", onClick: () => {
+        saveJob({ jobId }).unwrap().then(() => toast.success("Job saved again"),
+          (error: unknown) => toast.error(apiErrorMessage(error, "The job could not be saved again")));
+      } } });
+    } catch (error: unknown) {
+      toast.error(apiErrorMessage(error, "The job was not removed. Please try again."));
     }
   };
 

@@ -6,6 +6,10 @@ import { normalizeSkills } from "../../lib/skills";
 const choice = <const T extends readonly [string, ...string[]]>(values: T) =>
   z.union([z.enum(values), z.literal("").transform(() => null), z.null()]).optional();
 
+// The profile form has the same limits (profileRules.ts).
+const designation = z.string().trim().max(120, "Use 120 characters or fewer for your headline").optional();
+const aboutMe = z.string().trim().max(3000, "Use 3000 characters or fewer about yourself").optional();
+
 const workExperienceSchema = z.object({
   position: z.string().optional(),
   durationFrom: z.string().optional(),
@@ -51,8 +55,8 @@ export const createSeekerValidation = z.object({
     expectedSalaryMax: z.number().finite().min(0).optional(),
     expectedSalaryCurrency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code").optional(), willingToRelocate: z.boolean().optional() }).optional(),
 
-  designation: z.string().optional(),
-  aboutMe: z.string().optional(),
+  designation,
+  aboutMe,
   skills: z.array(z.string().max(100)).max(150).transform(normalizeSkills).optional(),
   totalExperience: z.string().optional(),
   experienceLevel: choice(["entry-level", "mid-level", "senior-level", "expert"]),
@@ -76,8 +80,8 @@ export const updateSeekerValidation = z.object({
     expectedSalaryMax: z.number().finite().min(0).optional(),
     expectedSalaryCurrency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code").optional(), willingToRelocate: z.boolean().optional() }).optional(),
 
-  designation: z.string().optional(),
-  aboutMe: z.string().optional(),
+  designation,
+  aboutMe,
   skills: z.array(z.string().max(100)).max(150).transform(normalizeSkills).optional(),
   totalExperience: z.string().optional(),
   experienceLevel: choice(["entry-level", "mid-level", "senior-level", "expert"]),

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { useFormContext, useFieldArray } from "react-hook-form";
+import { useFormContext, useFieldArray, useFormState } from "react-hook-form";
 import { Card } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
@@ -21,6 +21,7 @@ import {
   Star,
 } from "lucide-react";
 import { ProfileFormValues } from "@/src/types";
+import FieldError, { errorProps } from "@/src/components/feedback/FieldError";
 
 export const LogisticsSection = memo(({ editing }: { editing: boolean }) => {
   const { register, watch } = useFormContext<ProfileFormValues>();
@@ -133,6 +134,7 @@ LogisticsSection.displayName = "LogisticsSection";
 
 export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
   const { register, control } = useFormContext<ProfileFormValues>();
+  const { errors } = useFormState({ control });
   const { fields, append, remove } = useFieldArray({
     control,
     name: "recentProjects",
@@ -170,6 +172,7 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
               <button
                 type="button"
                 onClick={() => remove(index)}
+                aria-label="Remove project"
                 className="absolute top-4 right-4 p-2 text-gray-400 hover:text-red-500 transition-colors"
               >
                 <Trash2 className="h-5 w-5" />
@@ -180,23 +183,32 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
               {editing ? (
                 <>
                   <Input
-                    {...register(`recentProjects.${index}.project_name`)}
+                    aria-label="Project name"
+                    {...register(`recentProjects.${index}.project_name`, { validate: (value) => !!value.trim() || "Enter the project name" })}
+                    {...errorProps(`recentProjects-${index}-project_name`, errors.recentProjects?.[index]?.project_name?.message)}
                     placeholder="Project Name"
                     className="font-bold text-lg border-[#516C83]/30"
                   />
+                  <FieldError id={`recentProjects-${index}-project_name`} message={errors.recentProjects?.[index]?.project_name?.message} />
                   <textarea
-                    {...register(`recentProjects.${index}.description`)}
+                    aria-label="Project description"
+                    {...register(`recentProjects.${index}.description`, { validate: (value) => !!value.trim() || "Describe the project" })}
+                    {...errorProps(`recentProjects-${index}-description`, errors.recentProjects?.[index]?.description?.message)}
                     placeholder="Brief project description..."
                     className="w-full p-3 text-sm border border-[#516C83]/30 rounded-xl focus:ring-[#163B5C] h-24 bg-white"
                   />
+                  <FieldError id={`recentProjects-${index}-description`} message={errors.recentProjects?.[index]?.description?.message} />
                   <div className="flex items-center gap-2">
                     <ExternalLink className="h-4 w-4 text-gray-400" />
                     <Input
-                      {...register(`recentProjects.${index}.live_url`)}
+                      aria-label="Project link"
+                    {...register(`recentProjects.${index}.live_url`)}
+                    {...errorProps(`recentProjects-${index}-live_url`, errors.recentProjects?.[index]?.live_url?.message)}
                       placeholder="https://..."
                       className="text-sm border-[#516C83]/30"
                     />
                   </div>
+                  <FieldError id={`recentProjects-${index}-live_url`} message={errors.recentProjects?.[index]?.live_url?.message} />
                 </>
               ) : (
                 <>
@@ -237,7 +249,8 @@ export const ProjectsSection = memo(({ editing }: { editing: boolean }) => {
 ProjectsSection.displayName = "ProjectsSection";
 
 export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
-  const { register, watch } = useFormContext<ProfileFormValues>();
+  const { register, watch, control } = useFormContext<ProfileFormValues>();
+  const { errors } = useFormState({ control });
   const linkedin = watch("socialProfiles.linkedin");
   const github = watch("socialProfiles.github");
   const twitter = watch("socialProfiles.twitter");
@@ -260,11 +273,14 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
             </span>
           </div>
           {editing ? (
-            <Input
+            <><Input
+              aria-label="LinkedIn profile"
               {...register("socialProfiles.linkedin")}
-              placeholder="LinkedIn Profile URL"
+              {...errorProps("linkedin", errors.socialProfiles?.linkedin?.message)}
+              placeholder="LinkedIn Profile link or username"
               className="border-[#516C83]/30 rounded-xl h-12"
             />
+            <FieldError id="linkedin" message={errors.socialProfiles?.linkedin?.message} /></>
           ) : (
             <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
               <span className="text-sm font-medium text-[#163B5C] truncate">
@@ -282,11 +298,14 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
             </span>
           </div>
           {editing ? (
-            <Input
+            <><Input
+              aria-label="GitHub profile"
               {...register("socialProfiles.github")}
-              placeholder="GitHub Profile URL"
+              {...errorProps("github", errors.socialProfiles?.github?.message)}
+              placeholder="GitHub Profile link or username"
               className="border-[#516C83]/30 rounded-xl h-12"
             />
+            <FieldError id="github" message={errors.socialProfiles?.github?.message} /></>
           ) : (
             <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
               <span className="text-sm font-medium text-[#163B5C] truncate">
@@ -305,11 +324,14 @@ export const SocialLinksSection = memo(({ editing }: { editing: boolean }) => {
             </span>
           </div>
           {editing ? (
-            <Input
+            <><Input
+              aria-label="X profile"
               {...register("socialProfiles.twitter")}
-              placeholder="Twitter Profile URL"
+              {...errorProps("twitter", errors.socialProfiles?.twitter?.message)}
+              placeholder="X Profile link or username"
               className="border-[#516C83]/30 rounded-xl h-12"
             />
+            <FieldError id="twitter" message={errors.socialProfiles?.twitter?.message} /></>
           ) : (
             <div className="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-100 overflow-hidden">
               <span className="text-sm font-medium text-[#163B5C] truncate">

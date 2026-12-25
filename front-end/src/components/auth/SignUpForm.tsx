@@ -10,6 +10,7 @@ import {
   Briefcase,
   Search,
 } from "lucide-react";
+import { PASSWORD_RULES } from "@/src/lib/profileRules";
 
 interface SignUpFormProps {
   loading: boolean;
@@ -27,6 +28,7 @@ const SignUpForm = ({
   onSwitchToSignIn,
 }: SignUpFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState("");
   const [userType, setUserType] = useState("seeker");
 
   return (
@@ -126,6 +128,12 @@ const SignUpForm = ({
             name="signup-password"
             minLength={8}
             maxLength={128}
+            autoComplete="new-password"
+            pattern="(?=.*[a-zA-Z])(?=.*\d).*"
+            title="Use at least 8 characters, with a letter and a number"
+            aria-describedby="password-rules"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
             type={showPassword ? "text" : "password"}
             placeholder="At least 8 characters"
             required
@@ -140,6 +148,14 @@ const SignUpForm = ({
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
+        <ul id="password-rules" className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          {PASSWORD_RULES.map((rule) => (
+            <li key={rule.label} className={rule.met(password) ? "font-medium text-emerald-700" : "text-neutral-600"}>
+              <span aria-hidden="true">{rule.met(password) ? "✓" : "•"}</span> {rule.label}
+              {rule.met(password) && <span className="sr-only"> (done)</span>}
+            </li>
+          ))}
+        </ul>
         {fieldErrors.password && (
           <p role="alert" className="text-xs text-red-700 font-medium">
             {fieldErrors.password}

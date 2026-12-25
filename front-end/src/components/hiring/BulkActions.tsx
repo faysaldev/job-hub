@@ -5,6 +5,7 @@ import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { useBulkApplicationsMutation, type BulkStage } from "@/src/redux/features/hiring/hiringApi";
 import MessageField from "./MessageField";
 import SendTest from "@/src/components/skill-tests/SendTest";
+import { confirmAction } from "@/src/lib/confirm";
 
 const stages: Array<{ value: BulkStage | ""; label: string }> = [{ value: "", label: "Keep current stage" }, { value: "under_review", label: "Move to screening" },
   { value: "shortlisted", label: "Shortlist" }, { value: "interview", label: "Move to interview" }, { value: "rejected", label: "Reject" }];
@@ -18,7 +19,7 @@ export default function BulkActions({ selected, onDone }: { selected: Array<{ id
   const count = selected.length, people = `${count} candidate${count === 1 ? "" : "s"}`;
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (status === "rejected" && !confirm(`Reject ${people}? This cannot be undone.${message.trim() ? "" : " They will get a standard email, because you wrote no message."}`)) return;
+    if (status === "rejected" && !await confirmAction({ title: `Reject ${people}?`, description: `This cannot be undone.${message.trim() ? "" : " They will get a standard email, because you wrote no message."}`, confirmLabel: "Reject", danger: true })) return;
     setFailures([]);
     try {
       const { data } = await run({ ids: selected.map((row) => row.id), ...(status ? { status } : {}), ...(message.trim() ? { message: message.trim() } : {}) }).unwrap();

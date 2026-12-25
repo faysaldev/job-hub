@@ -33,7 +33,7 @@ const sections = [
     details: [
       "A job application shares candidate information with the employer receiving that application.",
       "Publicly visible company profiles, job listings, and enabled candidate profiles may be viewed by other visitors.",
-      "JobHub uses service providers for hosting, storage, email, and payments; the current codebase integrates with Stripe and Cloudflare R2; legacy Cloudinary links may remain during the staged migration.",
+      "JobHub uses service providers for hosting, storage, email, and payments. These include Stripe and Cloudflare. Some older images are still stored with Cloudinary.",
       "Do not put identity documents, passwords, or sensitive private details in a publicly visible profile or job description.",
     ],
   },
@@ -53,7 +53,7 @@ const sections = [
     icon: CreditCard,
     details: [
       "Stripe handles payment checkout; payment-related information is processed according to Stripe's own terms and privacy notices.",
-      "New images and documents are stored in Cloudflare R2, with private resume access restricted to authorized users. Existing Cloudinary links may remain during migration.",
+      "New images and documents are stored in Cloudflare R2, with private resume access restricted to authorized users. Some older images are still stored with Cloudinary.",
       "The platform may use session cookies and browser storage to maintain sign-in state and user preferences.",
     ],
   },

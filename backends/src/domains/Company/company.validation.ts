@@ -27,7 +27,7 @@ export const createCompanyValidation = z.object({
   companySize: z.string().optional(),
   companyLocation: z.string().optional(),
   website,
-  description: z.string().optional(),
+  description: z.string().trim().max(5000, "Use 5000 characters or fewer").optional(),
   companyLogo: z.string().max(2048).refine((value) => {
     if (!value) return true;
     try { const url = new URL(value); return url.protocol === "https:" && !!url.hostname; }
@@ -46,7 +46,7 @@ export const updateCompanyValidation = z.object({
   companySize: z.string().optional(),
   companyLocation: z.string().optional(),
   website,
-  description: z.string().optional(),
+  description: z.string().trim().max(5000, "Use 5000 characters or fewer").optional(),
   companyLogo: z.string().max(2048).refine((value) => {
     if (!value) return true;
     try { const url = new URL(value); return url.protocol === "https:" && !!url.hostname; }

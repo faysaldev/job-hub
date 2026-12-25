@@ -9,11 +9,11 @@ import { homeFor, roleLabel } from "@/src/lib/roles";
 import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsApi";
 
 const siteLinks = [
-  { href: "/job", label: "Finds Jobs" },
-  { href: "/companies", label: "Company Reviews" },
+  { href: "/job", label: "Find Jobs" },
+  { href: "/companies", label: "Companies" },
   { href: "/salaries", label: "Salaries" },
   { href: "/events", label: "Events" },
-  { href: "/candidates", label: "Find Resumes" },
+  { href: "/candidates", label: "Find Candidates" },
   { href: "/about", label: "About Us" },
 ];
 
@@ -46,7 +46,6 @@ export default function Header() {
     <header className="jh-site-header">
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
       <div className="jh-container jh-header-inner">
-        {/* Brand Logo styled exactly like YO ! JOB in reference */}
         <Link href="/" className="jh-logo flex items-center gap-2 group select-none" aria-label="JOB ! HUB home">
           <div className="flex flex-col leading-none">
             <span className="text-[12px] font-black tracking-widest text-white">JOB !</span>

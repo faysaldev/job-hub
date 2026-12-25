@@ -59,7 +59,6 @@ body { min-height: 100vh; margin: 0; background: var(--jh-canvas); color: var(--
 ::selection { background: #d4e7f8; color: var(--jh-primary-hover); }
 :focus-visible { outline: 3px solid var(--jh-focus) !important; outline-offset: 3px !important; }
 [aria-invalid="true"] { border-color: #b42332 !important; }
-button, input, textarea, select { font: inherit; }
 button:not(:disabled) { cursor: pointer; }
 a { text-underline-offset: .2em; }
 img, svg { max-width: 100%; }
@@ -90,8 +89,11 @@ img, svg { max-width: 100%; }
 .jh-button--outline:hover { background: #f9fafb; border-color: #d1d5db; }
 .jh-button--ghost { background: transparent; color: #ffffff; }
 .jh-button--ghost:hover { background: rgba(255,255,255,0.1); }
-.jh-icon-button { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid #27272a; border-radius: 8px; background: #111827; color: #ffffff; }
-.jh-icon-button:hover { background: #1f2937; }
+/* In a layer, so that classes such as lg:hidden can still hide the button. */
+@layer components {
+  .jh-icon-button { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid #27272a; border-radius: 8px; background: #111827; color: #ffffff; }
+  .jh-icon-button:hover { background: #1f2937; }
+}
 .jh-mobile-panel { border-top: 1px solid #1f2937; background: #0a0a0a; color: white; box-shadow: 0 20px 30px rgba(0,0,0,.5); }
 .jh-mobile-panel .jh-nav-link { display: flex; width: 100%; border-radius: 8px; }
 .jh-footer { border-top: 1px solid #e5e7eb; background: white; }

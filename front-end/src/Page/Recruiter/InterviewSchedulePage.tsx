@@ -37,6 +37,7 @@ import {
   useRescheduleInterviewMutation,
   useUpdateInterviewStatusMutation,
 } from "@/src/redux/features/interviews/interviewsApi";
+import { confirmAction } from "@/src/lib/confirm";
 
 export default function InterviewSchedulePage() {
   const { data: interviews = [], isLoading } = useGetMyInterviewsQuery({
@@ -415,7 +416,7 @@ function RecruiterInterviewCard({
     if (canLaunch) window.open(interview.meet_link, "_blank", "noopener,noreferrer");
   };
   const setStatus = async (status: "completed" | "cancelled") => {
-    if (status === "cancelled" && !window.confirm("Cancel this interview and notify the candidate?")) return;
+    if (status === "cancelled" && !await confirmAction({ title: "Cancel this interview?", description: "The candidate will be told.", confirmLabel: "Cancel interview", danger: true })) return;
     try { await changeStatus({ interviewId: interview._id, status }).unwrap();
       toast({ title: status === "completed" ? "Interview completed" : "Interview cancelled" });
     } catch (error: any) { toast({ title: "Unable to update interview", description: error?.data?.message || "Please retry", variant: "destructive" }); }

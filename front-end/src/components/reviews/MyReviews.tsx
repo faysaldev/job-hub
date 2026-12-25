@@ -8,6 +8,7 @@ import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { useDeleteReviewMutation, useGetMyReviewsQuery, type MyReview } from "@/src/redux/features/reviews/reviewsApi";
 import ReviewCard from "./ReviewCard";
 import ReviewForm from "./ReviewForm";
+import { confirmAction } from "@/src/lib/confirm";
 
 const STATUS = { pending: ["Waiting for approval", "bg-amber-100 text-amber-900"], published: ["Published", "bg-emerald-100 text-emerald-900"], rejected: ["Not published", "bg-red-100 text-red-900"] } as const;
 export default function MyReviews() {
@@ -15,7 +16,7 @@ export default function MyReviews() {
   const [remove, { isLoading: removing }] = useDeleteReviewMutation();
   const [editing, setEditing] = useState<string | null>(null);
   const drop = async (row: MyReview) => {
-    if (!confirm("Delete this review? This cannot be undone.")) return;
+    if (!await confirmAction({ title: "Delete this review?", description: "This cannot be undone.", confirmLabel: "Delete review", danger: true })) return;
     try { await remove(row._id).unwrap(); toast.success("Review deleted"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to delete the review")); }
   };
   return <JobSeekerLayout><div className="mx-auto max-w-4xl space-y-6 pb-12">

@@ -44,6 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@/src/components/ui/dropdown-menu";
 import { toast } from "sonner";
+import { confirmAction } from "@/src/lib/confirm";
 
 interface MsgItem {
   _id: string;
@@ -365,7 +366,7 @@ const InterviewsPage = () => {
   // ─── Block ────────────────────────────────────────────────────────────────
   const handleBlock = async () => {
     const person = conversations.find((c) => c._id === selectedConvId)?.participants[0];
-    if (!person || !confirm(`Block ${person.name}? Neither of you will be able to send messages. You can undo this in account settings.`)) return;
+    if (!person || !await confirmAction({ title: `Block ${person.name}?`, description: "Neither of you will be able to send messages. You can undo this in account settings.", confirmLabel: "Block", danger: true })) return;
     try {
       await setBlocked({ userId: person._id, blocked: true }).unwrap();
       toast.success(`${person.name} is blocked`);
@@ -376,7 +377,7 @@ const InterviewsPage = () => {
 
   const handleDeleteConversation = async () => {
     if (!selectedConvId) return;
-    if (!confirm("Delete this conversation?")) return;
+    if (!await confirmAction({ title: "Delete this conversation?", description: "You will no longer see its messages.", confirmLabel: "Delete", danger: true })) return;
     try {
       await deleteConversation(selectedConvId).unwrap();
       setConversations((prev) => prev.filter((c) => c._id !== selectedConvId));
@@ -458,8 +459,7 @@ const InterviewsPage = () => {
 
   const handleHireCandidate = async () => {
     if (!selectedCandidate) return;
-    if (!confirm(`Are you sure you want to hire ${selectedCandidate.name}?`))
-      return;
+    if (!await confirmAction({ title: `Mark ${selectedCandidate.name} as hired?`, description: "They will be told that they got the job.", confirmLabel: "Mark as hired" })) return;
 
     try {
       await hireCandidate({

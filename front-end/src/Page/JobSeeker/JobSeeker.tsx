@@ -167,7 +167,7 @@ const JobSeekerDashboard = () => {
               <div>
                 <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white/90 backdrop-blur-sm">
                   <Shield className="h-4 w-4" />
-                  <span>Seeker Command Center</span>
+                  <span>Your job search</span>
                 </div>
                 <h1 className="text-3xl font-black tracking-tight md:text-5xl">
                   Welcome back, {user.name}!
@@ -184,15 +184,14 @@ const JobSeekerDashboard = () => {
                     Browse Jobs
                   </Button>
                 </Link>
-                <Button
+                {apiStats && <Button
                   variant="outline"
-                  className="h-12 rounded-2xl border-white/30 bg-transparent px-6 font-black text-white hover:bg-white/10"
-                  onClick={() => { if (apiStats?.resumeLink) void openAsset(apiStats.resumeLink); }}
-                  disabled={!apiStats?.resumeLink}
+                  className="h-12 rounded-2xl border-white/30 bg-transparent px-6 font-black text-white hover:bg-white/10 hover:text-white"
+                  onClick={() => { if (apiStats.resumeLink) void openAsset(apiStats.resumeLink); else router.push("/job-seeker/profile"); }}
                 >
                   <FileText className="mr-2 h-4 w-4" />
-                  {apiStats?.resumeLink ? "View Resume" : "No Resume"}
-                </Button>
+                  {apiStats.resumeLink ? "View Resume" : "Add a Resume"}
+                </Button>}
               </div>
             </div>
           </div>

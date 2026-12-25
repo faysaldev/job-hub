@@ -50,7 +50,7 @@ import { useRouter } from "next/navigation";
 import { jobCategories } from "@/src/lib/jobCategories";
 import { useCreateJobMutation, useUpdateJobMutation, useGetJobByIdQuery } from "@/src/redux/features/jobs/jobsApi";
 import { toast } from "sonner";
-import { confirmAction } from "@/src/lib/confirm";
+import { askForText, confirmAction } from "@/src/lib/confirm";
 import { draftKey, dropDraft, hasContent, keepDraft, readDraft } from "@/src/lib/jobDraft";
 import { Job } from "@/src/types";
 import { apiFieldErrors, apiErrorMessage } from "@/src/lib/apiErrors";
@@ -277,7 +277,7 @@ const JobBannerUpload = ({ onUploadingChange }: { onUploadingChange: (value: boo
         {pendingFile && error && <Button type="button" variant="outline" disabled={isLoading} onClick={() => void send(pendingFile)}>Retry upload</Button>}
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-red-700">Banner not saved: {error}</p>}
-      {pendingFile && !error && <p role="status" className="mt-2 text-xs text-[#516C83]">Uploading to R2…</p>}
+      {pendingFile && !error && <p role="status" className="mt-2 text-xs text-[#516C83]">Uploading…</p>}
     </div>
   );
 };
@@ -1012,7 +1012,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
   }, [chooseTemplate, jobId, jobTemplates]);
   const storeTemplate = async () => {
     const current = methods.getValues();
-    const name = window.prompt("Name this template", current.title)?.trim();
+    const name = await askForText({ title: "Save as template", description: "Your whole hiring team can start a job from it.", confirmLabel: "Save template", input: { label: "Template name", value: current.title, maxLength: 80 } });
     if (!name) return;
     const problem = questionProblem(cleanQuestions(current.screeningQuestions));
     if (problem) { toast.error(problem); return; }
@@ -1143,7 +1143,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
               <Button
                 variant="outline"
                 onClick={() => router.back()}
-                className="h-12 rounded-2xl border-white/30 bg-transparent px-6 font-black text-white hover:bg-white/10"
+                className="h-12 rounded-2xl border-white/30 bg-transparent px-6 font-black text-white hover:bg-white/10 hover:text-white"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
@@ -1151,45 +1151,6 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
             </div>
           </div>
         </section>
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {[
-            {
-              label: "Structured Steps",
-              value: "4",
-              detail: "Basic info to final review",
-              icon: BarChart3,
-            },
-            {
-              label: "Reusable Lists",
-              value: "Live",
-              detail: "Skills, benefits, and requirements",
-              icon: Sparkles,
-            },
-            {
-              label: "Publish Flow",
-              value: "API",
-              detail: "Uses your existing create-job mutation",
-              icon: CheckCircle,
-            },
-          ].map((item) => (
-            <Card
-              key={item.label}
-              className="rounded-3xl border border-[#163B5C]/10 bg-white/95 p-5 shadow-sm backdrop-blur"
-            >
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#163B5C]/10 text-[#163B5C]">
-                <item.icon className="h-5 w-5" />
-              </div>
-              <p className="text-2xl font-black text-[#163B5C]">{item.value}</p>
-              <p className="mt-1 text-xs font-black uppercase tracking-widest text-[#516C83]">
-                {item.label}
-              </p>
-              <p className="mt-2 text-sm font-medium text-[#516C83]/80">
-                {item.detail}
-              </p>
-            </Card>
-          ))}
-        </div>
 
         {hasStagedDraft && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">You have private draft changes. The existing public listing remains unchanged until you publish these edits.</p>}
         {restoredAt > 0 && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
@@ -1233,7 +1194,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
                 <label className="inline-flex items-center gap-2 text-sm text-slate-700"><input type="radio" name="publication" value="scheduled" checked={publication==="scheduled"} onChange={()=>setPublication("scheduled")}/> Schedule publication</label>
                 {publication === "scheduled" && <label className="block text-sm text-slate-700">Publish on
                   <input type="datetime-local" required className="mt-1 block w-full max-w-xs rounded-lg border border-slate-300 bg-white p-2" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/>
-                  <span className="mt-1 block text-xs text-slate-500">Times use your local timezone. The existing backend scheduler must run to publish scheduled jobs.</span></label>}
+                  <span className="mt-1 block text-xs text-slate-500">This is your own local time.</span></label>}
               </fieldset>}
               {/* Navigation */}
               <div className="mt-16 flex flex-col-reverse gap-3 border-t border-[#163B5C]/10 pt-8 sm:flex-row sm:items-center sm:justify-between">

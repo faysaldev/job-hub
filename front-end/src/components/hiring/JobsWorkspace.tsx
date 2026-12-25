@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { Job } from "@/src/types";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import SponsorJobButton from "@/src/components/billing/SponsorJobButton";
+import { confirmAction } from "@/src/lib/confirm";
 
 const primary = "rounded-lg bg-[#163B5C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315c7b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50";
 const secondary = "rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50";
@@ -35,13 +36,14 @@ export default function JobsWorkspace() {
     } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to create draft")); }
   };
   const change = async (id: string, status: string) => {
+    if (status === "closed" && !await confirmAction({ title: "Close this job?", description: "Nobody can apply while it is closed. You keep every application, and you can reopen the job later.", confirmLabel: "Close job" })) return;
     try {
       await update({ jobId: id, body: { status } as Partial<Job> }).unwrap();
       toast.success(status === "closed" ? "Job closed — applications retained" : "Job reopened and available for applications");
     } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to change job status")); }
   };
   const archive = async (id: string) => {
-    if (!window.confirm("Archive this listing? It will disappear from search and the jobs list, but applications and history remain intact.")) return;
+    if (!await confirmAction({ title: "Archive this job?", description: "It disappears from search and from this list. Applications and their history are kept.", confirmLabel: "Archive job", danger: true })) return;
     try {
       await remove(id).unwrap();
       toast.success("Job archived; application history preserved");

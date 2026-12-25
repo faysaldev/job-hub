@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-export const passwordSchema = z.string().min(8).max(128).regex(/[a-zA-Z]/).regex(/\d/);
+export const passwordSchema = z.string().min(8, "Use at least 8 characters").max(128, "Use 128 characters or fewer")
+  .regex(/[a-zA-Z]/, "Include at least one letter").regex(/\d/, "Include at least one number");
 export const registerValidation = z.object({
   name: z.string().trim().min(3).max(100),
   email: z.email().trim().toLowerCase(),
   password: passwordSchema,
-  phoneNumber: z.string().trim().min(10).max(24),
+  phoneNumber: z.string().trim().min(10, "Enter your full phone number").max(24, "Enter your full phone number"),
   role: z.enum(["seeker", "recruiter"]), // Never allow self-service admin registration.
 }).strict();
 export const verificationValidation = z.object({ code: z.coerce.number().int().min(100000).max(999999), email: z.email() });

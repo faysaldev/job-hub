@@ -5,6 +5,7 @@ import { Empty, ListState, ui } from "@/src/components/layout/workspaceUi";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { useGetManagedTestQuery, useGetManagedTestsQuery, useSetTestStatusMutation, type SkillTestSummary } from "@/src/redux/features/skillTests/skillTestsApi";
 import TestEditor from "./TestEditor";
+import { confirmAction } from "@/src/lib/confirm";
 
 function EditTest({ id, onClose }: { id: string; onClose: () => void }) {
   // `currentData`, so switching tests never opens the editor with the previous one's questions.
@@ -18,7 +19,7 @@ export default function TestManager() {
   const [setStatus, { isLoading: saving }] = useSetTestStatusMutation();
   const [editing, setEditing] = useState<string>();
   const change = async (test: SkillTestSummary, status: SkillTestSummary["status"]) => {
-    if (status === "archived" && !confirm(`Stop using "${test.title}"? Results and badges are kept.`)) return;
+    if (status === "archived" && !await confirmAction({ title: `Stop using "${test.title}"?`, description: "Nobody new can take it. Results and badges are kept.", confirmLabel: "Stop using it", danger: true })) return;
     try { await setStatus({ id: test._id, status }).unwrap(); toast.success(status === "published" ? "Test published" : "Test archived"); }
     catch (error: unknown) { toast.error(apiErrorMessage(error, "The test could not be changed")); }
   };

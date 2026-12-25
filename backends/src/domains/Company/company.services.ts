@@ -81,10 +81,14 @@ export const getAllCompaniesService = async (query: any = {}): Promise<any> => {
     { $unwind: "$activeUser" },
     { $sort: { createdAt: -1 } },
     { $facet: {
-      rows: [{ $skip: skip }, { $limit: bounds.limit }, { $set: { userId: "$activeUser" } },
+      rows: [{ $skip: skip }, { $limit: bounds.limit },
+        { $lookup: { from: "jobs", let: { company: "$_id", owner: "$userId" }, as: "open", pipeline: [
+          { $match: { ...publicJobFilter(), $expr: { $or: [{ $eq: ["$companyId", "$$company"] }, { $eq: ["$author", "$$owner"] }] } } },
+          { $count: "jobs" }] } },
+        { $set: { userId: "$activeUser", openJobs: { $ifNull: [{ $first: "$open.jobs" }, 0] } } },
         { $project: { companyName: 1, companyLogo: 1, companySize: 1, industries: 1,
           companyLocation: 1, website: 1, description: 1, careersSlug: 1,
-          careersEnabled: 1, createdAt: 1, userId: 1, reviewStats: 1, startup: 1, "verification.status": 1 } }],
+          careersEnabled: 1, createdAt: 1, userId: 1, reviewStats: 1, startup: 1, openJobs: 1, "verification.status": 1 } }],
       meta: [{ $count: "total" }],
     } },
   ]);

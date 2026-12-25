@@ -32,6 +32,8 @@
     "test": "tsc && node --test \"tests/*.test.cjs\"",
     "test:db": "tsc && node --test \"tests/db/*.test.cjs\"",
     "admin:create": "node scripts/create-first-admin.cjs",
+    "seed:skill-tests": "node scripts/seed-skill-tests.cjs",
+    "seed:demo-billing": "node scripts/seed-demo-billing.cjs",
     "phase1:mail-worker": "node dist/mail-worker.js",
     "phase1:auth-check": "node --test tests/phase1-auth-static.test.cjs",
     "phase1:staging-smoke": "node scripts/phase1-staging-smoke.cjs",

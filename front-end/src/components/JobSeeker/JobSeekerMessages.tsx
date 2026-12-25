@@ -25,6 +25,7 @@ import { useDeleteConversationMutation } from "@/src/redux/features/conversation
 import { toast } from "sonner";
 import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
 import { SecureAssetLink } from "@/src/components/assets/SecureAssetLink";
+import { confirmAction } from "@/src/lib/confirm";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -380,7 +381,7 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
   // ─── Block ────────────────────────────────────────────────────────────────
   const handleBlock = async () => {
     const person = conversations.find((c) => c._id === selectedConvId)?.participants[0];
-    if (!person || !confirm(`Block ${person.name}? Neither of you will be able to send messages. You can undo this in account settings.`)) return;
+    if (!person || !await confirmAction({ title: `Block ${person.name}?`, description: "Neither of you will be able to send messages. You can undo this in account settings.", confirmLabel: "Block", danger: true })) return;
     try {
       await setBlocked({ userId: person._id, blocked: true }).unwrap();
       toast.success(`${person.name} is blocked`);
@@ -392,7 +393,7 @@ const JobSeekerMessages = ({ userId, viewerRole = "seeker" }: { userId: string; 
   // ─── Delete conversation ───────────────────────────────────────────────────
   const handleDeleteConversation = async () => {
     if (!selectedConvId) return;
-    if (!confirm("Delete this conversation?")) return;
+    if (!await confirmAction({ title: "Delete this conversation?", description: "You will no longer see its messages.", confirmLabel: "Delete", danger: true })) return;
     try {
       await deleteConversation(selectedConvId).unwrap();
       setConversations((prev) => prev.filter((c) => c._id !== selectedConvId));

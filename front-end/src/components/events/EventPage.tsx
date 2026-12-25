@@ -11,6 +11,7 @@ import { eventTime } from "@/src/lib/events";
 import { useGetEventQuery, useJoinEventMutation, type EventDetails } from "@/src/redux/features/events/eventsApi";
 import BoothChat from "./BoothChat";
 import BoothForm from "./BoothForm";
+import { confirmAction } from "@/src/lib/confirm";
 
 /** The page may stay open across the start or the end. */
 const useNow = () => { const [now, setNow] = useState(() => Date.now()); useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(timer); }, []); return now; };
@@ -20,7 +21,7 @@ function Join({ event }: { event: EventDetails }) {
   if (!isAuthenticated) return <Link href="/auth" className={ui.primary}>Sign in to join</Link>;
   if (!isJobSeeker) return null;
   return <button type="button" className={event.registered ? ui.secondary : ui.primary} disabled={isLoading} onClick={async () => {
-    if (event.registered && !confirm("Leave this event? You will no longer see its chats or get reminders.")) return;
+    if (event.registered && !await confirmAction({ title: "Leave this event?", description: "You will no longer see its chats or get reminders.", confirmLabel: "Leave event" })) return;
     try { await join({ id: event._id, join: !event.registered }).unwrap(); toast.success(event.registered ? "You left the event" : Date.now() < Date.parse(event.startsAt) ? "You joined. We will remind you before it starts." : "You joined. Open a booth's chat to ask a question."); } catch (error: unknown) { toast.error(apiErrorMessage(error, "This did not work. Please try again.")); }
   }}>{event.registered ? "Leave event" : "Join event"}</button>;
 }

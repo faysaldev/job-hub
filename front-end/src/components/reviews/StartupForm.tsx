@@ -5,6 +5,7 @@ import { ui } from "@/src/components/layout/workspaceUi";
 import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
 import { FUNDING_STAGES, startupFromForm, type StartupProfile } from "@/src/lib/companyInsights";
 import { useUpdateCompanyMutation } from "@/src/redux/features/company/companyApi";
+import { confirmAction } from "@/src/lib/confirm";
 
 export default function StartupForm({ startup }: { startup?: StartupProfile | null }) {
   const [open, setOpen] = useState(!!startup);
@@ -28,6 +29,6 @@ export default function StartupForm({ startup }: { startup?: StartupProfile | nu
       <label className={ui.label}>Investors <span className="font-normal text-slate-500">(separate with commas)</span><input className={ui.input} name="investors" defaultValue={startup?.investors?.join(", ")} /></label>
       <label className={ui.label}>About your equity <span className="font-normal text-slate-500">(optional)</span><input className={ui.input} name="equityNote" maxLength={300} placeholder="For example: four-year vesting with a one-year cliff" defaultValue={startup?.equityNote} /></label>
       <div className="flex gap-2"><button className={ui.primary} disabled={isLoading}>Save startup profile</button>
-        <button type="button" className={ui.secondary} disabled={isLoading} onClick={async () => { if (!startup) setOpen(false); else if (confirm("Remove the startup profile from your public page?") && await store(null, "Startup profile removed")) setOpen(false); }}>{startup ? "Remove" : "Cancel"}</button></div></form>}
+        <button type="button" className={ui.secondary} disabled={isLoading} onClick={async () => { if (!startup) setOpen(false); else if (await confirmAction({ title: "Remove the startup profile?", description: "Funding, team size and equity will no longer show on your public page.", confirmLabel: "Remove", danger: true }) && await store(null, "Startup profile removed")) setOpen(false); }}>{startup ? "Remove" : "Cancel"}</button></div></form>}
   </section>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useFormState } from "react-hook-form";
 import { Card } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
@@ -14,6 +14,7 @@ import { mergeResume } from "@/src/lib/resumeAutofill";
 import { useParseResumeMutation } from "@/src/redux/features/matching/matchingApi";
 import { toast } from "sonner";
 import { ProfileFormValues } from "@/src/types";
+import FieldError, { errorProps } from "@/src/components/feedback/FieldError";
 
 interface ResumePortfolioSectionProps {
   editing: boolean;
@@ -22,7 +23,8 @@ interface ResumePortfolioSectionProps {
 
 const ResumePortfolioSection = memo(
   ({ editing, profileData }: ResumePortfolioSectionProps) => {
-    const { register, setValue, getValues, watch } = useFormContext<ProfileFormValues>();
+    const { register, setValue, getValues, watch, control } = useFormContext<ProfileFormValues>();
+    const { errors } = useFormState({ control });
     const [uploadFile, { isLoading: isUploading }] = useUploadFileMutation();
     const { openAsset } = useOpenAsset();
     const selectedResume = watch("resume");
@@ -84,20 +86,26 @@ const ResumePortfolioSection = memo(
               </div>}
               <label className="text-xs text-[#516C83]">Or keep an existing HTTPS resume link</label>
               <Input
+                aria-label="Resume link"
                 {...register("resume")}
+                {...errorProps("resume", errors.resume?.message)}
                 placeholder="https://..."
                 className="border-[#516C83]/30 rounded-xl h-12"
               />
+              <FieldError id="resume" message={errors.resume?.message} />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-bold text-[#163B5C]">
                 Personal Website/Portfolio
               </label>
               <Input
+                aria-label="Personal website or portfolio"
                 {...register("website")}
+                {...errorProps("website", errors.website?.message)}
                 placeholder="https://yourportfolio.com"
                 className="border-[#516C83]/30 rounded-xl h-12"
               />
+              <FieldError id="website" message={errors.website?.message} />
             </div>
           </div>
         ) : (

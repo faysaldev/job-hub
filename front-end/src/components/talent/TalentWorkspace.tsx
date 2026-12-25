@@ -12,6 +12,7 @@ import { daysLeft, payText } from "@/src/lib/offers";
 import { useGetWorkspaceJobsQuery, type WorkspaceJob } from "@/src/redux/features/jobs/jobsApi";
 import { useGetSentOffersQuery, useGetTalentQuery, useWithdrawOfferMutation, type TalentFilters, type TalentPerson } from "@/src/redux/features/talent/talentApi";
 import OfferForm from "./OfferForm";
+import { confirmAction } from "@/src/lib/confirm";
 
 const LEVELS = { "entry-level": "Entry level", "mid-level": "Mid level", "senior-level": "Senior level", expert: "Expert" } as Record<string, string>;
 const AVAILABLE = { immediately: "available now", "1-week": "available in 1 week", "2-weeks": "available in 2 weeks", "1-month": "available in 1 month" } as Record<string, string>;
@@ -52,7 +53,7 @@ function Sent() {
     {offer.person?.email && <a href={`mailto:${offer.person.email}`} className="text-[#163B5C] underline">{offer.person.email}</a>}<p className="mt-1 text-slate-600">{offer.title} · {payText(offer)}</p><p className="mt-1 text-slate-600">{offer.seen.skills.slice(0, 8).join(", ")}</p></div>
     <span className={ui.chip}>{STATUS[offer.status]}{offer.status === "sent" ? `, ${daysLeft(offer.expiresAt)} days left` : ""}</span></div>
     {offer.status === "accepted" && offer.person?._id && <div className="mt-4 flex gap-2"><Link href="/recruiter/messages" className={ui.primary}>Open messages</Link>{offer.person.profileId && <Link href={`/candidates/${offer.person.profileId}`} className={ui.secondary}>View profile</Link>}</div>}
-    {offer.status === "sent" && <button type="button" className={`${ui.secondary} mt-4`} disabled={saving} onClick={async () => { if (!confirm("Withdraw this offer? It still counts towards this month.")) return;
+    {offer.status === "sent" && <button type="button" className={`${ui.secondary} mt-4`} disabled={saving} onClick={async () => { if (!await confirmAction({ title: "Withdraw this offer?", description: "It still counts towards this month.", confirmLabel: "Withdraw offer", danger: true })) return;
       try { await withdraw(offer._id).unwrap(); toast.success("Offer withdrawn"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "The offer was not withdrawn")); } }}>Withdraw</button>}</li>)}</ul>;
 }
 export default function TalentWorkspace() {

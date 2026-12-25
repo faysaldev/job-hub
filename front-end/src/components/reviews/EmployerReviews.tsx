@@ -10,6 +10,7 @@ import { useGetTeamQuery } from "@/src/redux/features/hiring/hiringApi";
 import { useGetCompanyReviewsQuery, useReplyToReviewMutation, type PublicReview, type ReviewKind } from "@/src/redux/features/reviews/reviewsApi";
 import { monthLabel } from "./reviewLabels";
 import ReviewCard from "./ReviewCard";
+import { confirmAction } from "@/src/lib/confirm";
 
 function Reply({ review }: { review: PublicReview }) {
   const [text, setText] = useState<string | null>(null);
@@ -19,7 +20,7 @@ function Reply({ review }: { review: PublicReview }) {
     catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to save the reply")); }
   };
   if (text === null) return <div className="mt-3 flex gap-2"><button type="button" className={ui.secondary} onClick={() => setText(review.reply?.text || "")}>{review.reply ? "Edit reply" : "Reply"}</button>
-    {review.reply && <button type="button" className={ui.secondary} disabled={isLoading} onClick={() => { if (confirm("Remove your reply?")) void send(null); }}>Remove reply</button>}</div>;
+    {review.reply && <button type="button" className={ui.secondary} disabled={isLoading} onClick={async () => { if (await confirmAction({ title: "Remove your reply?", description: "Visitors will no longer see it.", confirmLabel: "Remove reply", danger: true })) void send(null); }}>Remove reply</button>}</div>;
   return <form className="mt-3 space-y-2" onSubmit={(event: FormEvent) => { event.preventDefault(); void send(text); }}>
     <label className={ui.label}>Your public reply<textarea autoFocus className={ui.input} rows={4} required minLength={10} maxLength={2000} value={text} onChange={(event) => setText(event.target.value)} /></label>
     <div className="flex gap-2"><button className={ui.primary} disabled={isLoading}>Publish reply</button><button type="button" className={ui.secondary} onClick={() => setText(null)}>Cancel</button></div></form>;

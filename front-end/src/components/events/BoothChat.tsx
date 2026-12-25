@@ -7,6 +7,7 @@ import { useSocket } from "@/src/hooks/useSocket";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { mergeMessages } from "@/src/lib/events";
 import { useLazyGetBoothMessagesQuery, usePostBoothMessageMutation, useRemoveBoothMessageMutation, type ChatMessage, type ChatPage } from "@/src/redux/features/events/eventsApi";
+import { confirmAction } from "@/src/lib/confirm";
 
 export default function BoothChat({ boothId, company, phase }: { boothId: string; company: string; phase: string }) {
   const socket = useSocket();
@@ -46,7 +47,7 @@ export default function BoothChat({ boothId, company, phase }: { boothId: string
     try { stick.current = true; add([await post({ boothId, text: text.trim() }).unwrap()]); setText(""); } catch (error: unknown) { toast.error(apiErrorMessage(error, "Your message was not sent")); }
   };
   const drop = async (id: string) => {
-    if (!confirm("Remove this message for everyone?")) return;
+    if (!await confirmAction({ title: "Remove this message for everyone?", description: "This cannot be undone.", confirmLabel: "Remove message", danger: true })) return;
     try { await remove(id).unwrap(); removed.current.add(id); add([]); } catch (error: unknown) { toast.error(apiErrorMessage(error, "The message was not removed")); }
   };
   if (failed && !page) return <p role="alert" className="text-sm text-red-700">The chat could not be loaded. <button type="button" className="underline" onClick={() => void refresh()}>Retry</button></p>;

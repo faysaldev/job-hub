@@ -61,7 +61,8 @@ const EducationItem = memo(
         <button
           type="button"
           onClick={() => onRemove(index)}
-          className="absolute -right-2 top-0 p-2 text-red-500 hover:bg-red-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+          aria-label="Remove education"
+          className="absolute -right-2 top-0 p-2 text-red-500 hover:bg-red-50 rounded-full"
         >
           <Trash2 className="h-5 w-5" />
         </button>

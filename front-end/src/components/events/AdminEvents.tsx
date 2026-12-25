@@ -8,6 +8,7 @@ import { useAuth } from "@/src/hooks/useAuth";
 import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
 import { eventTime, fieldTime } from "@/src/lib/events";
 import { useGetManagedEventsQuery, useSaveEventMutation, useSetEventStatusMutation, type ManagedEvent } from "@/src/redux/features/events/eventsApi";
+import { confirmAction } from "@/src/lib/confirm";
 
 function Editor({ event, onClose }: { event?: ManagedEvent; onClose: () => void }) {
   const [form, setForm] = useState({ title: event?.title || "", description: event?.description || "", startsAt: fieldTime(event?.startsAt), endsAt: fieldTime(event?.endsAt) });
@@ -27,7 +28,8 @@ function Manager() {
   const [setStatus, { isLoading: saving }] = useSetEventStatusMutation();
   const [editing, setEditing] = useState<string>();
   const change = async (event: ManagedEvent, status: "published" | "cancelled") => {
-    if (!confirm(status === "published" ? `Publish "${event.title}"? Everyone will be able to see it.` : `Cancel "${event.title}"? ${event.status === "published" ? "Everyone who joined gets a message. " : ""}This cannot be undone.`)) return;
+    if (!await confirmAction(status === "published" ? { title: `Publish "${event.title}"?`, description: "Everyone will be able to see it.", confirmLabel: "Publish" }
+      : { title: `Cancel "${event.title}"?`, description: `${event.status === "published" ? "Everyone who joined gets a message. " : ""}This cannot be undone.`, confirmLabel: "Cancel the event", danger: true })) return;
     try { await setStatus({ id: event._id, status }).unwrap(); toast.success(status === "published" ? "Event published" : "Event cancelled"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "The event was not changed")); }
   };
   return <>{editing ? <Editor key={editing} event={data?.find((event) => event._id === editing)} onClose={() => setEditing(undefined)} /> : <button type="button" className={ui.primary} onClick={() => setEditing("new")}>Plan an event</button>}

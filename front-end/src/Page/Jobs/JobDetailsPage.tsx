@@ -77,6 +77,8 @@ interface PopulatedJob {
   publishedAt?: string;
   description: string;
   skills: string[];
+  applicationDeadline?: string;
+  screeningQuestions?: unknown[];
   responsibilities?: string[];
   requirements?: string[];
   benefits?: string[];
@@ -200,6 +202,7 @@ const JobDetailsPage = () => {
       })
     : job.posted || "Recently";
 
+  const questionCount = job.screeningQuestions?.length || 0;
   const isSaved = savedJobIds.includes(job._id);
   const handleSave = async () => {
     if (!isAuthenticated) {
@@ -318,7 +321,7 @@ const JobDetailsPage = () => {
             <div className="flex gap-3 flex-wrap">
               <Button
                 variant="outline"
-                className={`rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/15 ${
+                className={`rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/15 hover:text-white ${
                   isSaved ? "border-white/50" : ""
                 }`}
                 onClick={handleSave}
@@ -339,7 +342,7 @@ const JobDetailsPage = () => {
               </Button>
               <Button
                 variant="outline"
-                className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/15"
+                className="rounded-xl border-white/25 bg-white/10 text-white hover:bg-white/15 hover:text-white"
                 onClick={handleShare}
               >
                 <Share2 className="h-4 w-4 mr-2" /> Share
@@ -347,7 +350,7 @@ const JobDetailsPage = () => {
             </div>
           </div>
           <ReferralCapture jobId={job._id} />
-          <ReferButton jobId={job._id} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 disabled:opacity-50" />
+          <ReferButton jobId={job._id} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15 hover:text-white disabled:opacity-50" />
           <ReportJobButton targetId={job._id} />
         </div>
       </div>
@@ -483,7 +486,7 @@ const JobDetailsPage = () => {
                     Apply for this Position
                   </h3>
                   <p className="mt-1 text-sm text-[#516C83]">
-                    Join {companyName} and be part of an amazing team.
+                    {questionCount ? `You will answer ${questionCount} ${questionCount === 1 ? "question" : "questions"} from ${companyName}.` : `Your application goes straight to ${companyName}.`}
                   </p>
                 </div>
               </div>
@@ -492,11 +495,6 @@ const JobDetailsPage = () => {
                 jobTitle={job.title}
                 companyName={companyName}
               />
-              <div className="mt-4 text-center">
-                <span className="rounded-full bg-[#E1E8EF]/60 px-3 py-1.5 text-xs font-semibold text-[#516C83]">
-                  LinkedIn Apply - Coming Soon
-                </span>
-              </div>
               <div className="mt-5 pt-5 border-t border-[#E1E8EF]/50 space-y-3">
                 {[
                   {
@@ -507,6 +505,7 @@ const JobDetailsPage = () => {
                   },
                   { label: "Posted", value: postedDate },
                   { label: "Type", value: job.type },
+                  ...(job.applicationDeadline ? [{ label: "Apply by", value: new Date(job.applicationDeadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) }] : []),
                 ].map((row) => (
                   <div
                     key={row.label}

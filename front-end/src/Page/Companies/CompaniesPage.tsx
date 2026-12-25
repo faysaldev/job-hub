@@ -24,17 +24,9 @@ import { ErrorState } from "@/src/components/feedback/StateViews";
 import Pager from "@/src/components/matching/Pager";
 import { Stars } from "@/src/components/reviews/Stars";
 import { FUNDING_STAGES, type FundingStage } from "@/src/lib/companyInsights";
+import { INDUSTRIES } from "@/src/lib/profileRules";
 import { CompanyBrandIcon } from "@/src/components/jobs/JobCard";
 
-const INDUSTRIES = [
-  "Software Company",
-  "IT Services",
-  "Finance",
-  "Healthcare",
-  "Education",
-  "E-commerce",
-  "Manufacturing",
-];
 const SIZES = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 
 function CompanyCard({ company }: { company: any }) {
@@ -54,16 +46,14 @@ function CompanyCard({ company }: { company: any }) {
               <h3 className="text-sm font-bold text-neutral-950 group-hover:text-black transition-colors truncate">
                 {company.companyName}
               </h3>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 truncate">
-                {company.industries || "Technology Partner"}
-              </p>
+              {company.industries && <p className="mt-0.5 truncate text-xs text-neutral-600">{company.industries}</p>}
             </div>
           </div>
 
-          {(!!company.reviewStats?.reviews || company.startup) && <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
-            {!!company.reviewStats?.reviews && <span className="inline-flex items-center gap-1.5"><Stars value={company.reviewStats.average || 0} size={13} />{company.reviewStats.average?.toFixed(1)} ({company.reviewStats.reviews})</span>}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+            {company.reviewStats?.reviews ? <span className="inline-flex items-center gap-1.5"><Stars value={company.reviewStats.average || 0} size={13} />{company.reviewStats.average?.toFixed(1)} ({company.reviewStats.reviews} {company.reviewStats.reviews === 1 ? "review" : "reviews"})</span> : <span>No reviews yet</span>}
             {company.startup && <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-medium">Startup · {FUNDING_STAGES[company.startup.stage as FundingStage]}</span>}
-          </div>}
+          </div>
           {/* Details */}
           <div className="space-y-1.5 my-3">
             {company.companyLocation && (
@@ -94,7 +84,7 @@ function CompanyCard({ company }: { company: any }) {
         </div>
 
         <div className="mt-2 pt-3 border-t border-neutral-100 flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Employer Profile</span>
+          <span className={`text-xs font-semibold ${company.openJobs ? "text-emerald-700" : "text-neutral-600"}`}>{company.openJobs ? `${company.openJobs} open ${company.openJobs === 1 ? "job" : "jobs"}` : "No open jobs"}</span>
           <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-black group-hover:text-neutral-600 transition-colors">
             View <ArrowRight className="h-3 w-3" />
           </span>
@@ -126,6 +116,7 @@ const CompaniesPage = () => {
   });
 
   const companies = response?.data?.companies || [];
+  const total = response?.data?.pagination?.total ?? companies.length;
 
   useEffect(() => {
     if (!isLoading && companies.length > 0) {
@@ -161,7 +152,7 @@ const CompaniesPage = () => {
             Companies building the future of work.
           </h1>
           <p className="mx-auto max-w-xl text-xs sm:text-sm text-neutral-400">
-            Explore verified employer profiles, team sizes, and open opportunities.
+            Compare open jobs, team sizes and what people say about working there.
           </p>
         </div>
       </section>
@@ -232,7 +223,7 @@ const CompaniesPage = () => {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-950">
-              {isLoading ? "Searching..." : `${response?.data?.pagination?.total ?? companies.length} Companies Found`}
+              {isLoading ? "Searching..." : `${total} ${total === 1 ? "company" : "companies"}`}
             </h2>
             <p className="mt-0.5 text-xs text-neutral-500">
               Explore employer profiles across industries

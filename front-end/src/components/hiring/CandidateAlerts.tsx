@@ -6,6 +6,7 @@ import { useGetSavedSearchesQuery, useCreateSavedSearchMutation, useUpdateSavedS
   useDeleteSavedSearchMutation } from "@/src/redux/features/savedJobs/savedJobsApi";
 import { Search, Bell } from "lucide-react";
 import WorkspaceShell from "@/src/components/layout/WorkspaceShell";
+import { confirmAction } from "@/src/lib/confirm";
 const field = "min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 export default function CandidateAlerts() {
   const [name,setName] = useState(""); const [q,setQ] = useState(""); const [location,setLocation] = useState("");
@@ -31,7 +32,7 @@ export default function CandidateAlerts() {
         <div className="flex items-center gap-3"><label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={search.alertsEnabled}
           onChange={async e=>{try{await update({id:search._id,body:{alertsEnabled:e.target.checked}}).unwrap();}catch{toast.error("Could not update alerts");}}}/> Alerts</label>
           <Link className="text-sm font-medium text-blue-700 underline" href={`/job?q=${encodeURIComponent(search.filters.q||"")}&location=${encodeURIComponent(search.filters.location||"")}`}>Search jobs</Link>
-          <button className="text-sm text-red-700 underline" onClick={async()=>{try{await remove(search._id).unwrap();}catch{toast.error("Could not remove search");}}}>Remove</button>
+          <button className="text-sm text-red-700 underline" onClick={async()=>{if(!await confirmAction({ title: `Remove "${search.name}"?`, description: "You will no longer get alerts for this search.", confirmLabel: "Remove", danger: true }))return;try{await remove(search._id).unwrap();toast.success("Search removed");}catch{toast.error("Could not remove search");}}}>Remove</button>
         </div></div>)}</div>
       {!isLoading && !data?.data.length && <p className="py-6 text-center text-sm text-slate-500">No searches saved yet.</p>}
     </section>

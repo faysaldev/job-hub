@@ -252,7 +252,7 @@ export async function recruiterAnalytics(actorId: string) {
     totals: { totalJobs, openJobs, applications, completedInterviews: interviews, activePromotions: promotions, paidPromotions },
     funnel: stages.map((row: { _id: string; count: number }) => ({ stage: row._id, count: row.count })),
     applicationsPerDay: applicationsPerDay.map((row: { _id: string; count: number }) => ({ day: row._id, count: row.count })),
-    caveat: "Promotions are counts of placements, not guaranteed attributable applications or impressions." };
+    caveat: "These figures count your sponsored jobs. They do not show how many views or applications came from sponsoring." };
 }
 
 export async function adminAction(actorId: string, action: AdminAction, requestId?: string) {

@@ -6,6 +6,7 @@ import { useGetTeamQuery, useInviteTeamMemberMutation, useManageTeamMemberMutati
   useRequestCompanyVerificationMutation, type TeamRole } from "@/src/redux/features/hiring/hiringApi";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
 import { UserPlus, ShieldCheck, Users, Building2 } from "lucide-react";
+import { confirmAction } from "@/src/lib/confirm";
 
 const field = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 const button = "inline-flex min-h-10 items-center justify-center rounded-lg bg-[#163B5C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#254e70] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50";
@@ -81,7 +82,7 @@ export default function TeamWorkspace() {
               <div className="flex justify-end gap-2"><select aria-label={`Role for ${member.email}`} className="rounded border border-slate-300 px-2" value={member.role} disabled={managing}
                 onChange={event => change(member._id,"role",event.target.value as Exclude<TeamRole,"owner">)}>
                 <option value="recruiter">Recruiter</option><option value="interviewer">Interviewer</option>{current.teamRole === "owner" && <option value="admin">Admin</option>}</select>
-                <button className="rounded border border-red-200 px-3 py-1 text-red-700 hover:bg-red-50" disabled={managing} onClick={() => { if (confirm(`Remove ${member.email} from the team?`)) void change(member._id,"remove"); }}>Remove</button></div>}</td></tr>)}</tbody></table>
+                <button className="rounded border border-red-200 px-3 py-1 text-red-700 hover:bg-red-50" disabled={managing} onClick={async () => { if (await confirmAction({ title: `Remove ${member.email} from the team?`, description: "They lose access to your company workspace straight away.", confirmLabel: "Remove", danger: true })) void change(member._id,"remove"); }}>Remove</button></div>}</td></tr>)}</tbody></table>
         {!current.members.length && <p className="px-5 py-7 text-sm text-slate-500">No teammates yet. Invite your first collaborator above.</p>}
       </section>
     </>}

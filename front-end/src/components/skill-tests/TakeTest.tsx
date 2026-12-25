@@ -7,6 +7,7 @@ import { ListState, ui } from "@/src/components/layout/workspaceUi";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { clock, clockOffset, secondsLeft } from "@/src/lib/skillTest";
 import { useGetAttemptQuery, useSubmitTestMutation, type TestAttempt } from "@/src/redux/features/skillTests/skillTestsApi";
+import { confirmAction, pendingConfirm } from "@/src/lib/confirm";
 
 const draftKey = (id: string) => `jobhub:test:${id}`;
 const savedAnswers = (id: string, count: number): (number | null)[] => {
@@ -37,9 +38,13 @@ function Running({ attempt, onDone }: { attempt: TestAttempt; onDone: (result: T
   useEffect(() => { const timer = setInterval(() => setLeft(secondsLeft(attempt.dueAt!, offset)), 500); return () => clearInterval(timer); }, [attempt.dueAt, offset]);
   // One automatic try when the time is up; the button stays for a lost connection.
   const autoSent = useRef(false);
-  useEffect(() => { if (left > 0 || autoSent.current) return; autoSent.current = true; void send(); }, [left, send]);
+  useEffect(() => { if (left > 0 || autoSent.current) return; autoSent.current = true; pendingConfirm()?.answer(false); void send(); }, [left, send]);
   const missing = answers.filter((answer) => answer === null).length;
-  return <form onSubmit={(event) => { event.preventDefault(); if (left > 0 && missing && !confirm(`${missing} ${missing === 1 ? "question has" : "questions have"} no answer. Finish anyway?`)) return; void send(); }} className="space-y-5">
+  const finish = async () => {
+    if (left > 0 && missing && !await confirmAction({ title: "Finish without answering everything?", description: `${missing} ${missing === 1 ? "question has" : "questions have"} no answer.`, confirmLabel: "Finish test" })) return;
+    void send();
+  };
+  return <form onSubmit={(event) => { event.preventDefault(); void finish(); }} className="space-y-5">
     <div className="sticky top-16 z-10 flex items-center justify-between rounded-xl border border-[#d9e3ea] bg-white px-5 py-3 shadow-sm"><span className="text-sm text-slate-600">{questions.length - missing} of {questions.length} answered</span>
       <span role="timer" className={`text-lg font-semibold tabular-nums ${left < 60 ? "text-red-700" : "text-[#163B5C]"}`}>{clock(left)}<span className="sr-only"> left</span></span></div>
     <p className="sr-only" aria-live="assertive">{left === 60 ? "One minute left" : left === 0 ? "Time is up" : ""}</p>

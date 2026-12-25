@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, CreditCard, RefreshCw, ShieldCheck, Sparkles } fro
 import { toast } from "sonner";
 import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
 import { usePublicPlansQuery, useBillingDashboardQuery, useBillingActionMutation } from "@/src/redux/features/billing/billingApi";
+import { confirmAction } from "@/src/lib/confirm";
 const primary = "rounded-lg bg-[#163B5C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#294e6d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "rounded-lg border border-[#cdd9e2] bg-white px-4 py-2.5 text-sm font-semibold text-[#163B5C] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50";
 const money = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents/100);
@@ -21,8 +22,8 @@ export default function BillingWorkspace() {
   const currentPrice = profile?.plan.priceCents || 0;
   const scheduled = profile?.subscription.scheduledPlan;
   const ending = !!profile?.subscription.paid && (!!scheduled || !!profile.subscription.cancelAtPeriodEnd);
-  const switchLater = (plan: { key: string; name: string }) => {
-    if (confirm(`Switch to ${plan.name} at your next renewal? You keep your current plan until then.`))
+  const switchLater = async (plan: { key: string; name: string }) => {
+    if (await confirmAction({ title: `Switch to ${plan.name} at your next renewal?`, description: "You keep your current plan until then.", confirmLabel: "Switch plan" }))
       void execute({ action: "downgrade", planKey: plan.key });
   };
   const execute = async (action: { action: "checkout" | "upgrade" | "downgrade"; planKey: string } | { action: "portal" }) => {

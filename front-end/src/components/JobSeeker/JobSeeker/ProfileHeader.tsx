@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useRef, useState } from "react";
-import { Controller, Control, UseFormRegister } from "react-hook-form";
+import { Controller, Control, UseFormRegister, useFormState } from "react-hook-form";
 import { Card } from "@/src/components/ui/card";
 import { Badge } from "@/src/components/ui/badge";
 import { Input } from "@/src/components/ui/input";
@@ -12,6 +12,8 @@ import { cn } from "@/src/lib/utils";
 import { ProfileFormValues } from "@/src/types";
 import { validateAssetFile } from "@/src/lib/assetUpload";
 import { toast } from "sonner";
+import { HEADLINE_MAX } from "@/src/lib/profileRules";
+import FieldError, { errorProps } from "@/src/components/feedback/FieldError";
 
 interface ProfileHeaderProps {
   editing: boolean;
@@ -34,6 +36,7 @@ const ProfileHeader = memo(
     onImageChange,
   }: ProfileHeaderProps) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const { errors } = useFormState({ control });
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -98,23 +101,29 @@ const ProfileHeader = memo(
           {/* Info */}
           <div className="flex-1 text-center md:text-left">
             <div className="space-y-1">
-              {editing ? (
+              {editing ? (<>
                 <Input
-                  {...register("name")}
+                  aria-label="Your full name"
+                  {...register("name", { validate: (value) => value.trim().length >= 3 || "Enter your name, with at least 3 letters", maxLength: { value: 100, message: "Use 100 characters or fewer" } })}
+                  {...errorProps("name", errors.name?.message)}
                   placeholder="Your Full Name"
                   className="text-2xl font-bold border-[#516C83]/30 focus:border-[#163B5C] focus:ring-[#163B5C] bg-gray-50 max-w-md h-12"
                 />
+                <FieldError id="name" message={errors.name?.message} /></>
               ) : (
                 <h3 className="text-3xl font-extrabold text-[#163B5C]">
                   {profileData?.userId?.name || currentUser?.name}
                 </h3>
               )}
-              {editing ? (
+              {editing ? (<>
                 <Input
-                  {...register("headline")}
+                  aria-label="Professional headline"
+                  {...register("headline", { validate: (value) => !!value.trim() || "Add a headline, such as Frontend Developer", maxLength: { value: HEADLINE_MAX, message: `Use ${HEADLINE_MAX} characters or fewer` } })}
+                  {...errorProps("headline", errors.headline?.message)}
                   placeholder="Professional Headline"
                   className="mt-2 text-lg border-[#516C83]/30 focus:border-[#163B5C] focus:ring-[#163B5C] bg-gray-50"
                 />
+                <FieldError id="headline" message={errors.headline?.message} /></>
               ) : (
                 <p className="text-xl text-[#516C83] font-medium italic">
                   {profileData?.designation || "No headline set"}
@@ -134,7 +143,7 @@ const ProfileHeader = memo(
                 <div className="p-1.5 bg-[#163B5C]/10 rounded-lg">
                   <Phone className="h-4 w-4 text-[#163B5C]" />
                 </div>
-                {editing ? (
+                {editing ? (<div>
                   <Controller
                     control={control}
                     name="phoneNumber"
@@ -146,6 +155,7 @@ const ProfileHeader = memo(
                       />
                     )}
                   />
+                  <FieldError id="phoneNumber" message={errors.phoneNumber?.message} /></div>
                 ) : (
                   <span>
                     {profileData?.userId?.phoneNumber || "No phone added"}
@@ -159,6 +169,7 @@ const ProfileHeader = memo(
                 </div>
                 {editing ? (
                   <Input
+                    aria-label="Location"
                     {...register("location")}
                     placeholder="City, Country"
                     className="h-8 max-w-[200px] text-sm border-[#516C83]/30 focus:border-[#163B5C] focus:ring-[#163B5C] bg-gray-50"

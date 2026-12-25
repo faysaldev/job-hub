@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, memo } from "react";
-import { useForm, FormProvider, useFormContext } from "react-hook-form";
+import { useForm, FormProvider, useFormContext, useFormState } from "react-hook-form";
 import { Card } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
 import {
@@ -21,6 +21,9 @@ import {
 import { useUpdateProfileMutation } from "@/src/redux/features/user/userApi";
 import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
 import { assetErrorMessage } from "@/src/lib/assetUpload";
+import { apiFieldErrors } from "@/src/lib/apiErrors";
+import { ABOUT_MAX, profileField } from "@/src/lib/profileRules";
+import FieldError, { errorProps } from "@/src/components/feedback/FieldError";
 import { useAppSelector, useAppDispatch } from "@/src/redux/hooks";
 import {
   selectCurrentUser,
@@ -45,7 +48,9 @@ import {
 // Bio section — isolated so typing doesn't re-render siblings
 const BioSection = memo(
   ({ editing, bio }: { editing: boolean; bio: string }) => {
-    const { register } = useFormContext<ProfileFormValues>();
+    const { register, watch, control } = useFormContext<ProfileFormValues>();
+    const { errors } = useFormState({ control });
+    const length = (watch("bio") || "").length;
     return (
       <Card className="overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white/95 shadow-sm backdrop-blur pt-0">
         <div className="border-b border-[#E1E8EF]/70 bg-gradient-to-r from-[#163B5C]/8 to-[#516C83]/8 p-5">
@@ -62,13 +67,17 @@ const BioSection = memo(
           </div>
         </div>
         <div className="p-5 md:p-6">
-          {editing ? (
+          {editing ? (<>
             <textarea
-              {...register("bio")}
+              aria-label="About me"
+              {...register("bio", { maxLength: { value: ABOUT_MAX, message: `Use ${ABOUT_MAX} characters or fewer` } })}
+              {...errorProps("bio", errors.bio?.message)}
               placeholder="Write a brief professional summary..."
               className="min-h-[170px] w-full resize-none rounded-2xl border border-transparent bg-[#F4F7F8] p-4 text-[#163B5C] outline-none placeholder:text-[#516C83]/55 focus:border-[#163B5C]/15 focus:bg-white focus:ring-2 focus:ring-[#163B5C]/10"
             />
-          ) : (
+            <p className={`mt-1 text-right text-xs ${length > ABOUT_MAX ? "font-semibold text-red-700" : "text-[#516C83]"}`}>{length} / {ABOUT_MAX}</p>
+            <FieldError id="bio" message={errors.bio?.message} />
+          </>) : (
             <p className="min-h-[110px] text-base font-medium leading-8 text-[#516C83]">
               {bio || "No bio added yet. Tell us about your journey!"}
             </p>
@@ -231,7 +240,7 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
     // mode: "onChange" intentionally omitted — validate on submit only for perf
   });
 
-  const { handleSubmit, reset } = methods;
+  const { handleSubmit, reset, setError } = methods;
 
   // Populate form once data arrives
   useEffect(() => {
@@ -335,7 +344,9 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
       if (profileData?._id) await updateSeekerProfile(seekerProfileData as any).unwrap();
       else await createProfile(seekerProfileData as any).unwrap();
     } catch (error: unknown) {
-      toast.error(assetErrorMessage(error, "Unable to save profile details. Your edits are still here."));
+      const refused = Object.entries(apiFieldErrors(error));
+      refused.forEach(([field, message]) => setError(profileField(field) as keyof ProfileFormValues, { message }));
+      toast.error(refused[0] ? `Your profile is not saved. ${refused[0][1]}` : assetErrorMessage(error, "Unable to save profile details. Your edits are still here."));
       return;
     }
 
@@ -391,7 +402,7 @@ const JobSeekerProfile = ({ userId }: JobSeekerProfileProps) => {
                 <X className="mr-2 h-4 w-4" /> Cancel
               </Button>
               <Button
-                onClick={handleSubmit(onSubmit)}
+                onClick={() => { methods.clearErrors(); void handleSubmit(onSubmit, () => { toast.error("Your profile is not saved. Check the marked fields."); })(); }}
                 className="h-11 rounded-2xl bg-[#163B5C] px-5 font-black text-white shadow-xl shadow-[#163B5C]/20 transition-all hover:-translate-y-0.5 hover:bg-[#516C83]"
                 disabled={isSaving}
               >

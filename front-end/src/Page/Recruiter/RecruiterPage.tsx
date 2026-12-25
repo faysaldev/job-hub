@@ -245,7 +245,7 @@ const RecruiterDashboard = () => {
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-12 rounded-2xl border-white/30 bg-transparent px-6 font-black text-white hover:bg-white/10"
+                  className="h-12 rounded-2xl border-white/30 bg-transparent px-6 font-black text-white hover:bg-white/10 hover:text-white"
                   onClick={() => router.push("/recruiter/messages")}
                 >
                   <MessageSquare className="mr-2 h-4 w-4" />

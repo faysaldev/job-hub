@@ -6,6 +6,7 @@ import { ArrowLeft, Layers, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useAdminPlansQuery, useCreateBillingPlanMutation, useManageBillingPlanMutation, type BillingPlan } from "@/src/redux/features/billing/billingApi";
+import { confirmAction } from "@/src/lib/confirm";
 
 const button = "rounded-lg border border-[#cdd9e2] bg-white px-3 py-2 text-sm font-medium text-[#163B5C] hover:bg-slate-50 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 const primary = "rounded-lg bg-[#163B5C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315c7b] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
@@ -51,7 +52,8 @@ export default function AdminPlanManager() {
     if (action === "duplicate" && (!/^[a-z][a-z0-9-]{1,39}$/.test(copyKey) || !copyName.trim())) {
       toast.error("Enter a valid new key and name for the duplicate"); return;
     }
-    if (action !== "duplicate" && !window.confirm(`${action === "publish" ? "Publish" : "Hide"} ${plan.name} v${plan.version}?`)) return;
+    if (action !== "duplicate" && !await confirmAction({ title: `${action === "publish" ? "Publish" : "Hide"} ${plan.name} v${plan.version}?`,
+      description: action === "publish" ? "Companies can buy it straight away. It replaces the current version of this plan." : "Nobody new can buy it. Companies that already have it keep it.", confirmLabel: action === "publish" ? "Publish" : "Hide" })) return;
     try {
       await manage({ id: plan._id, body: action === "duplicate" ?
         { action, newKey: copyKey.trim(), newName: copyName.trim() } : { action } }).unwrap();

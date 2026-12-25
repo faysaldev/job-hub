@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/src/hooks/useAuth";
 import { useOperationsOverviewQuery, useOperationsRecordsQuery, useOperationsActionMutation,
   type RecordKind, type OpsRecord, type OpsAction } from "@/src/redux/features/operations/operationsApi";
+import { confirmAction } from "@/src/lib/confirm";
 
 const nav: { kind: RecordKind | "overview"; label: string; icon: typeof LayoutDashboard }[] = [
   { kind: "overview", label: "Overview", icon: LayoutDashboard },
@@ -158,7 +159,7 @@ export default function AdminOperationsCenter() {
       toast.error("Provide a reason of at least five characters."); return;
     }
     if (["blocked", "suspend", "rejected"].includes(decision) &&
-      !window.confirm(`Confirm ${decision} for ${nameOf(activeKind, selected)}? This action is audited.`)) return;
+      !await confirmAction({ title: `${{ blocked: "Block", suspend: "Suspend", rejected: "Reject" }[decision]} ${nameOf(activeKind, selected)}?`, description: "Your name and the reason are kept in the audit log.", confirmLabel: { blocked: "Block", suspend: "Suspend", rejected: "Reject" }[decision] || "Confirm", danger: true })) return;
     try {
       const response = await submit(payload).unwrap();
       setResult(response.data);
@@ -178,7 +179,7 @@ export default function AdminOperationsCenter() {
       <div className="flex flex-wrap items-center gap-3"><span className="hidden text-sm text-slate-500 sm:inline"><strong className="font-semibold text-[#163B5C]">{user.name}</strong> · {user.email}</span>
         <Link href="/admin/plans" className={btn}>Manage plans</Link><Link href="/admin/tests" className={btn}>Skill tests</Link><Link href="/admin/events" className={btn}>Events</Link><button onClick={logout} className={btn}><LogOut className="h-4 w-4"/>Sign out</button></div>
     </div></header>
-    <div className="mx-auto grid max-w-[1500px] gap-0 lg:grid-cols-[225px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-[1500px] grid-cols-[minmax(0,1fr)] gap-0 lg:grid-cols-[225px_minmax(0,1fr)]">
       <aside className="border-b border-[#dce5ec] bg-white p-3 lg:min-h-[calc(100vh-73px)] lg:border-b-0 lg:border-r lg:p-5" aria-label="Platform administration">
         <nav className="flex gap-1 overflow-x-auto lg:flex-col">{nav.map(({ kind, label, icon: Icon }) =>
           <button type="button" key={kind} onClick={() => selectTab(kind)} aria-current={tab === kind ? "page" : undefined}
@@ -245,7 +246,7 @@ export default function AdminOperationsCenter() {
             <div><h2 className="text-lg font-semibold text-[#163B5C]">Review: {nameOf(activeKind,selected)}</h2><p className="mt-1 text-xs text-slate-500">ID: {selected._id}</p></div>
             <button className={btn} aria-label="Close review" onClick={() => setSelected(null)}><X className="h-4 w-4"/></button></div>
             {activeKind === "reports" && selected.chatMessage && <div className="mt-4 max-w-2xl space-y-2 rounded-lg bg-slate-50 p-4 text-sm text-slate-700"><p><strong>{selected.chatMessage.name} wrote:</strong></p><p className="whitespace-pre-wrap break-words">{selected.chatMessage.text}</p>
-              {selected.chatMessage.removed ? <p className="font-medium">This message has been removed.</p> : <button type="button" className={btn} onClick={async () => { if (!confirm("Remove this message for everyone?")) return;
+              {selected.chatMessage.removed ? <p className="font-medium">This message has been removed.</p> : <button type="button" className={btn} onClick={async () => { if (!await confirmAction({ title: "Remove this message for everyone?", description: "This cannot be undone.", confirmLabel: "Remove message", danger: true })) return;
                 try { await removeMessage(selected.targetId!).unwrap(); toast.success("Message removed"); setSelected({ ...selected, chatMessage: { ...selected.chatMessage!, removed: true } }); } catch { toast.error("The message was not removed"); } }}>Remove message</button>}</div>}
             {activeKind === "reviews" && <div className="mt-4 max-w-2xl space-y-2 rounded-lg bg-slate-50 p-4 text-sm leading-6 text-slate-700">
               <p className="font-medium text-[#163B5C]">{{ hired: "The author was hired by this company on JobHub.", interviewed: "The author had an interview with this company on JobHub.",

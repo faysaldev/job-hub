@@ -230,7 +230,7 @@ export default function AuthPage() {
           <p className="mt-2 text-xs sm:text-sm text-neutral-500 leading-relaxed">
             {tab === "signin"
               ? "Use the email and password associated with your JobHub account."
-              : "Register as a verified job seeker or recruiter to access your workspace."}
+              : "Create a free account to find work or to hire."}
           </p>
 
           {notice && (
@@ -317,13 +317,10 @@ export default function AuthPage() {
 
         {/* Bottom Help Text */}
         <div className="text-center lg:text-left text-xs text-neutral-500 pt-6">
-          Having trouble? Contact{" "}
-          <a
-            href="mailto:support@jobhub.com"
-            className="text-neutral-700 hover:text-black font-medium underline"
-          >
-            support@jobhub.com
-          </a>
+          Having trouble?{" "}
+          <Link href="/contact" className="text-neutral-700 hover:text-black font-medium underline">
+            Contact us
+          </Link>
         </div>
       </div>
     </main>

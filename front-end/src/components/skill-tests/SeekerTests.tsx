@@ -6,6 +6,7 @@ import { Empty, ListState, PageHeader, ui } from "@/src/components/layout/worksp
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { useGetMyTestsQuery, useGetSkillTestsQuery, useStartTestMutation, type TestAttempt } from "@/src/redux/features/skillTests/skillTestsApi";
 import BadgeList from "./BadgeList";
+import { confirmAction } from "@/src/lib/confirm";
 
 const day = (value?: string) => value ? new Date(value).toLocaleDateString() : "";
 const outcome = (row: TestAttempt) => row.status === "expired" ? "Ran out of time" : row.passed ? `Passed with ${row.score}%` : `Scored ${row.score}%, ${row.passPercent}% needed`;
@@ -16,7 +17,7 @@ export default function SeekerTests() {
   const [start, { isLoading }] = useStartTestMutation();
   const attempts = mine.data?.attempts || [], open = attempts.filter((row) => row.status === "invited" || row.status === "active"), done = attempts.filter((row) => row.status === "submitted" || row.status === "expired");
   const begin = async (test: { title: string; minutes: number; testId?: string; attemptId?: string }) => {
-    if (!confirm(`Start "${test.title}"? You have ${test.minutes} minutes, and the clock keeps running if you leave the page.`)) return;
+    if (!await confirmAction({ title: `Start "${test.title}"?`, description: `You have ${test.minutes} minutes, and the clock keeps running if you leave the page.`, confirmLabel: "Start test" })) return;
     try { const attempt = await start({ testId: test.testId, attemptId: test.attemptId }).unwrap(); router.push(`/job-seeker/tests/${attempt._id}`); }
     catch (error: unknown) { toast.error(apiErrorMessage(error, "The test could not be started")); }
   };

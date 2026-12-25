@@ -27,6 +27,9 @@ import {
 } from "@/src/redux/features/company/companyApi";
 import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
 import { assetErrorMessage, validateAssetFile } from "@/src/lib/assetUpload";
+import { apiFieldErrors } from "@/src/lib/apiErrors";
+import { COMPANY_ABOUT_MAX, INDUSTRIES, webAddress } from "@/src/lib/profileRules";
+import FieldError, { errorProps } from "@/src/components/feedback/FieldError";
 
 type CompanyFormValues = {
   companyLogo: string;
@@ -56,7 +59,8 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
     reset,
     setValue,
     watch,
-    formState: { isDirty },
+    setError,
+    formState: { isDirty, errors },
   } = useForm<CompanyFormValues>({
     defaultValues: {
       companyLogo: "",
@@ -121,6 +125,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
     try {
       const payload = {
         ...data,
+        website: webAddress(data.website) || "",
         companyLogo: logoUrl, // Ensure latest logo is used
       };
 
@@ -131,8 +136,10 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
         await createCompany(payload).unwrap();
         toast.success(pendingLogo ? "Company created; logo still needs uploading" : "Company profile created successfully!");
       }
-    } catch (error: any) {
-      toast.error(assetErrorMessage(error, "Failed to save company profile"));
+    } catch (error: unknown) {
+      const refused = Object.entries(apiFieldErrors(error)).filter(([field]) => field in data);
+      refused.forEach(([field, message], index) => setError(field as keyof CompanyFormValues, { message }, { shouldFocus: index === 0 }));
+      toast.error(refused.length ? "Your changes are not saved. Check the marked fields." : assetErrorMessage(error, "Failed to save company profile"));
     }
   };
 
@@ -148,7 +155,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit, () => { toast.error("Your changes are not saved. Check the marked fields."); })} className="space-y-6">
       <Card className="relative overflow-hidden rounded-3xl border border-[#163B5C]/10 bg-white p-6 shadow-sm md:p-8">
         <div className="absolute left-0 top-0 h-full w-1.5 bg-gradient-to-b from-[#163B5C] to-[#516C83]" />
 
@@ -227,7 +234,7 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   </Button>
                 </div>
               </div>
-              {isUploading && <p role="status" className="mt-2 text-xs text-[#516C83]">Uploading logo securely to R2…</p>}
+              {isUploading && <p role="status" className="mt-2 text-xs text-[#516C83]">Uploading your logo…</p>}
               {logoError && <div role="alert" className="mt-2 space-y-2 text-xs text-red-700">
                 <p>Logo not saved: {logoError}</p>
                 {pendingLogo && <Button type="button" variant="outline" disabled={isUploading} onClick={() => void uploadLogo(pendingLogo)}>Retry upload</Button>}
@@ -293,11 +300,13 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   </div>
                   <Input
                     id="companyName"
-                    {...register("companyName", { required: true })}
+                    {...register("companyName", { validate: (value) => !!value.trim() || "Enter your company's name", maxLength: { value: 140, message: "Use 140 characters or fewer" } })}
+                    {...errorProps("companyName", errors.companyName?.message)}
                     placeholder="e.g. TechCorp Inc."
                     className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
                   />
                 </div>
+                <FieldError id="companyName" message={errors.companyName?.message} />
               </div>
 
               <div className="space-y-2">
@@ -313,11 +322,15 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   </div>
                   <Input
                     id="industries"
-                    {...register("industries", { required: true })}
+                    {...register("industries", { validate: (value) => !!value.trim() || "Enter your industry, such as Healthcare" })}
+                    {...errorProps("industries", errors.industries?.message)}
+                    list="company-industries"
                     placeholder="e.g. Information Technology"
                     className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
                   />
                 </div>
+                <FieldError id="industries" message={errors.industries?.message} />
+                <datalist id="company-industries">{INDUSTRIES.map((name) => <option key={name} value={name} />)}</datalist>
               </div>
 
               <div className="space-y-2">
@@ -359,11 +372,13 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   </div>
                   <Input
                     id="companyLocation"
-                    {...register("companyLocation", { required: true })}
+                    {...register("companyLocation", { validate: (value) => !!value.trim() || "Enter a city and country" })}
+                    {...errorProps("companyLocation", errors.companyLocation?.message)}
                     placeholder="e.g. San Francisco, CA"
                     className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
                   />
                 </div>
+                <FieldError id="companyLocation" message={errors.companyLocation?.message} />
               </div>
 
               <div className="space-y-2 md:col-span-2">
@@ -379,11 +394,13 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                   </div>
                   <Input
                     id="website"
-                    {...register("website")}
+                    {...register("website", { validate: (value) => webAddress(value) !== null || "Enter a web address, such as https://example.com" })}
+                    {...errorProps("website", errors.website?.message)}
                     placeholder="https://techcorp.com"
                     className="h-12 rounded-2xl border-[#163B5C]/10 bg-[#F6F8FB] pl-11 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
                   />
                 </div>
+                <FieldError id="website" message={errors.website?.message} />
               </div>
 
               <div className="space-y-2 md:col-span-2">
@@ -395,11 +412,13 @@ const CompanyProfile = ({ userId }: { userId: string }) => {
                 </Label>
                 <Textarea
                   id="description"
-                  {...register("description", { required: true })}
+                  {...register("description", { validate: (value) => !!value.trim() || "Tell candidates what your company does", maxLength: { value: COMPANY_ABOUT_MAX, message: `Use ${COMPANY_ABOUT_MAX} characters or fewer` } })}
+                  {...errorProps("description", errors.description?.message)}
                   placeholder="We build great software..."
                   rows={6}
                   className="rounded-3xl border-[#163B5C]/10 bg-[#F6F8FB] p-4 font-medium focus:border-[#163B5C] focus:ring-[#163B5C]/5"
                 />
+                <FieldError id="description" message={errors.description?.message} />
               </div>
             </div>
           </div>

@@ -2,6 +2,8 @@
 import { useRecruiterAnalyticsQuery } from "@/src/redux/features/operations/operationsApi";
 import { BarChart3, BriefcaseBusiness, RefreshCw, Users, CalendarCheck2, Megaphone } from "lucide-react";
 
+import RecruiterLayout from "@/src/components/Recruiter/RecruiterLayout";
+
 const card = "rounded-xl border border-[#dfe7ee] bg-white p-5 shadow-sm";
 export default function RecruiterAnalyticsWorkspace() {
   const { data, isLoading, isError, refetch, isFetching } = useRecruiterAnalyticsQuery();
@@ -14,7 +16,7 @@ export default function RecruiterAnalyticsWorkspace() {
     { label: "Completed interviews", value: report.totals.completedInterviews, icon: CalendarCheck2 },
     { label: "Active sponsored jobs", value: report.totals.activePromotions, icon: Megaphone },
   ] : [];
-  return <div className="mx-auto max-w-7xl space-y-6 text-slate-800">
+  return <RecruiterLayout><div className="mx-auto max-w-7xl space-y-6 text-slate-800">
     <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-[#58748c]">Company reports</p>
       <h1 className="mt-1 text-3xl font-semibold text-[#163B5C]">Hiring analytics</h1>
       <p className="mt-2 text-sm text-slate-600">Live hiring stages and sponsored placement counts across your company workspace.</p></div>
@@ -39,8 +41,8 @@ export default function RecruiterAnalyticsWorkspace() {
         <div className="mt-4 grid gap-4 sm:grid-cols-3"><div><p className="text-sm text-slate-500">Active promotions</p><p className="mt-1 text-2xl font-semibold">{report.totals.activePromotions}</p></div>
           <div><p className="text-sm text-slate-500">Paid promotion records</p><p className="mt-1 text-2xl font-semibold">{report.totals.paidPromotions}</p></div>
           <div><p className="text-sm text-slate-500">Total job records</p><p className="mt-1 text-2xl font-semibold">{report.totals.totalJobs}</p></div></div>
-        <p className="mt-5 rounded-lg bg-[#f5f7fa] p-3 text-xs text-slate-600">{report.caveat} Impressions, clicks and attributable conversions require an instrumented event pipeline and should not be estimated from applications.</p></section>
+        <p className="mt-5 rounded-lg bg-[#f5f7fa] p-3 text-xs text-slate-600">{report.caveat}</p></section>
       <p className="text-xs text-slate-500">As of {new Date(report.generatedAt).toLocaleString()}. These are operational hiring metrics, not evidence of a particular candidate's suitability.</p>
     </>}
-  </div>;
+  </div></RecruiterLayout>;
 }
