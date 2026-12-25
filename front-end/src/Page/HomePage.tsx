@@ -26,7 +26,7 @@ export default function HomePage({ discovery }: { discovery: DiscoveryPayload | 
       {jobs.length > 0 && <JobsSection jobs={jobs} categories={categories.filter((category) => category.count > 0)} total={discovery?.totals.jobs ?? 0} />}
       {discovery && <CategorySection categories={categories} />}
       <TopCompaniesSection companies={discovery?.companies ?? []} />
-      <StepsSection />
+      <StepsSection joined={!!discovery?.companies?.length} />
       <section aria-label="Our promise" className="bg-white py-24 sm:py-32"><div className="jh-container">
         <WordReveal className="mx-auto max-w-4xl text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl sm:leading-[1.2]">You should know what a job pays before you apply, and hear where you stand after you do.</WordReveal>
       </div></section>

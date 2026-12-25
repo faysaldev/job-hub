@@ -1,156 +1,34 @@
 import Link from "next/link";
-import Header from "@/src/components/common/Header";
-import Footer from "@/src/components/common/Footer";
-import { Database, Eye, LockKeyhole, Mail, ShieldCheck, CreditCard, FileText } from "lucide-react";
+import LegalPage, { type LegalSection } from "@/src/components/public/LegalPage";
 
-const sections = [
-  {
-    id: "collected",
-    title: "Information Used by JobHub",
-    icon: Database,
-    details: [
-      "Account details, such as name, email, password credentials, profile photo, and optional contact details.",
-      "Candidate profile information, resumes or resume links, applications, interviews, and conversations entered through the service.",
-      "Recruiter/company information, published jobs, application decisions, and associated activity.",
-      "Operational and security information needed to run sessions, prevent abuse, and troubleshoot the service.",
-    ],
-  },
-  {
-    id: "usage",
-    title: "How Information is Used",
-    icon: Eye,
-    details: [
-      "To sign users in, help candidates apply, and let recruiters manage their own hiring workflows.",
-      "To deliver relevant notifications, account email, and service messages.",
-      "To process transactions through the configured payment provider and maintain application state.",
-      "To investigate abuse, secure user accounts, and maintain availability and performance.",
-    ],
-  },
-  {
-    id: "sharing",
-    title: "Who May See Information",
-    icon: ShieldCheck,
-    details: [
-      "A job application shares candidate information with the employer receiving that application.",
-      "Publicly visible company profiles, job listings, and enabled candidate profiles may be viewed by other visitors.",
-      "JobHub uses service providers for hosting, storage, email, and payments. These include Stripe and Cloudflare. Some older images are still stored with Cloudinary.",
-      "Do not put identity documents, passwords, or sensitive private details in a publicly visible profile or job description.",
-    ],
-  },
-  {
-    id: "security",
-    title: "Security and Retention",
-    icon: LockKeyhole,
-    details: [
-      "JobHub includes authenticated API access and role-based protections. No online service can guarantee absolute security.",
-      "The platform stores information needed to support accounts, applications, and record history. Detailed retention and deletion rules still require policy approval.",
-      "Users should sign out of shared devices and contact support if they suspect unauthorized access.",
-    ],
-  },
-  {
-    id: "payments",
-    title: "Payments and Third-Party Services",
-    icon: CreditCard,
-    details: [
-      "Stripe handles payment checkout; payment-related information is processed according to Stripe's own terms and privacy notices.",
-      "New images and documents are stored in Cloudflare R2, with private resume access restricted to authorized users. Some older images are still stored with Cloudinary.",
-      "The platform may use session cookies and browser storage to maintain sign-in state and user preferences.",
-    ],
-  },
+const sections: LegalSection[] = [
+  { id: "collected", title: "What we keep", points: [
+    "Account details: your name, email address, password (stored so that nobody can read it) and, if you add them, a photo and phone number.",
+    "For job seekers: your profile, resume, applications, interviews, reviews and messages.",
+    "For employers: company details, jobs, decisions about applicants and team activity.",
+    "Technical and security records needed to keep you signed in, prevent abuse and solve problems."] },
+  { id: "usage", title: "What we use it for", points: [
+    "To sign you in, send your applications and let employers manage their own hiring.",
+    "To send the notifications and emails that belong to your account.",
+    "To take payments from employers through our payment provider.",
+    "To look into abuse, protect accounts and keep the service working."] },
+  { id: "sharing", title: "Who can see it", points: [
+    "When you apply, the employer who receives your application sees the details and resume you sent.",
+    "Company pages, open jobs and candidate profiles set to public can be seen by anyone.",
+    "Reviews are published without your name. Our staff can see who wrote them.",
+    "We use other companies for hosting, file storage, email and payments, including Stripe and Cloudflare. Some older pictures are still stored with Cloudinary.",
+    "Please do not put identity documents, passwords or other private details in a public profile or job."] },
+  { id: "security", title: "How it is protected", points: [
+    "Resumes are private files. Only people who are allowed to see them can open them.",
+    "Every request is checked against the account and its role. No online service can promise perfect security.",
+    "Sign out on shared devices, and contact us if you think someone else used your account."] },
+  { id: "control", title: "What you can do", points: [
+    "Download a copy of your data from Account settings.",
+    "Choose who can find your profile on the Privacy page of your job seeker account.",
+    "Delete your account from Account settings. It closes right away, and your personal data, files and messages are erased after 30 days. Employers keep the outcome of past applications, and payment records are kept where the law requires it."] },
+  { id: "payments", title: "Payments", points: ["Card details are entered on Stripe's own page and handled under Stripe's terms. JobHub never receives your full card number."] },
+  { id: "cookies", title: "Cookies and browser storage", body: <p className="mt-4 leading-7 text-ink-soft">The <Link href="/cookie-policy" className="font-medium text-brand underline underline-offset-2">cookie policy</Link> lists each item we store on your device and lets you change your choice.</p> },
 ];
-
 export default function PrivacyPolicyPage() {
-  return (
-    <div className="min-h-screen bg-canvas">
-      <Header />
-      <main id="main-content">
-        <section className="border-b border-line bg-white py-14 md:py-18">
-          <div className="jh-container max-w-4xl">
-            <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 mb-3">
-              Transparency & Privacy
-            </span>
-            <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-              Privacy Policy & Data Safeguards
-            </h1>
-            <p className="mt-3 max-w-2xl text-xs sm:text-sm leading-relaxed text-ink-soft">
-              A plain-language overview of how JobHub manages personal credentials, candidate profiles, and hiring workflows.
-            </p>
-            <div className="mt-6 inline-flex items-center gap-2 rounded-xl border border-line bg-canvas px-3.5 py-2 text-xs text-ink-soft">
-              <FileText size={15} className="text-ink" />
-              <span>Standard operating policy draft. Subject to local regulatory review.</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="jh-container grid gap-8 py-12 md:grid-cols-[220px_minmax(0,1fr)] md:py-16">
-          <aside className="h-fit md:sticky md:top-24">
-            <p className="text-sm font-medium text-brand mb-3">Navigation</p>
-            <nav aria-label="Privacy topics" className="flex flex-wrap gap-1.5 md:flex-col">
-              {sections.map((s) => (
-                <a
-                  className="rounded-lg px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-200/60 hover:text-ink transition-colors"
-                  href={`#${s.id}`}
-                  key={s.id}
-                >
-                  {s.title}
-                </a>
-              ))}
-              <a
-                className="rounded-lg px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-200/60 hover:text-ink transition-colors"
-                href="#contact"
-              >
-                Contact & Inquiries
-              </a>
-            </nav>
-          </aside>
-
-          <div className="space-y-6">
-            {sections.map(({ id, title, icon: Icon, details }) => (
-              <section
-                id={id}
-                key={id}
-                className="scroll-mt-24 rounded-2xl border border-line bg-white p-6 md:p-8 shadow-sm"
-              >
-                <div className="flex items-center gap-3.5 mb-5">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-white shrink-0">
-                    <Icon size={18} />
-                  </span>
-                  <h2 className="text-base sm:text-lg font-bold text-ink">{title}</h2>
-                </div>
-                <ul className="list-disc space-y-2.5 pl-5 text-xs sm:text-sm leading-relaxed text-ink-soft">
-                  {details.map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-
-            <section
-              id="contact"
-              className="scroll-mt-24 rounded-2xl border border-line bg-white p-6 md:p-8 shadow-sm"
-            >
-              <div className="flex items-center gap-3.5 mb-4">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-white shrink-0">
-                  <Mail size={18} />
-                </span>
-                <h2 className="text-base sm:text-lg font-bold text-ink">
-                  Questions or Data Requests
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm leading-relaxed text-ink-soft">
-                For data export requests, profile removal, or privacy questions, contact our security team directly.
-              </p>
-              <Link
-                href="/contact"
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 transition-colors shadow-2xs"
-              >
-                Contact Privacy Team
-              </Link>
-            </section>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
-  );
+  return <LegalPage title="Privacy policy" intro="What JobHub knows about you, why, who can see it and how you can change that." sections={sections} question="A question about your data?" />;
 }

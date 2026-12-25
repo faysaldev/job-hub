@@ -5,6 +5,7 @@ import ReduxProvider from "@/src/Provider/ReduxProvider";
 import PushKeeper from "@/src/components/notifications/PushKeeper";
 import SocketProvider from "@/src/Provider/SocketProvider";
 import ConfirmHost from "@/src/components/feedback/ConfirmHost";
+import CookieNotice from "@/src/components/common/CookieNotice";
 import { Toaster } from "sonner";
 
 const font = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-main" });
@@ -20,5 +21,5 @@ export const metadata: Metadata = {
   category: "jobs",
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className={font.variable}><body className="font-sans antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" richColors closeButton /><PushKeeper />{children}<ConfirmHost /></SocketProvider></ReduxProvider></body></html>;
+  return <html lang="en" className={font.variable}><body className="font-sans antialiased"><ReduxProvider><SocketProvider><Toaster position="top-right" richColors closeButton /><PushKeeper />{children}<ConfirmHost /><CookieNotice /></SocketProvider></ReduxProvider></body></html>;
 }

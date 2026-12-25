@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { formatJobSalary } from "@/src/lib/jobPresentation";
+import { BadgeCheck, Globe, MapPin } from "lucide-react";
+import CompanyLogo from "@/src/components/common/CompanyLogo";
+import { EmptyState } from "@/src/components/feedback/StateViews";
+import JobTile from "@/src/components/jobs/JobTile";
+import DetailHeader, { Fact } from "@/src/components/public/DetailHeader";
+import PublicPage from "@/src/components/public/PublicPage";
+import { Badge } from "@/src/components/ui/badge";
+import { buttonVariants } from "@/src/components/ui/button";
 import { notFound } from "next/navigation";
 interface PublicCompany { _id: string; companyName?: string; companyLogo?: string; careersHeadline?: string; careersDescription?: string;
   companyLocation?: string; website?: string; verification?: { status?: string } }
@@ -22,22 +28,12 @@ export async function generateMetadata({params}: {params: Promise<{slug:string}>
 export default async function Page({params}: {params: Promise<{slug:string}>}) {
   const {slug} = await params; const data = await getCareers(slug); if (!data) notFound();
   const {company,jobs} = data;
-  return <main className="min-h-screen bg-canvas text-ink"><header className="border-b border-gray-200 bg-white"><div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-5">
-    <Link href="/" className="text-lg font-semibold">JobHub</Link><Link href="/job" className="text-sm font-medium text-brand-700">All jobs</Link></div></header>
-    <section className="border-b border-gray-200 bg-white"><div className="mx-auto max-w-5xl space-y-4 px-6 py-14">
-      <p className="text-xs font-bold uppercase tracking-widest text-ink-soft">Company careers</p>
-      <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">{company.careersHeadline || `Work with ${company.companyName}`}</h1>
-      <p className="max-w-3xl whitespace-pre-wrap text-base leading-7 text-gray-600">{company.careersDescription || `Explore current opportunities at ${company.companyName}.`}</p>
-      <div className="flex flex-wrap gap-3 text-sm text-gray-500">{company.companyLocation && <span>{company.companyLocation}</span>}
-        {company.verification?.status === "verified" && <span className="rounded-full bg-green-50 px-3 py-1 text-green-700">Verified company</span>}
-        {company.website && <a href={company.website} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">Company website</a>}
-      </div></div></section>
-    <section className="mx-auto max-w-5xl space-y-5 px-6 py-12"><div><h2 className="text-2xl font-semibold">Open positions</h2><p className="mt-1 text-sm text-gray-600">{jobs.length} current opportunities</p></div>
-      {!jobs.length && <p className="rounded-xl border border-gray-200 bg-white p-8 text-sm text-gray-600">No open positions at the moment. Check back for future opportunities.</p>}
-      <div className="grid gap-4 sm:grid-cols-2">{jobs.map(job=><article className="rounded-xl border border-gray-200 bg-white p-6" key={job._id}>
-        <h3 className="text-lg font-semibold">{job.title}</h3><p className="mt-2 text-sm text-gray-600">{job.location} · {job.locationType} · {job.type}</p>
-        <p className="mt-2 text-sm text-gray-600">{formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, false, job.salaryCurrency)}</p>
-        <Link href={`/job/${job._id}`} className="mt-5 inline-block rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-ink-hover">View opportunity</Link>
-      </article>)}</div>
-    </section></main>;
+  return <PublicPage className="bg-canvas">
+    <DetailHeader back={{ href: "/companies", label: "All companies" }} title={company.careersHeadline || `Work with ${company.companyName}`} subtitle={company.careersHeadline ? company.companyName : undefined}
+      picture={<CompanyLogo name={company.companyName || "Company"} src={company.companyLogo} className="size-20 text-3xl" />} facts={company.companyLocation && <Fact icon={MapPin}>{company.companyLocation}</Fact>}
+      badges={company.verification?.status === "verified" && <Badge variant="brand"><BadgeCheck />Verified company</Badge>} actions={company.website && /^https?:\/\//i.test(company.website) && <a href={company.website} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}><Globe />Company website</a>}>
+      {company.careersDescription && <p className="mt-6 max-w-3xl whitespace-pre-wrap leading-7 text-ink-soft">{company.careersDescription}</p>}</DetailHeader>
+    <section aria-labelledby="open-jobs" className="jh-container py-12"><h2 id="open-jobs" className="mb-6 text-2xl font-semibold text-ink">{jobs.length ? `${jobs.length} open ${jobs.length === 1 ? "job" : "jobs"}` : "Open jobs"}</h2>
+      {!jobs.length && <EmptyState title="No open jobs at the moment" description="Come back later to see new ones." />}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{jobs.map((job) => <JobTile key={job._id} job={{ ...job, company: { companyName: company.companyName || "Company", companyLogo: company.companyLogo } }} />)}</div></section></PublicPage>;
 }

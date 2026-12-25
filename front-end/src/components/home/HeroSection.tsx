@@ -4,7 +4,7 @@ import CompanyLogo from "@/src/components/common/CompanyLogo";
 import HeroSearch from "@/src/components/home/HeroSearch";
 import Parallax from "@/src/components/motion/Parallax";
 import { Mark } from "@/src/components/public/PublicPage";
-import { formatJobSalary } from "@/src/lib/jobPresentation";
+import { formatJobSalary, jobWord } from "@/src/lib/jobPresentation";
 import type { DiscoveryCompany, DiscoveryJob, DiscoveryPayload } from "@/src/redux/features/generals/generalsApi";
 
 export interface CategoryCount { id: string; name: string; count: number }
@@ -70,7 +70,7 @@ export default function HeroSection({ jobs, categories, companies, totals }: { j
         </div>
 
         {first && (
-          <div className="relative mx-auto mt-14 h-80 max-w-3xl sm:mt-16 lg:max-w-5xl">
+          <div className="relative mx-auto mt-14 h-72 max-w-3xl sm:mt-16 sm:h-[26rem] lg:max-w-5xl">
             <div className="absolute left-0 top-28 hidden w-56 lg:block">
               <p className="text-sm text-ink-soft">Hiring now</p>
               <ul className="mt-3 space-y-2.5">{companies.filter(({ openJobs }) => openJobs > 0).slice(0, 3).map((company) => <li key={company._id}><Link href={`/company/${company._id}`} className="flex items-center gap-2.5 font-semibold text-ink hover:text-brand">
@@ -78,15 +78,15 @@ export default function HeroSection({ jobs, categories, companies, totals }: { j
             </div>
             <Parallax from="top" speed={-0.05} className="absolute inset-x-0 top-0 z-20 mx-auto w-full max-w-sm sm:left-[14%] sm:right-auto lg:left-[27%]">
               <Link href={`/job/${first._id}`} className={`${card} jh-rise relative block p-6 transition-shadow`} style={{ animationDelay: "200ms" }}>
-                <span aria-hidden="true" className="absolute -right-4 -top-5 grid size-12 place-items-center rounded-full border-2 border-brand bg-white shadow-lg"><Bell className="size-5 text-ink" /><span className="absolute right-2.5 top-2.5 size-2.5 rounded-full border-2 border-white bg-destructive" /></span>
+                <span aria-hidden="true" className="absolute -right-2 -top-5 sm:-right-4 grid size-12 place-items-center rounded-full border-2 border-brand bg-white shadow-lg"><Bell className="size-5 text-ink" /><span className="absolute right-2.5 top-2.5 size-2.5 rounded-full border-2 border-white bg-destructive" /></span>
                 <span className="flex items-center gap-4"><CompanyLogo name={first.company?.companyName || "?"} src={first.company?.companyLogo} className="size-14" />
                   <span className="min-w-0"><span className="block truncate text-lg font-semibold text-ink">{first.title}</span><span className="block truncate text-sm text-ink-soft">{first.company?.companyName}</span></span></span>
-                <span className="mt-6 grid grid-cols-3 gap-3 text-sm font-medium text-ink">{[first.type?.replace("-", " "), first.locationType, pay(first)].filter(Boolean).map((fact) => <span key={fact} className="border-t-4 border-line pt-2 first-letter:uppercase">{fact}</span>)}</span>
+                <span className="mt-6 grid grid-cols-3 gap-3 text-sm font-medium text-ink">{[jobWord(first.type), jobWord(first.locationType), pay(first)].filter(Boolean).map((fact) => <span key={fact} className="border-t-4 border-line pt-2">{fact}</span>)}</span>
                 <span className="mt-5 flex items-center gap-2 rounded-xl bg-canvas p-3.5 text-sm text-ink-soft"><MapPin aria-hidden="true" className="size-4 shrink-0" /><span className="truncate">{first.location || "Remote"}</span><span className="ml-auto shrink-0 font-semibold text-brand">View job</span></span>
               </Link>
             </Parallax>
-            {others.length > 0 && <Parallax from="top" speed={-0.12} className="absolute right-[4%] top-36 z-10 hidden w-80 sm:block lg:right-[17%]">
-              <div className={`${card} jh-rise p-5`} style={{ animationDelay: "350ms" }}><div className="mb-3 flex items-center justify-between pl-16 lg:pl-8"><p className="font-semibold text-ink">New jobs</p><Link href="/job" className="text-sm font-semibold text-brand hover:underline">View all</Link></div>
+            {others.length > 0 && <Parallax from="top" speed={-0.12} className="absolute right-[4%] top-44 z-10 hidden w-80 sm:block lg:right-[15%]">
+              <div className={`${card} jh-rise p-5 pt-16`} style={{ animationDelay: "350ms" }}><div className="mb-3 flex items-center justify-between"><p className="font-semibold text-ink">New jobs</p><Link href="/job" className="text-sm font-semibold text-brand hover:underline">View all</Link></div>
                 <ul className="space-y-3.5">{others.slice(0, 3).map((job) => <li key={job._id} className="flex items-center gap-3"><CompanyLogo name={job.company?.companyName || "?"} src={job.company?.companyLogo} className="size-9" />
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-ink">{job.title}</span><span className="block truncate text-xs text-ink-soft">{pay(job)}</span></span><CircleCheck aria-hidden="true" className="size-4 shrink-0 text-brand" /></li>)}</ul></div>
             </Parallax>}
@@ -96,9 +96,9 @@ export default function HeroSection({ jobs, categories, companies, totals }: { j
         {!first && <div className="h-24" />}
       </div>
       {open > 0 && (
-        <div className="relative z-30 border-t border-line bg-white"><dl className="jh-container grid grid-cols-1 divide-line py-8 text-center max-sm:gap-6 sm:grid-cols-3 sm:divide-x">
-          {[[open.toLocaleString("en-US"), open === 1 ? "open job" : "open jobs"], [(totals?.companies ?? 0).toLocaleString("en-US"), totals?.companies === 1 ? "company hiring" : "companies hiring"]].map(([value, label]) => <div key={label} className="flex flex-col-reverse"><dt className="mt-1 text-sm text-ink-soft">{label}</dt><dd className="text-3xl font-semibold tracking-tight text-ink">{value}</dd></div>)}
-          <div className="flex flex-col-reverse"><dt className="mt-1 text-sm text-ink-soft">jobs with the pay shown</dt><dd className="flex items-center justify-center gap-2 text-3xl font-semibold tracking-tight text-ink"><Check aria-hidden="true" className="size-6 text-brand" />All</dd></div>
+        <div className="relative z-30 border-t border-line bg-white"><dl className="jh-container grid grid-cols-3 divide-x divide-line py-8 text-center">
+          {[[open.toLocaleString("en-US"), open === 1 ? "open job" : "open jobs"], [(totals?.companies ?? 0).toLocaleString("en-US"), totals?.companies === 1 ? "company hiring" : "companies hiring"]].map(([value, label]) => <div key={label} className="flex flex-col-reverse justify-end px-2"><dt className="mt-1 text-sm text-ink-soft">{label}</dt><dd className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{value}</dd></div>)}
+          <div className="flex flex-col-reverse justify-end px-2"><dt className="mt-1 text-sm text-ink-soft">jobs with the pay shown</dt><dd className="flex items-center justify-center gap-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-ink"><Check aria-hidden="true" className="size-6 text-brand" />All</dd></div>
         </dl></div>
       )}
     </section>

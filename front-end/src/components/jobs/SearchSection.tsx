@@ -29,9 +29,9 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
   const typeValue = search.types.length > 1 ? "several" : search.types[0] || "";
 
   return (
-    <section className="bg-canvas pb-3 pt-5" aria-label="Search jobs">
+    <section className="border-b border-line bg-white py-6" aria-label="Search jobs">
       <div className="jh-container">
-        <form role="search" onSubmit={submit} className="rounded-2xl border border-line bg-white p-1.5 shadow-2xs">
+        <form role="search" onSubmit={submit} className="rounded-3xl border border-line bg-white p-2 shadow-lg lg:rounded-full">
           <div className="flex flex-col gap-1 lg:flex-row lg:items-center">
             <div className="flex min-h-10 flex-[2] items-center gap-2 px-2.5">
               <Search size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
@@ -62,7 +62,7 @@ export default function SearchSection({ search, onChange }: SearchSectionProps) 
                 {PAY_BANDS.map(({ min, max }, index) => <option key={index} value={index}>{payLabel(min, max)}</option>)}
               </select>
             </div>
-            <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-gray-800">Search</button>
+            <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-white hover:bg-gray-800">Search</button>
           </div>
         </form>
       </div>

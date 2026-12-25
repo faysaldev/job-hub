@@ -156,3 +156,22 @@ test('reviews are in the data download and go with the account', async () => {
   assert.equal((await page(acme._id)).summary.reviews.count, 0);
   assert.equal((await model('Company/company').findById(acme._id)).reviewStats.reviews, 0);
 });
+
+test('the home page shows top companies and only published, favourable reviews without their author', async () => {
+  const admin = await person('admin'), owner = await person('recruiter'), plain = await person('recruiter');
+  const loved = await company(owner), quiet = await company(plain);
+  await job(plain, quiet);
+  const [ann, ben, cat] = [await person('seeker'), await person('seeker'), await person('seeker')];
+  const good = await post(ann, reviewBody(loved._id, { rating: 5, pros: 'Kind people and clear goals here' }));
+  const poor = await post(ben, reviewBody(loved._id, { rating: 2 }));
+  const waiting = await post(cat, reviewBody(loved._id, { rating: 5 }));
+  for (const review of [good, poor]) assert.equal((await moderate(admin, review._id, 'published')).status, 200);
+  const { companies, reviews } = (await call('GET', '/generals/discovery')).data;
+  const shown = reviews.map(({ _id }) => _id);
+  assert.ok(shown.includes(good._id), 'published and favourable');
+  assert.ok(!shown.includes(poor._id) && !shown.includes(waiting._id), 'neither low nor unchecked ones');
+  assert.deepEqual(Object.keys(reviews.find(({ _id }) => _id === good._id)).filter((key) => /author|created|published|moderation/i.test(key)), []);
+  assert.ok(!JSON.stringify(reviews).includes(String(ann.id)));
+  assert.ok(companies.length <= 10 && companies.every(({ openJobs, reviewStats }) => openJobs > 0 || reviewStats?.reviews > 0));
+  assert.equal(companies.find(({ _id }) => _id === String(quiet._id))?.openJobs ?? 1, 1);
+});

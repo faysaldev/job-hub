@@ -13,13 +13,13 @@ export const FAQ: Array<{ id: string; title: string; questions: Question[] }> = 
     { question: "Can I post a job for free?", answer: "Yes. The free plan includes one open job. Paid plans allow more jobs, team members and suggested candidates." },
     { question: "Why do I have to enter a pay range?", answer: "People want to know the pay before they apply. Every published job on JobHub shows it, and it is used for the salary figures too." },
     { question: "Can my team work on hiring together?", answer: "Yes. Invite colleagues and choose what each of them may do. The number of seats depends on your plan." },
-    { question: "How does a company become verified?", answer: "Ask for verification from your company profile. Our team checks the details before the badge appears." },
+    { question: "How does a company become verified?", answer: "The company owner asks for it on the Team page. Our staff check the details before the badge appears." },
     { question: "Can I change or cancel my plan?", answer: "Yes, from Plans and billing. An upgrade starts right away. A smaller plan starts at your next renewal, and you keep what you paid for until then." },
   ] },
   { id: "trust", title: "Reviews and safety", questions: [
     { question: "Do companies see who wrote a review?", answer: "No. Reviews are shown without a name, and with a month instead of an exact date. Our team reads each one before it is published." },
     { question: "How do I report a job that looks wrong?", answer: "Sign in, open the job and choose Report this listing. Our team looks into it." },
-    { question: "How can I delete my account?", answer: "Open Account settings and choose to delete your account. You will be asked for your password first." },
+    { question: "How can I delete my account?", answer: "Open Account settings and choose to delete your account. You are signed out everywhere right away, and your personal data is erased after 30 days." },
   ] },
 ];
 /** The ones people ask before they start, for the landing page. */

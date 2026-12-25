@@ -1,8 +1,7 @@
 "use client";
 import { ui } from "@/src/components/layout/workspaceUi";
 import { useState } from "react";
-import Header from "@/src/components/common/Header";
-import Footer from "@/src/components/common/Footer";
+import PublicPage, { Mark, PageHero } from "@/src/components/public/PublicPage";
 import { COUNTRIES } from "@/src/lib/countries";
 import { jobCategories } from "@/src/lib/jobCategories";
 import { useGetSalaryInsightsQuery, type SalaryFilters } from "@/src/redux/features/matching/matchingApi";
@@ -19,20 +18,19 @@ export default function SalariesPage() {
   const category = jobCategories.find((item) => item.id === filters.category);
   const overall = data?.overall;
   const max = Math.max(...[overall, ...(data?.levels || [])].map((row) => row?.high || 0)) * 1.1;
-  return <div className="flex min-h-screen flex-col bg-canvas"><Header /><main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-5 py-12">
-    <header><h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Salaries</h1>
-      <p className="mt-2 max-w-2xl text-ink-soft">What jobs on JobHub paid in the last 12 months, by role, place and level.</p></header>
-    <form className="grid gap-4 rounded-xl border border-line bg-white p-5 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); change({ q: title.trim() }); }}>
-      <label className="text-xs font-medium text-gray-700">Job title<input className={input} maxLength={100} value={title} placeholder="e.g. Accountant" onChange={(event) => setTitle(event.target.value)} onBlur={() => { if (title.trim() !== (filters.q || "")) change({ q: title.trim() }); }} /></label>
-      <label className="text-xs font-medium text-gray-700">Category<select className={input} value={filters.category || ""} onChange={(event) => change({ category: event.target.value, subcategory: undefined })}>
+  return <PublicPage className="bg-canvas"><PageHero title={<>Know what the job <Mark>pays</Mark></>}>What jobs on JobHub paid in the last 12 months, by role, place and level.</PageHero>
+    <div className="jh-container max-w-5xl! space-y-6 pb-20">
+    <form className="relative z-10 -mt-14 grid gap-4 rounded-3xl border border-line bg-white p-5 shadow-lg sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); change({ q: title.trim() }); }}>
+      <label className="text-sm font-medium text-ink">Job title<input className={input} maxLength={100} value={title} placeholder="Accountant" onChange={(event) => setTitle(event.target.value)} onBlur={() => { if (title.trim() !== (filters.q || "")) change({ q: title.trim() }); }} /></label>
+      <label className="text-sm font-medium text-ink">Category<select className={input} value={filters.category || ""} onChange={(event) => change({ category: event.target.value, subcategory: undefined })}>
         <option value="">All categories</option>{jobCategories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <label className="text-xs font-medium text-gray-700">Role<select className={input} disabled={!category} value={filters.subcategory || ""} onChange={(event) => change({ subcategory: event.target.value })}>
+      <label className="text-sm font-medium text-ink">Role<select className={input} disabled={!category} value={filters.subcategory || ""} onChange={(event) => change({ subcategory: event.target.value })}>
         <option value="">{category ? "All roles" : "Choose a category first"}</option>{category?.subcategories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <label className="text-xs font-medium text-gray-700">Country<select className={input} value={filters.country || ""} onChange={(event) => change({ country: event.target.value })}>
+      <label className="text-sm font-medium text-ink">Country<select className={input} value={filters.country || ""} onChange={(event) => change({ country: event.target.value })}>
         <option value="">All countries</option>{COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
       <button className="sr-only">Show salaries</button>
     </form>
-    <section aria-live="polite" className={`rounded-xl border border-line bg-white p-6 ${isFetching && !isLoading ? "opacity-70" : ""}`}>
+    <section aria-live="polite" className={`rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8 ${isFetching && !isLoading ? "opacity-70" : ""}`}>
       {isLoading && <div className="h-40 animate-pulse rounded-lg bg-gray-100" aria-label="Loading salaries" />}
       {isError && <p role="alert" className="text-sm text-red-700">Could not load salaries. <button type="button" className="underline" onClick={() => void refetch()}>Retry</button></p>}
       {data && !isError && <>
@@ -50,6 +48,6 @@ export default function SalariesPage() {
         </>}
       </>}
     </section>
-    <p className="text-xs leading-5 text-ink-soft">Based on pay listed in job posts, not on what people were hired for. Hourly, daily, weekly and monthly pay is converted to a full-time year. Currencies are never mixed.</p>
-  </main><Footer /></div>;
+    <p className="text-sm leading-6 text-ink-soft">Based on pay listed in job posts, not on what people were hired for. Hourly, daily, weekly and monthly pay is converted to a full-time year. Currencies are never mixed.</p>
+  </div></PublicPage>;
 }

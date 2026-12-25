@@ -48,9 +48,9 @@ export function StepList({ steps }: { steps: Step[] }) {
   );
 }
 
-export default function StepsSection() {
+export default function StepsSection({ joined = false }: { joined?: boolean }) {
   return (
-    <section className="bg-white py-20 sm:py-28" aria-labelledby="steps-heading">
+    <section className={`bg-white pb-20 sm:pb-28 ${joined ? "pt-4" : "pt-20 sm:pt-28"}`} aria-labelledby="steps-heading">
       <div className="jh-container"><Reveal><SectionHeading id="steps-heading" title="From first search to signed offer">Four steps, all on JobHub.</SectionHeading></Reveal><StepList steps={SEEKER_STEPS} /></div>
     </section>
   );

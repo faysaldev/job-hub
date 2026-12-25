@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
-import Footer from "@/src/components/common/Footer";
-import Header from "@/src/components/common/Header";
-import { Empty, ListState, PageHeader, ui } from "@/src/components/layout/workspaceUi";
+import PublicPage, { Mark, PageHero } from "@/src/components/public/PublicPage";
+import { Empty, ListState, ui } from "@/src/components/layout/workspaceUi";
 import { useAuth } from "@/src/hooks/useAuth";
 import { eventTime } from "@/src/lib/events";
 import { useGetEventsQuery, type EventRow } from "@/src/redux/features/events/eventsApi";
@@ -17,8 +16,8 @@ export default function EventsPage() {
   const { sessionChecked } = useAuth();
   const { data, isLoading, isError, refetch } = useGetEventsQuery(undefined, { skip: !sessionChecked, refetchOnMountOrArgChange: true });
   const next = (data || []).filter((event) => event.phase !== "past"), past = (data || []).filter((event) => event.phase === "past");
-  return <div className="flex min-h-screen flex-col bg-canvas"><Header /><main id="main-content" className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-5 py-12"><PageHeader kicker="Meet employers" title="Live hiring events">Visit company booths, ask your questions in a live text chat and see their open jobs. Times are in your own time zone.</PageHeader>
+  return <PublicPage className="bg-canvas"><PageHero title={<>Meet employers <Mark>live</Mark></>}>Visit company booths, ask your questions in a text chat and see their open jobs. Times are in your own time zone.</PageHero><div className="jh-container max-w-5xl! space-y-8 pb-20">
     <ListState loading={isLoading || !sessionChecked} error={isError} retry={() => void refetch()} what="events" />{data && !next.length && <Empty>No events are planned right now.</Empty>}
     {next.length > 0 && <ul className="space-y-4">{next.map((event) => <Card key={event._id} event={event} />)}</ul>}
-    {past.length > 0 && <section aria-labelledby="past-events"><h2 id="past-events" className={`${ui.h2} mb-4`}>Past events</h2><ul className="space-y-4">{past.map((event) => <Card key={event._id} event={event} />)}</ul></section>}</main><Footer /></div>;
+    {past.length > 0 && <section aria-labelledby="past-events"><h2 id="past-events" className={`${ui.h2} mb-4`}>Past events</h2><ul className="space-y-4">{past.map((event) => <Card key={event._id} event={event} />)}</ul></section>}</div></PublicPage>;
 }

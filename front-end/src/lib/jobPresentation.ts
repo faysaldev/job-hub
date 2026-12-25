@@ -66,3 +66,5 @@ export function relatedJobs<T extends RelatedJobCandidate>(
     .sort((a, b) => score(b) - score(a) || new Date(b.postedAt || b.createdAt || 0).getTime() - new Date(a.postedAt || a.createdAt || 0).getTime())
     .slice(0, Math.max(0, limit));
 }
+/** "full-time" becomes "Full time". */
+export const jobWord = (value?: string) => value ? value.charAt(0).toUpperCase() + value.slice(1).replace("-", " ") : "";

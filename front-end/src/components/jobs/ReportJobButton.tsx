@@ -27,7 +27,7 @@ export default function ReportButton({ targetId, targetKind = "job", light = fal
         type="button"
         onClick={() => setExpanded(v => !v)}
         aria-expanded={expanded}
-        className={light ? "inline-flex items-center gap-1.5 rounded-full text-xs font-medium text-gray-500 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-700" :
+        className={light ? "inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-700" :
           "inline-flex items-center gap-1.5 rounded-full border border-gray-700 bg-gray-900 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:text-white hover:bg-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-gray-400"}
       >
         <Flag className="h-3.5 w-3.5 text-gray-400" />
@@ -35,7 +35,7 @@ export default function ReportButton({ targetId, targetKind = "job", light = fal
       </button>
       {expanded && (
         <form onSubmit={report} className="mt-3 rounded-2xl border border-line bg-white p-4 text-gray-800 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-900">Tell us what seems wrong</p>
+          <p className="font-semibold text-ink">Tell us what seems wrong</p>
           <label htmlFor={`${fieldId}-category`} className="mt-2.5 block text-xs font-medium text-gray-600">Category</label>
           <select
             id={`${fieldId}-category`}
@@ -64,7 +64,7 @@ export default function ReportButton({ targetId, targetKind = "job", light = fal
           <button
             type="submit"
             disabled={isLoading || description.trim().length < 15}
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-ink hover:bg-gray-800 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white transition-colors disabled:opacity-50"
+            className="mt-3 inline-flex items-center gap-2 rounded-full bg-ink hover:bg-gray-800 px-4 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-50"
           >
             {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin"/>}
             Submit report

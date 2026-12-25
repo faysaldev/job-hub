@@ -1,33 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo, memo } from "react";
+import { useState, useEffect, useCallback, useMemo, memo } from "react";
 import { useSearchParams } from "next/navigation";
-import Header from "@/src/components/common/Header";
 import Link from "next/link";
-import { formatJobSalary } from "@/src/lib/jobPresentation";
+import { Briefcase, CircleDollarSign, Laptop, MapPin, SlidersHorizontal, Users, X } from "lucide-react";
+import CompanyLogo from "@/src/components/common/CompanyLogo";
 import { TableLoading } from "@/src/components/feedback/LoadingStates";
-import { ErrorState } from "@/src/components/feedback/StateViews";
-import Footer from "@/src/components/common/Footer";
+import { EmptyState, ErrorState } from "@/src/components/feedback/StateViews";
 import SearchSection from "@/src/components/jobs/SearchSection";
 import JobFilters from "@/src/components/jobs/JobFilters";
 import Pagination from "@/src/components/jobs/Pagination";
+import { Fact } from "@/src/components/public/DetailHeader";
+import PublicPage from "@/src/components/public/PublicPage";
+import { Badge } from "@/src/components/ui/badge";
+import { Button, buttonVariants } from "@/src/components/ui/button";
+import { formatJobSalary, jobWord } from "@/src/lib/jobPresentation";
 import { PAGE_SIZE, SORTS, activeFilters, changeSearch, readSearch, searchPath, searchRequest, showingText, type SearchChange } from "@/src/lib/jobSearch";
-import { Card } from "@/src/components/ui/card";
-import {
-  Briefcase,
-  Sparkles,
-  Target,
-  Clock,
-  MapPin,
-  DollarSign,
-  Users,
-  Building2,
-  ChevronRight,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
-import gsap from "gsap";
 import { useAuth } from "@/src/hooks/useAuth";
 import MatchBadge from "@/src/components/matching/MatchBadge";
 import type { Match } from "@/src/lib/match";
@@ -84,20 +73,6 @@ function timeAgo(dateString: string): string {
   return `${Math.floor(diff / 31536000)}y ago`;
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  "full-time": "bg-brand-50 text-ink border-line",
-  "part-time": "bg-canvas text-ink border-line",
-  contract: "bg-canvas text-ink border-line",
-  freelance: "bg-white text-ink border-line",
-  internship: "bg-canvas text-ink-soft border-line",
-};
-
-const LOCATION_COLORS: Record<string, string> = {
-  remote: "bg-emerald-50 text-emerald-700 border-emerald-100",
-  hybrid: "bg-canvas text-ink border-line",
-  onsite: "bg-white text-ink-soft border-line",
-};
-
 // ─── Job Card ─────────────────────────────────────────────────────────────────
 
 const JobCard = memo(({ job, match }: { job: ApiJob; match?: Match | null }) => {
@@ -120,130 +95,28 @@ const JobCard = memo(({ job, match }: { job: ApiJob; match?: Match | null }) => 
     return daysLeft <= 7 && daysLeft >= 0;
   }, [job.applicationDeadline]);
 
+  const company = job.company?.companyName || "Company name not given";
   return (
-    <article
-      className="job-card-item group relative overflow-hidden rounded-3xl border border-line bg-white/90 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-2xl"
-    >
-
-      <div className="p-5 sm:p-6">
-        <div className="flex gap-4 items-start">
-          <div className="flex-shrink-0">
-            {job.company?.companyLogo ? (
-              <img
-                src={job.company.companyLogo}
-                alt={job.company.companyName}
-                className="h-14 w-14 rounded-2xl border border-line object-cover shadow-sm"
-              />
-            ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink shadow-sm">
-                <Building2 className="h-7 w-7 text-white" />
-              </div>
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate text-lg font-semibold tracking-tight text-ink transition-colors group-hover:text-brand">
-                  <Link href={`/job/${job._id}`} className="rounded outline-offset-4 focus-visible:outline-2 focus-visible:outline-brand">{job.title}</Link>
-                </h3>
-                {job.isSponsored && <span className="mt-1 inline-flex rounded border border-line-strong bg-brand-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ink">Sponsored</span>}
-                <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
-                  <Building2 className="h-3.5 w-3.5 flex-shrink-0" />
-                  {job.company?.companyName || "Unknown Company"}
-                </p>
-              </div>
-
-              <Link href={`/job/${job._id}`} aria-label={`View details for ${job.title}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas text-ink-soft transition hover:bg-ink-hover hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                <ChevronRight className="h-5 w-5" />
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 mt-3">
-              {match && <MatchBadge match={match} />}
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold capitalize ${TYPE_COLORS[job.type] || "bg-white text-ink border-line"}`}
-              >
-                <Briefcase className="h-3 w-3" />
-                {job.type.replace("-", " ")}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold capitalize ${LOCATION_COLORS[job.locationType] || "bg-white text-ink-soft border-line"}`}
-              >
-                <MapPin className="h-3 w-3" />
-                {job.locationType}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-3 py-1 text-xs font-bold text-ink">
-                <DollarSign className="h-3 w-3" />
-                {formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-ink-soft">
-                <Users className="h-3 w-3" />
-                {job.positions} {job.positions === 1 ? "opening" : "openings"}
-              </span>
-            </div>
-
-            <div className="mt-3">
-              <p className="text-sm text-ink-soft leading-relaxed inline">
-                {isExpanded ? job.description : truncate(job.description, 150)}
-              </p>
-              {shouldTruncate(job.description, 150) && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsExpanded(!isExpanded);
-                  }}
-                  className="ml-2 text-ink font-semibold hover:text-ink-soft transition-colors text-xs underline-offset-4 hover:underline"
-                >
-                  {isExpanded ? "Show Less" : "See More"}
-                </button>
-              )}
-            </div>
-
-            {/* Location text */}
-            <p className="mt-3 flex items-center gap-1 text-xs font-medium text-ink-soft">
-              <MapPin className="h-3 w-3 flex-shrink-0" />
-              {job.location}
-            </p>
-
-            {/* Skills */}
-            {job.skills?.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-3">
-                {job.skills.slice(0, 4).map((skill) => (
-                  <span
-                    key={skill}
-                    className="rounded-full border border-line bg-canvas px-2.5 py-1 text-xs font-semibold text-ink"
-                  >
-                    {skill}
-                  </span>
-                ))}
-                {job.skills.length > 4 && (
-                  <span className="rounded-full bg-canvas px-2.5 py-1 text-xs font-semibold text-ink-soft">
-                    +{job.skills.length - 4}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+    <article className="jh-rise rounded-2xl border border-line bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg sm:p-6">
+      <div className="flex items-start gap-4">
+        <CompanyLogo name={company} src={job.company?.companyLogo} className="size-13" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2"><h2 className="min-w-0 text-lg font-semibold tracking-tight text-ink"><Link href={`/job/${job._id}`} className="hover:text-brand">{job.title}</Link></h2>
+            {job.isSponsored && <Badge variant="warning">Sponsored</Badge>}{match && <MatchBadge match={match} />}</div>
+          <p className="mt-0.5 text-sm text-ink-soft">{company}</p>
         </div>
-
-        {job.bannerUrl && <img src={job.bannerUrl} alt={`Banner for ${job.title}`} loading="lazy" className="mt-4 h-36 w-full rounded-xl object-cover" />}
-
-        {/* Footer row */}
-        <div className="mt-5 flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="flex items-center gap-1 text-xs font-semibold text-ink-soft">
-            <Clock className="h-3 w-3" />
-            Posted {timeAgo(job.postedAt || job.createdAt)}
-          </span>
-          <span
-            className={`flex items-center gap-1 text-xs font-semibold ${isExpiringSoon ? "text-red-500" : "text-ink-soft"}`}
-          >
-            <Clock className="h-3 w-3" />
-            Deadline: {deadlineDate}
-            {isExpiringSoon && " soon"}
-          </span>
-        </div>
+        <Link href={`/job/${job._id}`} aria-label={`View details for ${job.title}`} className={buttonVariants({ size: "sm", className: "max-sm:hidden" })}>View job</Link>
       </div>
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+        <Fact icon={MapPin}>{job.location}</Fact><Fact icon={Laptop}>{jobWord(job.locationType)}</Fact><Fact icon={Briefcase}>{jobWord(job.type)}</Fact>
+        <Fact icon={CircleDollarSign}><span className="font-medium text-ink">{formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}</span></Fact>
+        <Fact icon={Users}>{job.positions} {job.positions === 1 ? "opening" : "openings"}</Fact>
+      </ul>
+      {job.bannerUrl && <img src={job.bannerUrl} alt={`Banner for ${job.title}`} loading="lazy" className="mt-4 h-36 w-full rounded-xl object-cover" />}
+      <p className="mt-4 text-sm leading-6 text-ink-soft">{isExpanded ? job.description : truncate(job.description, 150)}
+        {shouldTruncate(job.description, 150) && <button type="button" aria-expanded={isExpanded} onClick={() => setIsExpanded(!isExpanded)} className="ml-2 font-semibold text-brand hover:underline">{isExpanded ? "Show less" : "Show more"}</button>}</p>
+      {job.skills?.length > 0 && <ul aria-label="Skills" className="mt-4 flex flex-wrap gap-1.5">{job.skills.slice(0, 5).map((skill) => <li key={skill}><Badge variant="secondary">{skill}</Badge></li>)}{job.skills.length > 5 && <li><Badge variant="secondary">+{job.skills.length - 5}</Badge></li>}</ul>}
+      <p className="mt-5 flex flex-wrap justify-between gap-2 border-t border-line pt-4 text-sm text-ink-soft"><span>Posted {timeAgo(job.postedAt || job.createdAt)}</span><span className={isExpiringSoon ? "font-medium text-destructive" : ""}>Apply by {deadlineDate}{isExpiringSoon && ", closing soon"}</span></p>
     </article>
   );
 });
@@ -251,24 +124,15 @@ JobCard.displayName = "JobCard";
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
-const EmptyState = ({ filtered, onReset }: { filtered: boolean; onReset: () => void }) => (
-  <Card className="border border-dashed border-line bg-white/80 p-12 text-center ">
-    <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-50">
-      <Briefcase className="h-8 w-8 text-ink" />
-    </div>
-    <h2 className="mb-2 text-2xl font-semibold text-ink">No jobs found</h2>
-    <p className="mx-auto max-w-md text-ink-soft">
-      {filtered ? "No open job matches everything you chose. Remove a filter to see more." : "There are no open jobs right now. Please check again soon."}
-    </p>
-    {filtered && <button type="button" onClick={onReset} className="mx-auto mt-5 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800">Clear all filters</button>}
-  </Card>
+const NoJobs = ({ filtered, onReset }: { filtered: boolean; onReset: () => void }) => (
+  <EmptyState title="No jobs found" description={filtered ? "No open job matches everything you chose. Remove a filter to see more." : "There are no open jobs right now. Please check again soon."}>
+    {filtered && <Button onClick={onReset}>Clear all filters</Button>}</EmptyState>
 );
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 const Jobs = () => {
   const searchParams = useSearchParams();
-  const containerRef = useRef<HTMLDivElement>(null);
   const [showFilters, setShowFilters] = useState(false);
   const search = useMemo(() => readSearch(searchParams), [searchParams]);
 
@@ -303,25 +167,12 @@ const Jobs = () => {
     document.querySelector(".job-listings")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [update]);
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".job-card-item",
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.35, stagger: 0.06, ease: "power2.out" },
-      );
-    }, containerRef);
-    return () => ctx.revert();
-  }, [apiJobs]);
-
   return (
-    <div ref={containerRef} className="min-h-screen flex flex-col bg-canvas">
-      <Header />
-      <main id="main-content" className="flex-1 w-full">
+    <PublicPage className="bg-canvas">
         <SearchSection search={search} onChange={update} />
 
-        <section className="py-8 md:py-12">
-          <div className="container mx-auto px-4">
+        <section className="py-8">
+          <div className="jh-container">
             <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
               <aside className="filters-section flex-shrink-0 lg:w-80" aria-label="Job filters">
                 <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}
@@ -329,38 +180,19 @@ const Jobs = () => {
                   <SlidersHorizontal size={16} aria-hidden="true" /> {showFilters ? "Hide filters" : `Filters${active.length ? ` (${active.length})` : ""}`}
                 </button>
                 <div className={`space-y-5 max-lg:mt-4 ${showFilters ? "" : "max-lg:hidden"}`}>
-                  <div className="rounded-3xl border border-line bg-white p-5 shadow-sm">
+                  <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
                     <JobFilters search={search} facets={facets} onChange={update} onReset={reset} canReset={active.length > 0} />
                   </div>
 
-                  {/* Tips */}
-                  <Card className="overflow-hidden border-none bg-ink p-5 text-white">
-                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15">
-                      <Sparkles className="h-5 w-5" />
-                    </div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <h3 className="font-semibold">Job Search Tips</h3>
-                    </div>
-                    <ul className="space-y-2 text-sm text-white/90">
-                      <li className="flex items-start gap-2">
-                        <Target className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                        Use specific keywords for better results
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <Clock className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                        Apply early — fresh jobs get more attention
-                      </li>
-                    </ul>
-                  </Card>
                 </div>
               </aside>
 
               {/* Job Listings */}
               <div className="job-listings min-w-0 flex-1 scroll-mt-20">
-                <Card className="mb-6 overflow-hidden border border-line bg-white/90 p-5 backdrop-blur">
+                <div className="mb-6">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h1 className="mb-1 text-2xl font-semibold tracking-tight text-gray-900">
+                      <h1 className="mb-1 text-3xl font-semibold tracking-tight text-ink">
                         {category ? `${category.name} jobs` : "Open jobs"}
                         {subcategory && <span className="ml-2 text-base font-semibold text-ink-soft">/ {subcategory.name}</span>}
                       </h1>
@@ -370,7 +202,7 @@ const Jobs = () => {
                     </div>
                     <label className="flex items-center gap-2 text-sm font-medium text-ink-soft">Sort by
                       <select value={search.sort} onChange={(event) => update({ sort: event.target.value })}
-                        className="border border-line bg-white px-2 py-2 text-sm text-ink">
+                        className="rounded-control border border-line-strong bg-white px-3 py-2 text-sm text-ink">
                         {SORTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                       </select>
                     </label>
@@ -380,7 +212,7 @@ const Jobs = () => {
                       {active.map(({ key, label, remove }) => (
                         <li key={key}>
                           <button type="button" onClick={() => update(remove)} aria-label={`Remove filter ${label}`}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-xs font-semibold text-ink hover:bg-brand-50">
+                            className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100">
                             {label} <X size={12} aria-hidden="true" />
                           </button>
                         </li>
@@ -388,7 +220,7 @@ const Jobs = () => {
                       <li><button type="button" onClick={reset} className="px-2 py-1 text-xs font-semibold text-brand underline">Clear all</button></li>
                     </ul>
                   )}
-                </Card>
+                </div>
 
                 {isFetching && <TableLoading rows={5} />}
 
@@ -404,7 +236,7 @@ const Jobs = () => {
                   </div>
                 )}
 
-                {!isFetching && !isError && apiJobs.length === 0 && <EmptyState filtered={active.length > 0} onReset={reset} />}
+                {!isFetching && !isError && apiJobs.length === 0 && <NoJobs filtered={active.length > 0} onReset={reset} />}
 
                 {!isFetching && !isError && totalPages > 1 && (
                   <div className="mt-8">
@@ -415,9 +247,7 @@ const Jobs = () => {
             </div>
           </div>
         </section>
-      </main>
-      <Footer />
-    </div>
+    </PublicPage>
   );
 };
 
