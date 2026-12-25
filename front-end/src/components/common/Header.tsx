@@ -29,7 +29,7 @@ export default function Header() {
   const dashboard = homeFor(user?.role);
   const dashboardLabel = user?.role === "admin" ? "Admin portal" : "Dashboard";
   const unread = stats?.unreadNotificationsCount ?? 0;
-  const active = activeHref(pathname, SITE_LINKS.map((link) => link.href));
+  const active = activeHref(pathname.replace(/^\/company\//, "/companies/").replace(/^\/pricing$/, "/employers").replace(/^\/applied-.*/, "/job"), SITE_LINKS.map((link) => link.href));
   const recruiter = user?.role === "recruiter";
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);

@@ -55,14 +55,14 @@ const getDiscoveryTotals = async () => {
   return { totals: row?.totals?.[0] || { jobs: 0, companies: 0 }, locations: row?.locations || [] };
 };
 
-/** Homepage: same first six jobs and sponsored ordering as /job. */
+/** Homepage: same first jobs and sponsored ordering as /job. */
 const getDiscoveryJobs = async () => {
   const now = new Date();
   return Job.aggregate([
     { $match: publicJobFilter(now) },
     { $addFields: { isSponsored: { $gt: ["$sponsoredUntil", now] }, ...postedAtField } },
-    { $sort: { isSponsored: -1, postedAt: -1, _id: -1 } }, { $limit: 6 },
-    { $project: { author: 1, title: 1, type: 1, location: 1, locationType: 1,
+    { $sort: { isSponsored: -1, postedAt: -1, _id: -1 } }, { $limit: 9 },
+    { $project: { author: 1, title: 1, type: 1, location: 1, locationType: 1, skills: { $slice: [{ $ifNull: ["$skills", []] }, 3] },
       salaryMin: 1, salaryMax: 1, salaryPeriod: 1, salaryCurrency: 1, applicationDeadline: 1, createdAt: 1, postedAt: 1, isSponsored: 1, bannerUrl: 1 } },
     { $lookup: { from: "companies", localField: "author", foreignField: "userId", as: "company",
       pipeline: [{ $project: { companyName: 1, companyLogo: 1 } }] } },
@@ -81,7 +81,7 @@ const getDiscoveryCompanies = async () => Company.aggregate([
   { $match: { $or: [{ openJobs: { $gt: 0 } }, { count: { $gt: 0 } }] } },
   { $set: { score: { $divide: [{ $add: [{ $multiply: [{ $ifNull: ["$reviewStats.average", 0] }, "$count"] }, 10.5] }, { $add: ["$count", 3] }] } } },
   { $sort: { score: -1, openJobs: -1, _id: -1 } }, { $limit: 10 },
-  { $project: { companyName: 1, companyLogo: 1, industries: 1, companyLocation: 1, openJobs: 1, "reviewStats.average": 1, "reviewStats.reviews": 1, "verification.status": 1 } },
+  { $project: { companyName: 1, companyLogo: 1, industries: 1, companyLocation: 1, companySize: 1, description: 1, openJobs: 1, "reviewStats.average": 1, "reviewStats.reviews": 1, "verification.status": 1 } },
 ]);
 
 /** What people liked about working somewhere: published reviews of four stars or more, without anything about the author. */

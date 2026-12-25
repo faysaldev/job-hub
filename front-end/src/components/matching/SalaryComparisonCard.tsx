@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { Card } from "@/src/components/ui/card";
+import { Panel, textLink } from "@/src/components/public/blocks";
 import { yearlyPay } from "@/src/lib/match";
 import { useGetSalaryInsightsQuery } from "@/src/redux/features/matching/matchingApi";
-import SalaryRange, { yearly } from "./SalaryRange";
+import SalaryRange, { payScale, yearly } from "./SalaryRange";
 
 type Job = { category?: string; subcategory?: string; country?: string; experienceLevel?: string; salaryMin?: number; salaryMax?: number; salaryPeriod?: string; salaryCurrency?: string };
 /** How this job's pay compares with similar jobs. Not shown until there are enough of them. */
@@ -16,12 +16,9 @@ export default function SalaryComparisonCard({ job }: { job: Job }) {
   const pay = level || data?.overall;
   if (!pay) return null;
   const difference = own ? Math.round(((own - pay.median) / pay.median) * 100) : null;
-  return <Card className="jd-card gap-0 border border-line bg-white p-6">
-    <h3 className="text-lg font-semibold text-ink">Pay for similar jobs</h3>
-    <p className="mt-1 mb-5 text-sm text-ink-soft">{pay.jobs} {level ? `${job.experienceLevel} level ` : ""}jobs on JobHub in the last 12 months. The middle is {yearly(pay.median, currency)} a year.</p>
-    <SalaryRange pay={pay} currency={currency} max={Math.max(pay.high, own || 0) * 1.15} mark={own ?? undefined} />
-    {difference !== null && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink"><span className="h-3 w-1.5 rounded bg-amber-500" aria-hidden="true" />
-      {Math.abs(difference) < 3 ? "This job pays about the same" : `This job pays ${Math.abs(difference)}% ${difference > 0 ? "more" : "less"}`}</p>}
-    <Link href="/salaries" className="mt-4 text-sm font-bold text-ink underline underline-offset-4">See all salaries</Link>
-  </Card>;
+  const place = difference === null ? "" : Math.abs(difference) < 3 ? "about the same as the middle of similar jobs" : `${Math.abs(difference)}% ${difference > 0 ? "above" : "below"} the middle of similar jobs`;
+  return <Panel title="Pay for similar jobs" note={`From ${pay.jobs} ${level ? `${job.experienceLevel} level ` : ""}job posts in the last 12 months`} action={<Link href="/salaries" className={`${textLink} text-sm`}>See all salaries</Link>}>
+    <SalaryRange pay={pay} currency={currency} {...payScale([pay])} />
+    <p className="text-field text-ink">{own ? `The middle of this job, ${yearly(own, currency)}, is ${place}.` : `The middle of similar jobs is ${yearly(pay.median, currency)} a year.`}</p>
+  </Panel>;
 }

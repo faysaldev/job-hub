@@ -116,7 +116,7 @@ const careersPage = asyncHandler(async (req: ProtectedRequest, res: Response) =>
   if (!company || !(await User.exists({ _id: company.userId, ...activeOwnerFilter }))) throw new AppError("Careers page not found", 404);
   const jobs = await Job.find({ $or: [{ companyId: company._id }, { author: company.userId }],
     ...publicJobFilter() })
-    .select("title type location locationType salaryMin salaryMax salaryPeriod applicationDeadline experienceLevel createdAt")
+    .select("title type location locationType salaryMin salaryMax salaryPeriod salaryCurrency skills applicationDeadline experienceLevel createdAt")
     .sort({ createdAt: -1 }).limit(50).lean();
   ok(res, { company, jobs });
 });

@@ -16,7 +16,7 @@ export interface PaySummary { jobs: number; low: number; median: number; high: n
 export interface SalaryInsights {
   currency: string; currencies: Array<{ code: string; jobs: number }>; minimumJobs: number;
   /** Null until there are enough jobs from enough companies. */
-  overall: PaySummary | null; levels: Array<PaySummary & { level: string }>;
+  overall: PaySummary | null; levels: Array<PaySummary & { level: string }>; places: Array<PaySummary & { place: string }>;
 }
 export interface SalaryFilters { q?: string; category?: string; subcategory?: string; experienceLevel?: string; country?: string; currency?: string }
 

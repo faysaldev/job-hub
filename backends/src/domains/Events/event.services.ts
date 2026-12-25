@@ -40,7 +40,12 @@ export const listEvents = async (viewer?: Viewer) => {
   const [booths, mine] = await Promise.all([EventBooth.find({ eventId: { $in: ids }, closed: false }).select("eventId companyId").lean(), viewer?.role === "seeker" ? EventRegistration.distinct("eventId", { eventId: { $in: ids }, userId: viewer._id }) : []]);
   const companies = await openCompanies(booths.map((booth) => booth.companyId)), going = new Set(mine.map(String));
   return events.map(({ createdBy: _createdBy, ...event }) => ({ ...event, phase: phase(event), registered: going.has(String(event._id)),
-    companies: booths.flatMap((booth) => String(booth.eventId) === String(event._id) && companies.has(String(booth.companyId)) ? [companies.get(String(booth.companyId))!.companyName] : []) }));
+    companies: booths.flatMap((booth) => String(booth.eventId) === String(event._id) && companies.has(String(booth.companyId)) ? [{ _id: String(booth.companyId), companyName: companies.get(String(booth.companyId))!.companyName, companyLogo: companies.get(String(booth.companyId))!.companyLogo }] : []) }));
+};
+/** How many people have the booth's chat open right now. Several windows of one person count once. */
+const peopleAt = async (boothId: string) => {
+  const sockets = await getIO()?.in(boothRoom(boothId)).fetchSockets().catch(() => []) ?? [];
+  return new Set(sockets.flatMap((socket) => [...socket.rooms].filter((room) => room.startsWith("user:")))).size;
 };
 export const eventDetails = async (eventId: string, viewer?: Viewer) => {
   const { createdBy: _createdBy, ...event } = await publicEvent(eventId);
@@ -49,8 +54,9 @@ export const eventDetails = async (eventId: string, viewer?: Viewer) => {
   const companies = await openCompanies(booths.map((booth) => booth.companyId));
   const jobs = new Map((await Job.find({ _id: { $in: booths.flatMap((booth) => booth.jobIds) }, ...publicJobFilter() }).select("title location locationType type").lean()).map((job) => [String(job._id), job]));
   const own = booths.find((booth) => workspace && String(booth.companyId) === String(workspace._id));
+  const here = new Map(phase(event) !== "live" ? [] : await Promise.all(booths.filter(({ closed }) => !closed).map(async ({ _id }) => [String(_id), await peopleAt(String(_id))] as const)));
   return { ...event, phase: phase(event), registered: !!registered, canOpenBooth: !!workspace, myBooth: own || null,
-    booths: booths.flatMap(({ companyId, jobIds, closed, ...booth }) => closed || !companies.has(String(companyId)) ? [] : [{ ...booth, company: companies.get(String(companyId)), mine: booth._id === own?._id, jobs: jobIds.flatMap((id) => jobs.get(String(id)) || []) }]) };
+    booths: booths.flatMap(({ companyId, jobIds, closed, ...booth }) => closed || !companies.has(String(companyId)) ? [] : [{ ...booth, company: companies.get(String(companyId)), here: here.get(String(booth._id)) || 0, mine: booth._id === own?._id, jobs: jobIds.flatMap((id) => jobs.get(String(id)) || []) }]) };
 };
 export const register = async (eventId: string, userId: string) => {
   const event = await publicEvent(eventId);

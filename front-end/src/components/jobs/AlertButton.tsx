@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { BellRing } from "lucide-react";
+import { BellPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/src/components/ui/button";
 import { useAuth } from "@/src/hooks/useAuth";
@@ -22,5 +22,5 @@ export default function AlertButton({ search, name }: { search: JobSearch; name:
       toast.success("Alert set. We look for new jobs once a day.", leftOut ? { description: "Pay, experience, date and company size are not part of an alert." } : undefined);
     } catch (error: unknown) { toast.error(apiErrorMessage(error, "The alert could not be set")); }
   };
-  return <Button type="button" variant="outline" loading={isLoading} onClick={() => void save()}>{!isLoading && <BellRing />}Get alerts</Button>;
+  return <Button type="button" variant="outline" loading={isLoading} onClick={() => void save()}>{!isLoading && <BellPlus />}Get alerts</Button>;
 }

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/job" },
 };
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const asked = await searchParams, search = readSearch({ get: (name) => [asked[name]].flat()[0] ?? null });
+  const asked = await searchParams, search = { ...readSearch({ get: (name) => [asked[name]].flat()[0] ?? null }), page: 1 };
   const query = new URLSearchParams(Object.entries(searchRequest(search)).flatMap(([name, value]) => value === undefined ? [] : [[name, String(value)]]));
   const data = await publicData("job?" + query, 30);
   // No loading boundary here: React would send the loading boxes first and the jobs only to browsers with scripts.

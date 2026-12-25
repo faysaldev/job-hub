@@ -1,41 +1,39 @@
 "use client";
 
-import { useRef, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/src/components/ui/dialog";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Check, Eye, FileText, FileX, Send } from "lucide-react";
+import { toast } from "sonner";
+import CompanyLogo from "@/src/components/common/CompanyLogo";
+import StageLine from "@/src/components/common/StageLine";
+import NoticePage, { IconRing } from "@/src/components/feedback/NoticePage";
+import { Rows, Who } from "@/src/components/public/blocks";
 import { Button, buttonVariants } from "@/src/components/ui/button";
-import { Textarea } from "@/src/components/ui/textarea";
+import { Dialog, DialogContent, DialogPortal, DialogTitle } from "@/src/components/ui/dialog";
 import { Field } from "@/src/components/ui/field";
 import { Notice } from "@/src/components/ui/notice";
-import { Check, FileText, Send } from "lucide-react";
-import { useApplyToJobMutation } from "@/src/redux/features/applications/applicationsApi";
-import { useGetBoostOfferQuery } from "@/src/redux/features/stripe/stripeApi";
-import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
-import {
-  useGetSeekerProfileQuery,
-} from "@/src/redux/features/seeker/seekerApi";
-import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { cn } from "@/src/lib/utils";
-import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
-import { useGetJobByIdQuery } from "@/src/redux/features/jobs/jobsApi";
-import { forgetReferral, referralFor } from "@/src/lib/referral";
-import ScreeningAnswers from "./ScreeningAnswers";
-import { signInPath } from "@/src/lib/signIn";
+import { Textarea } from "@/src/components/ui/textarea";
 import { useAuth } from "@/src/hooks/useAuth";
-import { useGetAppliedJobIdsQuery, useGetSavedJobIdsQuery } from "@/src/redux/features/generals/generalsApi";
+import { apiErrorMessage, apiFieldErrors } from "@/src/lib/apiErrors";
+import { forgetReferral, referralFor } from "@/src/lib/referral";
+import { signInPath } from "@/src/lib/signIn";
+import { cn } from "@/src/lib/utils";
+import { useApplyToJobMutation } from "@/src/redux/features/applications/applicationsApi";
+import { useUploadFileMutation } from "@/src/redux/features/assets/assetsApi";
+import { useGetAppliedJobIdsQuery } from "@/src/redux/features/generals/generalsApi";
+import { useGetJobByIdQuery } from "@/src/redux/features/jobs/jobsApi";
+import { useGetSeekerProfileQuery } from "@/src/redux/features/seeker/seekerApi";
+import { useGetBoostOfferQuery } from "@/src/redux/features/stripe/stripeApi";
+import ScreeningAnswers from "./ScreeningAnswers";
 
 interface ApplyJobModalProps {
   jobId: string;
   jobTitle: string;
   companyName: string;
+  companyLogo?: string;
+  /** "$62k to $84k a year" */
+  pay?: string;
   /** The date to apply by has passed. */
   closed?: boolean;
   /** On phones the button becomes a bar at the bottom of the screen, with this beside it. */
@@ -48,19 +46,19 @@ export default function ApplyJobModal({
   jobId,
   jobTitle,
   companyName,
+  companyLogo,
+  pay,
   closed = false,
   bar,
 }: ApplyJobModalProps) {
-  const [open, setOpen] = useState(false), [step, setStep] = useState<Step>("letter"), [problem, setProblem] = useState("");
+  const [open, setOpen] = useState(false), [step, setStep] = useState<Step>("letter"), [problem, setProblem] = useState(""), [stopped, setStopped] = useState<"" | "no" | "unknown">("");
   const heading = useRef<HTMLHeadingElement>(null);
   const { isAuthenticated, sessionChecked } = useAuth();
   // Fetch real persisted state. The old Redux ID arrays were never populated.
-  const { data: appliedJobIds = [], isFetching: checkingApplications } = useGetAppliedJobIdsQuery(undefined, { skip: !isAuthenticated });
+  const { data: appliedJobIds = [], isFetching: checkingApplications, refetch: reloadApplied } = useGetAppliedJobIdsQuery(undefined, { skip: !isAuthenticated });
   // The page is readable before it is known who is reading.
   const checking = !sessionChecked || (isAuthenticated && checkingApplications);
-  const { data: savedJobIds = [] } = useGetSavedJobIdsQuery(undefined, { skip: !isAuthenticated });
   const isApplied = appliedJobIds.includes(jobId);
-  const isSaved = savedJobIds.includes(jobId);
   const [coverLetter, setCoverLetter] = useState("");
   const [resumeUrl, setResumeUrl] = useState("");
   const [boostSelected, setBoostSelected] = useState(false);
@@ -134,13 +132,19 @@ export default function ApplyJobModal({
         } else toast.success("Application sent");
         setOpen(false);
         setStep("letter");
-        router.push("/applied-successfully");
+        router.push(`/applied-successfully?job=${jobId}`);
         setCoverLetter("");
         setAnswers({});
         setResumeUrl("");
         setBoostSelected(false);
       }
     } catch (error: any) {
+      // No answer, or a fault on our side: nothing was wrong with what was written. Look whether it arrived before saying so.
+      if (typeof error?.status !== "number" || error.status >= 500) {
+        const { data: arrived } = await reloadApplied();
+        if (arrived?.includes(jobId)) { setOpen(false); router.push(`/applied-successfully?job=${jobId}`); } else setStopped(arrived ? "no" : "unknown");
+        return;
+      }
       const fields = apiFieldErrors(error);
       setProblem(Object.values(fields)[0] || apiErrorMessage(error, "Your application could not be sent. Please try again."));
       // The employer may have changed the questions while this form was open.
@@ -159,61 +163,68 @@ export default function ApplyJobModal({
     setOpen(true);
   };
 
-  const written = coverLetter.length, letterReady = written >= 150 && written <= 1300;
+  const written = coverLetter.length, letterReady = coverLetter.trim().length >= 30 && written <= 2000;
   const steps = ["letter", ...(questions.length ? ["questions"] : []), "check"] as Step[], at = Math.max(0, steps.indexOf(step));
-  const titles: Record<Step, string> = { letter: "Your resume and letter", questions: `Questions from ${companyName}`, check: "Check and send" };
-  const answered = questions.filter((row) => row._id && answers[row._id]?.trim()).length;
+  const names: Record<Step, string> = { letter: "Letter", questions: "Questions", check: "Check and send" };
+  const said = questions.flatMap((row) => row._id && answers[row._id]?.trim() ? [{ id: row._id, question: row.question, answer: answers[row._id].trim() }] : []);
   const goTo = (next: Step) => { setProblem(""); setStep(next); requestAnimationFrame(() => heading.current?.focus()); };
   // The browser checks the fields of this step before the form gets here.
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (steps[at] === "check") { void handleApply(); return; }
     if (steps[at] === "letter" && !resumeUrl) { setProblem("Choose a resume first."); return; }
-    if (steps[at] === "letter" && !letterReady) { setProblem(`Your letter needs at least 150 characters. It has ${written}.`); return; }
+    if (steps[at] === "letter" && !letterReady) { setProblem(`Your letter needs at least 30 characters.`); return; }
     goTo(steps[at + 1]);
   };
   const button = (className: string) => <Button size="lg" className={className} onClick={handleApplyClick} disabled={isApplied || checking || closed} aria-label={isApplied ? "Already applied to this job" : closed ? "This job is closed" : "Apply for this job"}>
     {isApplied ? <Check /> : !closed && <Send />}{isApplied ? "Applied" : closed ? "Closed" : checking ? "One moment…" : "Apply now"}</Button>;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {button(bar ? "w-full max-lg:hidden" : "w-full")}
+      {button("w-full")}
       {bar && <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-white px-4 py-3 shadow-2xl lg:hidden"><div className="min-w-0 flex-1 text-sm">{bar}</div>{button("shrink-0")}</div>}
-      <DialogContent className="sm:max-w-2xl sm:p-8">
-        <form onSubmit={submit} className="min-w-0 space-y-6">
-          <DialogHeader className="pr-8 text-left"><DialogTitle className="text-2xl font-semibold tracking-tight wrap-break-word text-ink">Apply for {jobTitle}</DialogTitle><DialogDescription>{companyName}{isSaved && " · on your saved jobs"}</DialogDescription></DialogHeader>
-          <div><ol aria-hidden="true" className="flex gap-1.5">{steps.map((name, index) => <li key={name} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${index <= at ? "bg-brand" : "bg-gray-200"}`} />)}</ol>
-            <h3 ref={heading} tabIndex={-1} className="mt-4 font-semibold text-ink outline-none!"><span className="sr-only">Step {at + 1} of {steps.length}: </span>{titles[steps[at]]}</h3></div>
-          {problem && <Notice tone="error">{problem}</Notice>}
-          {questionsError && <Notice tone="error">The employer&rsquo;s questions could not be loaded.{" "}<button type="button" className="font-semibold underline" onClick={() => void reloadQuestions()}>Try again</button></Notice>}
+      {stopped ? <DialogPortal><DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-x-0 top-(--jh-header) bottom-0 z-[70] overflow-y-auto bg-canvas">
+        <DialogTitle className="sr-only">{stopped === "no" ? "Your application was not sent" : "The connection was lost"}</DialogTitle>
+        <NoticePage picture={<IconRing icon={FileX} tone="warn" />} title={stopped === "no" ? "Your application was not sent" : "The connection was lost"} actions={<><Button onClick={() => { setStopped(""); goTo("check"); }}>Carry on</Button><Button variant="outline" onClick={() => { setStopped(""); setOpen(false); }}>Back to the job</Button></>}>
+          {stopped === "no" ? "Nothing went to the employer." : "We cannot tell yet whether the employer has your application."} Your letter and answers are still here, so you can carry on where you stopped.</NoticePage></DialogPrimitive.Content></DialogPortal>
+      : <DialogContent aria-describedby={undefined} className="p-0 sm:max-w-170">
+        <form onSubmit={submit} className="min-w-0">
+          <div className="flex flex-col gap-5 px-5 pt-6 pb-7 sm:px-7">
+            <DialogTitle ref={heading} tabIndex={-1} className="mb-3 pr-14 text-2xl leading-snug font-bold tracking-[-.025em] text-ink outline-none!">{steps[at] === "check" ? "Check and send" : "Apply for this job"}<span className="sr-only">, step {at + 1} of {steps.length}</span></DialogTitle>
+            <StageLine at={at} steps={steps.map((name) => names[name])} />
+            <div className="rounded-xl bg-gray-100 px-4 py-3.5"><Who picture={<CompanyLogo name={companyName} src={companyLogo} className="size-10.5" />} name={jobTitle} note={[companyName, pay].filter(Boolean).join(", ")} /></div>
+            {problem && <Notice tone="error">{problem}</Notice>}
+            {questionsError && <Notice tone="error">The employer&rsquo;s questions could not be loaded.{" "}<button type="button" className="font-bold underline" onClick={() => void reloadQuestions()}>Try again</button></Notice>}
 
-          <div key={steps[at]} className="jh-rise space-y-6">
-            {steps[at] === "letter" && <>
-              <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-canvas p-4"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-xs"><FileText aria-hidden="true" className="size-5" /></span>
-                <div className="min-w-0 flex-1 basis-40"><p className="truncate text-sm font-medium text-ink">{resumeUrl ? resumeName : "No resume yet"}</p><p className="text-xs text-ink-soft">{!resumeUrl ? "PDF or DOCX, up to 10 MB" : uploadedResumeName ? "New file, ready to send" : "From your profile"}</p></div>
-                <label className={buttonVariants({ variant: "outline", size: "sm", className: "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand" })}>{isUploadingResume ? "Uploading…" : resumeUrl ? "Use another file" : "Choose file"}
-                  <input type="file" className="sr-only" disabled={isUploadingResume} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => { void handleResumeFile(event.target.files?.[0]); event.target.value = ""; }} /></label></div>
-              <Field id="coverLetter" label="Cover letter" hint={<span aria-live="polite">{written < 150 ? `Write ${150 - written} more characters.` : `${written} of 1300 characters`}</span>}>
-                <Textarea id="coverLetter" rows={8} placeholder="Why this job, and what you would bring to it." value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} minLength={150} maxLength={1300} required /></Field></>}
+            <div key={steps[at]} className="jh-rise flex flex-col gap-5">
+              {steps[at] === "letter" && <>
+                <div className="space-y-2.5"><p className="text-field font-bold text-ink">Resume</p>
+                  <div className={cn("flex flex-wrap items-center gap-3 rounded-xl px-4 py-3.5", resumeUrl ? "border-2 border-brand bg-brand-50" : "border-2 border-dashed border-line-strong bg-white")}><FileText aria-hidden="true" className="size-6 shrink-0 text-brand" strokeWidth={1.8} />
+                    <div className="min-w-0 flex-1 basis-40"><p className="truncate text-sm font-bold text-ink">{resumeUrl ? resumeName : "No resume yet"}</p><p className="text-note text-ink-soft">{!resumeUrl ? "PDF or DOCX, up to 10 MB" : uploadedResumeName ? "New file, ready to send" : "From your profile"}</p></div>
+                    <label className={buttonVariants({ variant: "outline", className: "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand" })}>{isUploadingResume ? "Uploading…" : resumeUrl ? "Use another file" : "Choose file"}
+                      <input type="file" className="sr-only" disabled={isUploadingResume} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => { void handleResumeFile(event.target.files?.[0]); event.target.value = ""; }} /></label></div></div>
+                <Field id="coverLetter" label="Letter to the employer" hint={<span aria-live="polite">{written.toLocaleString("en-US")} of 2,000 characters</span>}>
+                  <Textarea id="coverLetter" rows={5} placeholder="Why this job, and what you would bring to it." value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} minLength={30} maxLength={2000} required /></Field></>}
 
-            {steps[at] === "questions" && <ScreeningAnswers questions={questions} answers={answers} onChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))} />}
+              {steps[at] === "questions" && <ScreeningAnswers questions={questions} answers={answers} onChange={(id, answer) => setAnswers((current) => ({ ...current, [id]: answer }))} />}
 
-            {steps[at] === "check" && <>
-              <dl className="divide-y divide-line rounded-2xl border border-line px-5 text-sm">
-                {([["Resume", resumeUrl ? resumeName : "No resume yet", "letter"], ["Cover letter", <span key="letter" className="line-clamp-3 whitespace-pre-line">{coverLetter}</span>, "letter"], ...(questions.length ? [["Answers", `${answered} of ${questions.length} questions answered`, "questions"]] : [])] as Array<[string, React.ReactNode, Step]>).map(([label, value, part]) =>
-                  <div key={label} className="flex items-start gap-4 py-4"><dt className="w-24 shrink-0 text-ink-soft">{label}</dt><dd className="min-w-0 flex-1 wrap-break-word text-ink">{value}</dd><dd><button type="button" className="font-semibold text-brand hover:underline" aria-label={`Change ${label.toLowerCase()}`} onClick={() => goTo(part)}>Change</button></dd></div>)}</dl>
-              {referral && <Notice>You came through a referral link. The employer will see who referred you.{" "}<button type="button" className="font-semibold underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></Notice>}
-              {/* Optional, server-priced checkout; no bids or ranking guarantees. */}
-              <label className={cn("flex items-start gap-3 rounded-2xl border border-line p-4 has-checked:border-brand has-checked:bg-brand-50", canBoost ? "cursor-pointer hover:border-line-strong" : "opacity-75")}>
-                <input type="checkbox" checked={boostSelected} disabled={!canBoost || boostPriceLoading} onChange={(event) => setBoostSelected(event.target.checked)} className="mt-1" />
-                <span className="text-sm"><span className="block font-medium text-ink">Highlight my application{formattedBoostPrice && <span aria-live="polite">, {formattedBoostPrice} once</span>}</span>
-                  <span className="mt-1 block leading-6 text-ink-soft">{boostPriceLoading ? "Checking the price…" : canBoost ? "Optional. You pay on the next page. It marks your application in the employer's list and does not promise an interview or an offer." : "Not available right now. Applying is free."}</span></span></label></>}
+              {steps[at] === "check" && <>
+                <Rows>{([["Resume", resumeUrl ? resumeName : "No resume yet", "letter"], ["Letter", <span key="letter" className="line-clamp-4 whitespace-pre-line">{coverLetter}</span>, "letter"],
+                  ...(questions.length ? [["Your answers", said.length ? <span key="answers" className="flex flex-col gap-1.5">{said.map(({ id, question, answer }) => <span key={id}>{question} <span className="font-medium text-ink first-letter:uppercase">{answer}</span></span>)}</span> : "None given", "questions"]] : [])] as Array<[string, React.ReactNode, Step]>).map(([label, value, part]) =>
+                  <li key={label} className="flex items-center justify-between gap-4"><div className="min-w-0 flex-1"><p className="text-sm font-bold text-ink">{label}</p><div className="text-note wrap-break-word text-ink-soft">{value}</div></div><button type="button" className="min-h-8 cursor-pointer text-sm font-bold text-brand-700 hover:underline" aria-label={`Change ${label.toLowerCase()}`} onClick={() => goTo(part)}>Change</button></li>)}</Rows>
+                {referral && <Notice>You came through a referral link. The employer will see who referred you.{" "}<button type="button" className="font-bold underline" onClick={() => { forgetReferral(jobId); setReferral(undefined); }}>Apply without it</button></Notice>}
+                {/* Optional, server-priced checkout; no bids or ranking guarantees. */}
+                {canBoost && <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 hover:border-line-strong has-checked:border-brand has-checked:bg-brand-50">
+                  <input type="checkbox" checked={boostSelected} disabled={boostPriceLoading} onChange={(event) => setBoostSelected(event.target.checked)} className="mt-1" />
+                  <span className="text-sm"><span className="block font-bold text-ink">Highlight my application{formattedBoostPrice && <span aria-live="polite">, {formattedBoostPrice} once</span>}</span>
+                    <span className="mt-0.5 block text-note text-ink-soft">Optional. You pay on the next page. It marks your application in the employer&rsquo;s list and does not promise an interview or an offer.</span></span></label>}
+                <p className="flex items-start gap-2.5 rounded-xl bg-gray-100 px-4 py-3.5 text-sm leading-normal font-medium text-ink-soft"><Eye aria-hidden="true" className="size-4.75 shrink-0" />{companyName} will see your name, email, phone number and profile.</p></>}
+            </div>
           </div>
-
-          <DialogFooter>{at ? <Button type="button" variant="ghost" onClick={() => goTo(steps[at - 1])}>Back</Button> : <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>}
-            {steps[at] === "check" ? <Button type="submit" loading={isLoading} disabled={questionsLoading || questionsError || !letterReady || !resumeUrl || (boostSelected && !canBoost)}>{boostSelected ? "Send and continue to payment" : "Send application"}</Button>
-              : <Button type="submit" disabled={questionsLoading || questionsError || isUploadingResume}>Next</Button>}</DialogFooter>
+          <div className="sticky bottom-0 flex justify-between gap-2.5 border-t border-line bg-gray-50 px-5 py-4.5 sm:px-7">{at ? <Button type="button" variant="outline" onClick={() => goTo(steps[at - 1])}>Back</Button> : <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>}
+            {steps[at] === "check" ? <Button type="submit" loading={isLoading} disabled={questionsLoading || questionsError || !letterReady || !resumeUrl || (boostSelected && !canBoost)}>{!isLoading && <Send />}{boostSelected ? "Send and pay" : "Send application"}</Button>
+              : <Button type="submit" disabled={questionsLoading || questionsError || isUploadingResume}>Next: {steps[at + 1] === "questions" ? "questions" : "check"}</Button>}</div>
         </form>
-      </DialogContent>
+      </DialogContent>}
     </Dialog>
   );
 }

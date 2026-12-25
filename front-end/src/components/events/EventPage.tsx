@@ -1,62 +1,38 @@
 "use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock, Store } from "lucide-react";
-import { toast } from "sonner";
+import { Radio, Store, Users } from "lucide-react";
 import CompanyLogo from "@/src/components/common/CompanyLogo";
 import { EmptyState } from "@/src/components/feedback/StateViews";
-import DetailHeader, { DetailCard, Fact } from "@/src/components/public/DetailHeader";
+import { Facts, Panel, Who } from "@/src/components/public/blocks";
+import PublicPage from "@/src/components/public/PublicPage";
 import { Badge } from "@/src/components/ui/badge";
-import { Button } from "@/src/components/ui/button";
+import { buttonVariants } from "@/src/components/ui/button";
+import { eventTime, timeLeft } from "@/src/lib/events";
 import { counted } from "@/src/lib/stages";
-import Footer from "@/src/components/common/Footer";
-import Header from "@/src/components/common/Header";
-import { ListState } from "@/src/components/layout/workspaceUi";
-import { useAuth } from "@/src/hooks/useAuth";
-import { apiErrorMessage } from "@/src/lib/apiErrors";
-import { signInPath } from "@/src/lib/signIn";
-import { eventTime } from "@/src/lib/events";
-import { useGetEventQuery, useJoinEventMutation, type EventDetails } from "@/src/redux/features/events/eventsApi";
-import BoothChat from "./BoothChat";
+import type { EventDetails } from "@/src/redux/features/events/eventsApi";
 import BoothForm from "./BoothForm";
-import { confirmAction } from "@/src/lib/confirm";
+import JoinButton from "./JoinButton";
+import { WithEvent, phaseAt, useNow } from "./useEvent";
 
-/** The page may stay open across the start or the end. */
-const useNow = () => { const [now, setNow] = useState(() => Date.now()); useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(timer); }, []); return now; };
-function Join({ event }: { event: EventDetails }) {
-  const { isAuthenticated, isJobSeeker } = useAuth();
-  const [join, { isLoading }] = useJoinEventMutation();
-  if (!isAuthenticated) return <Button asChild size="lg"><Link href={signInPath(`/events/${event._id}`)}>Sign in to join</Link></Button>;
-  if (!isJobSeeker) return null;
-  return <Button type="button" size="lg" variant={event.registered ? "outline" : "default"} loading={isLoading} onClick={async () => {
-    if (event.registered && !await confirmAction({ title: "Leave this event?", description: "You will no longer see its chats or get reminders.", confirmLabel: "Leave event" })) return;
-    try { await join({ id: event._id, join: !event.registered }).unwrap(); toast.success(event.registered ? "You left the event" : Date.now() < Date.parse(event.startsAt) ? "You joined. We will remind you before it starts." : "You joined. Open a booth's chat to ask a question."); } catch (error: unknown) { toast.error(apiErrorMessage(error, "This did not work. Please try again.")); }
-  }}>{event.registered ? "Leave event" : "Join event"}</Button>;
-}
 function Details({ event }: { event: EventDetails }) {
-  const { isAdmin } = useAuth(), now = useNow();
-  const [chat, setChat] = useState<string>();
-  const phase = now < Date.parse(event.startsAt) ? "upcoming" : now < Date.parse(event.endsAt) ? "live" : "past";
-  return <><DetailHeader back={{ href: "/events", label: "All events" }} title={event.title} actions={phase !== "past" && <Join event={event} />}
-    picture={<span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand"><CalendarDays aria-hidden="true" className="size-7" /></span>}
-    badges={phase === "live" ? <Badge variant="success">Live now</Badge> : phase === "past" ? <Badge variant="secondary">Ended</Badge> : undefined}
-    facts={<><Fact icon={Clock}>{eventTime(event.startsAt, event.endsAt)}</Fact><Fact icon={Store}>{counted(event.booths.length, "booth")}</Fact></>} />
-    <div className="jh-container max-w-5xl space-y-6 py-10">
-      <DetailCard title="About this event"><p className="leading-7 whitespace-pre-wrap text-ink-soft">{event.description}</p></DetailCard>
+  const now = useNow(), phase = phaseAt(event, now), end = new Date(event.endsAt);
+  return <>
+    <section className="bg-ink text-white"><div className="jh-container flex flex-wrap items-end justify-between gap-6 py-10 sm:py-12">
+      <div className="flex min-w-0 flex-[1_1_480px] flex-col items-start gap-3.5 max-sm:basis-full">{phase === "live" ? <Badge variant="success"><Radio />Live now</Badge> : <Badge variant="brand">{phase === "past" ? "Ended" : "Coming up"}</Badge>}
+        <h1 className="text-title leading-[1.1] font-bold tracking-[-.035em] wrap-break-word sm:text-5xl">{event.title}</h1><p className="max-w-170 text-prose leading-relaxed whitespace-pre-line text-gray-300">{event.description}</p>
+        <p className="text-field text-gray-300">Your name shows when you write in a chat.</p></div>
+      <div className="flex flex-col items-start gap-3"><div><p className="text-part font-bold tracking-[-.015em]">{phase === "live" ? `${timeLeft(event.endsAt, now)} left` : phase === "upcoming" ? `Starts in ${timeLeft(event.startsAt, now)}` : "This event is over"}</p>
+        <p className="text-gray-300">{phase === "live" && end.toDateString() === new Date(now).toDateString() ? `Ends at ${end.toLocaleTimeString(undefined, { timeStyle: "short" })}` : eventTime(event.startsAt, event.endsAt)}</p></div>{phase !== "past" && <JoinButton event={event} onDark />}</div></div></section>
+    <div className="jh-container flex flex-col gap-6 pt-10 pb-18">
       {event.canOpenBooth && phase !== "past" && <BoothForm key={event.myBooth?._id || "new"} event={event} />}
-      <section aria-labelledby="booths" className="space-y-4"><h2 id="booths" className="text-2xl font-semibold tracking-tight text-ink">Company booths</h2>{!event.booths.length && <EmptyState icon={<Store size={22} aria-hidden="true" />} title="No booths yet" description="Companies can open one until the event ends." />}
-        {event.booths.map((booth) => { const allowed = event.registered || booth.mine || isAdmin, name = booth.company.companyName || "Company", open = chat === booth._id; return (
-          <DetailCard key={booth._id}><div className="flex items-start gap-4"><CompanyLogo name={name} src={booth.company.companyLogo} /><div className="min-w-0"><h3 className="font-semibold text-ink"><Link href={`/company/${booth.company._id}`} className="hover:underline">{name}</Link></h3><p className="text-sm text-ink-soft">{booth.headline}</p></div></div>
-            {booth.description && <p className="mt-4 text-sm leading-6 whitespace-pre-wrap text-ink-soft">{booth.description}</p>}
-            {booth.jobs.length > 0 && <ul aria-label={`Jobs at ${name}`} className="mt-4 flex flex-wrap gap-2">{booth.jobs.map((job) => <li key={job._id}><Button asChild size="sm" variant="outline"><Link href={`/job/${job._id}`}>{job.title}</Link></Button></li>)}</ul>}
-            <div className="mt-5">{allowed ? <><Button type="button" aria-expanded={open} variant={open ? "outline" : "default"} onClick={() => setChat(open ? undefined : booth._id)}>{open ? "Close chat" : "Open chat"}</Button>{open && <div className="mt-5"><BoothChat boothId={booth._id} company={name} phase={phase} /></div>}</>
-              : <p className="text-sm text-ink-soft">Join the event to use this booth&rsquo;s chat.</p>}</div></DetailCard>); })}</section>
+      <h2 id="booths" className="text-part font-bold tracking-[-.015em] text-ink">Booths</h2>
+      {!event.booths.length && <EmptyState icon={<Store size={22} aria-hidden="true" />} title="No booths yet" description="Companies can open one until the event ends." />}
+      <ul aria-labelledby="booths" className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,350px),1fr))] gap-5">{event.booths.map((booth) => { const name = booth.company.companyName || "Company"; return (
+        <li key={booth._id}><Panel as="article" className="h-full"><Who picture={<CompanyLogo name={name} src={booth.company.companyLogo} className="size-12" />} name={name} note={booth.jobs.length ? `${counted(booth.jobs.length, "open job")} here` : "No jobs listed"} />
+          <p className="line-clamp-4 text-field text-ink-soft">{booth.headline}{booth.description && `. ${booth.description}`.replace("..", ".")}</p>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3">{phase === "live" ? <Facts items={[[Users, `${booth.here} ${booth.here === 1 ? "person" : "people"} here`]]} /> : <span />}<Link href={`/events/${event._id}/booth/${booth._id}`} aria-label={`Visit the booth of ${name}`} className={buttonVariants({ variant: "outline" })}>Visit booth</Link></div></Panel></li>); })}</ul>
     </div></>;
 }
 export default function EventPage({ id }: { id: string }) {
-  const { sessionChecked } = useAuth();
-  const { data, isLoading, isError, error, refetch } = useGetEventQuery(id, { skip: !sessionChecked, refetchOnMountOrArgChange: true, pollingInterval: 60_000 });
-  const missing = isError && [400, 404].includes((error as { status?: number }).status || 0);
-  return <div className="flex min-h-screen flex-col bg-canvas"><Header /><main id="main-content" className="flex-1">{data && !missing ? <Details event={data} />
-    : <div className="jh-container py-16">{missing ? <EmptyState title="This event is not available" description="It was cancelled, or the address is wrong." actionLabel="See all events" actionHref="/events" /> : <ListState loading={isLoading || !sessionChecked} error={isError} retry={() => void refetch()} what="this event" />}</div>}</main><Footer /></div>;
+  return <PublicPage className="bg-canvas"><WithEvent id={id}>{(event) => <Details event={event} />}</WithEvent></PublicPage>;
 }

@@ -2,32 +2,34 @@
 
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, Briefcase, CalendarDays, ChartNoAxesColumn, CircleCheck, CircleDollarSign, Clock, Globe, Laptop, MapPin, Share2, Users } from "lucide-react";
-import DateText from "@/src/components/common/DateText";
-import Picture from "@/src/components/common/Picture";
+import { Briefcase, Calendar, Coins, Gift, GraduationCap, HeartPulse, Hourglass, House, Laptop, MapPin, Plane, Share2, Users, type LucideIcon } from "lucide-react";
+import { toast } from "sonner";
 import CompanyCover from "@/src/components/common/CompanyCover";
 import CompanyLogo from "@/src/components/common/CompanyLogo";
-import DetailHeader, { DetailCard, Fact } from "@/src/components/public/DetailHeader";
-import DetailLoading from "@/src/components/public/DetailLoading";
-import PublicPage from "@/src/components/public/PublicPage";
-import { Badge } from "@/src/components/ui/badge";
-import { Button, buttonVariants } from "@/src/components/ui/button";
-import { useGetJobByIdQuery, useGetJobsQuery } from "@/src/redux/features/jobs/jobsApi";
-import { useGetReplyTimeQuery } from "@/src/redux/features/reviews/reviewsApi";
-import { waitingTime } from "@/src/lib/companyInsights";
-import type { DiscoveryJob } from "@/src/redux/features/generals/generalsApi";
-import { closingText, daysLeft, formatJobSalary, jobWord, relatedJobs } from "@/src/lib/jobPresentation";
-import { toast } from "sonner";
-import CompanyInsights from "@/src/components/reviews/CompanyInsights";
+import { AgoText } from "@/src/components/common/DateText";
+import Picture from "@/src/components/common/Picture";
+import StageLine, { STAGE_STEPS } from "@/src/components/common/StageLine";
+import ApplyJobModal from "@/src/components/jobs/ApplyJobModal";
+import JobTile, { tileGrid } from "@/src/components/jobs/JobTile";
+import ReportJobButton from "@/src/components/jobs/ReportJobButton";
+import SaveJobButton from "@/src/components/jobs/SaveJobButton";
 import JobMatchCard from "@/src/components/matching/JobMatchCard";
 import SalaryComparisonCard from "@/src/components/matching/SalaryComparisonCard";
-import JobTile from "@/src/components/jobs/JobTile";
-import SaveJobButton from "@/src/components/jobs/SaveJobButton";
-import ApplyJobModal from "@/src/components/jobs/ApplyJobModal";
+import { Columns, Facts, Panel, Strip, Ticks, Who, textLink } from "@/src/components/public/blocks";
+import { VerifiedBadge } from "@/src/components/public/CompanyTile";
+import DetailHeader from "@/src/components/public/DetailHeader";
+import DetailLoading from "@/src/components/public/DetailLoading";
+import PublicPage from "@/src/components/public/PublicPage";
 import ReferButton from "@/src/components/referrals/ReferButton";
 import ReferralCapture from "@/src/components/referrals/ReferralCapture";
-import ReportJobButton from "@/src/components/jobs/ReportJobButton";
-
+import { badgeVariants } from "@/src/components/ui/badge";
+import { Button, buttonVariants } from "@/src/components/ui/button";
+import { waitingTime } from "@/src/lib/companyInsights";
+import { closingText, daysLeft, formatJobSalary, jobPay, jobWord, relatedJobs } from "@/src/lib/jobPresentation";
+import { peopleText } from "@/src/lib/jobSearch";
+import type { DiscoveryJob } from "@/src/redux/features/generals/generalsApi";
+import { useGetJobByIdQuery, useGetJobsQuery } from "@/src/redux/features/jobs/jobsApi";
+import { useGetReplyTimeQuery } from "@/src/redux/features/reviews/reviewsApi";
 
 interface PopulatedJob {
   _id: string;
@@ -46,6 +48,8 @@ interface PopulatedJob {
         companyLogo?: string;
         industries?: string;
         companyLocation?: string;
+        companySize?: string;
+        description?: string;
         reviewStats?: { average: number | null; reviews: number };
         website?: string;
         verification?: { status?: string };
@@ -77,21 +81,21 @@ function RelatedJobs({ job }: { job: PopulatedJob }) {
   const candidates = relatedJobs(job, (data?.data?.jobs || []) as unknown as DiscoveryJob[], 3);
   if (!candidates.length) return null;
   return (
-    <section aria-labelledby="similar-heading" className="border-t border-line bg-white py-16"><div className="jh-container">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4"><h2 id="similar-heading" className="text-2xl font-semibold tracking-tight text-ink">Similar jobs</h2>
-        <Link href={job.category ? `/job?category=${encodeURIComponent(job.category)}` : "/job"} className={buttonVariants({ variant: "outline", size: "sm" })}>See more</Link></div>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{candidates.map((candidate) => <JobTile key={candidate._id} job={candidate} />)}</div>
+    <section aria-labelledby="similar-heading" className="pt-2 pb-20"><div className="jh-container flex flex-col gap-8">
+      <h2 id="similar-heading" className="text-part font-bold tracking-[-.015em] text-ink">Similar jobs</h2>
+      <ul className={tileGrid}>{candidates.map((candidate) => <li key={candidate._id}><JobTile job={candidate} /></li>)}</ul>
     </div></section>
   );
 }
 
+const BENEFIT_ICONS: Array<[RegExp, LucideIcon]> = [[/health|medical|dental|insur|well/i, HeartPulse], [/leave|holiday|vacation|days off|travel/i, Plane], [/laptop|equipment|computer/i, Laptop], [/learn|train|course|conference|book/i, GraduationCap], [/remote|home|flexib/i, House], [/bonus|equity|stock|share|pension|pay/i, Coins]];
+const benefitIcon = (text: string) => BENEFIT_ICONS.find(([words]) => words.test(text))?.[1] ?? Gift;
+
 /** What follows after sending, with the employer's usual reply time when it is known. */
-function NextSteps({ companyId, companyName, questions }: { companyId?: string; companyName: string; questions: number }) {
+function NextSteps({ companyId, companyName }: { companyId?: string; companyName: string }) {
   const { data: reply } = useGetReplyTimeQuery(companyId || "", { skip: !companyId });
-  const steps = [questions ? `Send your resume, a letter and ${questions} ${questions === 1 ? "answer" : "answers"}.` : "Send your resume and a short letter.",
-    reply ? `${companyName} usually replies in ${waitingTime(reply.medianHours)}.` : `${companyName} reads it.`, "Follow each stage under your applications."];
-  return <div className="mt-6 border-t border-line pt-5"><h3 className="text-sm font-semibold text-ink">What happens next</h3>
-    <ol className="mt-3 space-y-3">{steps.map((text, index) => <li key={index} className="flex gap-3 text-sm leading-6 text-ink-soft"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">{index + 1}</span>{text}</li>)}</ol></div>;
+  return <div className="flex flex-col gap-3.5 border-t border-line pt-4.5"><h3 className="text-field font-bold text-ink">What happens next</h3><StageLine at={0} steps={STAGE_STEPS.slice(0, 4)} />
+    <p className="text-note text-ink-soft">{reply ? `${companyName} usually answers in ${waitingTime(reply.medianHours)}.` : "You see each step under your applications."}</p></div>;
 }
 
 /** `first` is the job as the server read it, so the page is complete before any script runs. */
@@ -130,13 +134,7 @@ const JobDetailsPage = ({ first }: { first?: unknown }) => {
     (typeof job.company === "string" ? job.company : "Unknown Company");
   const companyLogo = companyObj?.companyLogo;
   const companyId = companyObj?._id;
-  const salaryRange = formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, false, job.salaryCurrency);
-  const postedAt = job.publishedAt || job.createdAt;
-  const postedDate = postedAt
-    ? <DateText value={postedAt} />
-    : job.posted || "Recently";
-
-  const questionCount = job.screeningQuestions?.length || 0;
+  const postedAt = job.publishedAt || job.createdAt, questionCount = job.screeningQuestions?.length || 0;
   const handleShare = async () => {
     try {
       if (navigator.share)
@@ -150,45 +148,36 @@ const JobDetailsPage = ({ first }: { first?: unknown }) => {
     }
   };
   const days = daysLeft(job.applicationDeadline), closed = days !== null && days < 0;
-  const lists = [["What you will do", job.responsibilities], ["What we are looking for", job.requirements], ["Benefits", job.benefits]] as const;
-  const facts = [[CircleDollarSign, "Pay", salaryRange], [Briefcase, "Job type", jobWord(job.type)], [Laptop, "Workplace", jobWord(job.locationType)], [ChartNoAxesColumn, "Experience", job.experienceLevel && `${jobWord(job.experienceLevel)} level`],
-    [Users, "Openings", job.positions], [CalendarDays, "Apply by", job.applicationDeadline && <DateText key="deadline" value={job.applicationDeadline} />]].filter(([, , value]) => value) as Array<[React.ElementType, string, React.ReactNode]>;
+  const pay = jobPay(job, false), yearlyPay = !job.salaryPeriod || job.salaryPeriod === "yearly", period = yearlyPay ? "year" : { hourly: "hour", daily: "day", weekly: "week", monthly: "month" }[job.salaryPeriod!] ?? "year";
+  const lists = [["What you will do", job.responsibilities], ["What we look for", job.requirements]] as const;
   return (
     <PublicPage className="bg-canvas max-lg:pb-20">
-      <DetailHeader back={{ href: "/job", label: "All jobs" }} title={job.title}
-        cover={job.bannerUrl ? <Picture src={job.bannerUrl} alt={`Banner for ${job.title}`} width={1200} height={400} sizes="(min-width: 1280px) 1240px, 100vw" first className="size-full object-cover" /> : <CompanyCover name={companyName} className="size-full" />}
-        picture={<CompanyLogo name={companyName} src={companyLogo} className="size-20 rounded-2xl text-3xl sm:size-24" />}
-        subtitle={companyId ? <Link href={`/company/${companyId}`} className="hover:text-brand hover:underline">{companyName}</Link> : companyName}
-        facts={<><Fact icon={MapPin}>{job.location}</Fact><Fact icon={CalendarDays}>Posted {postedDate}</Fact>{days !== null && <Fact icon={Clock}><span className={days <= 7 ? "font-medium text-destructive" : ""}>{closingText(days)}</span></Fact>}</>}
-        badges={companyObj?.verification?.status === "verified" && <Badge variant="success"><BadgeCheck />Verified employer</Badge>}
+      <DetailHeader title={job.title} cover={job.bannerUrl ? <Picture src={job.bannerUrl} alt={`Banner for ${job.title}`} width={1200} height={400} sizes="(min-width: 1280px) 1240px, 100vw" first className="size-full object-cover" /> : <CompanyCover name={companyName} className="size-full" />}
+        picture={<CompanyLogo name={companyName} src={companyLogo} className="size-22" />}
+        subtitle={<div className="flex flex-wrap items-center gap-3">{companyId ? <Link href={`/company/${companyId}`} className={textLink}>{companyName}</Link> : <span className="font-bold text-ink">{companyName}</span>}{companyObj?.verification?.status === "verified" && <VerifiedBadge />}</div>}
+        facts={<Facts items={[[MapPin, job.location], [Calendar, postedAt && <>Posted <AgoText value={postedAt} /></>], days !== null && [Hourglass, closingText(days)], (job.positions || 0) > 1 && [Users, `${job.positions} openings`]]} />}
         actions={<><SaveJobButton jobId={job._id} /><Button variant="outline" onClick={handleShare}><Share2 />Share</Button><ReferButton jobId={job._id} className={buttonVariants({ variant: "outline" })} /></>}>
         <ReferralCapture jobId={job._id} />
       </DetailHeader>
-      <div className="jh-container grid items-start gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-6">
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">{facts.map(([Icon, label, value]) => <div key={label} className="rounded-2xl border border-line bg-white p-4 shadow-xs sm:p-5"><dt className="flex items-center gap-2 text-sm text-ink-soft"><Icon aria-hidden="true" className="size-4 text-brand" />{label}</dt><dd className="mt-1.5 font-semibold wrap-break-word text-ink">{value}</dd></div>)}</dl>
-          <DetailCard title="About this job"><p className="whitespace-pre-line leading-8 text-ink-soft">{job.description}</p>
-            {!!job.skills?.length && <><h3 className="mt-7 mb-3 text-sm font-semibold text-ink">Skills</h3><ul className="flex flex-wrap gap-2">{job.skills.map((skill) => <li key={skill}><Link href={`/job?s=${encodeURIComponent(skill)}`} title={`Jobs with ${skill}`}><Badge variant="secondary" className="px-3 py-1 text-sm transition-colors hover:bg-brand-50 hover:text-brand-700">{skill}</Badge></Link></li>)}</ul></>}</DetailCard>
-          {lists.map(([title, items]) => !!items?.length && <DetailCard key={title} title={title}><ul className="space-y-3">{items.map((item, i) => <li key={i} className="flex items-start gap-3 leading-7 text-ink-soft"><CircleCheck aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand" /><span className="min-w-0">{item}</span></li>)}</ul></DetailCard>)}
-          <JobMatchCard jobId={job._id} />
-          <SalaryComparisonCard job={job} />
-          <DetailCard title={`About ${companyName}`}>
-            <div className="flex items-center gap-4"><CompanyLogo name={companyName} src={companyLogo} className="size-14 text-2xl" />
-              <ul className="space-y-1.5 text-sm text-ink-soft">{companyObj?.industries && <Fact icon={Briefcase}>{companyObj.industries}</Fact>}<Fact icon={MapPin}>{companyObj?.companyLocation || job.location}</Fact></ul></div>
-            {companyId && <div className="mt-4 grid gap-2 text-sm text-ink-soft empty:hidden sm:grid-cols-2"><CompanyInsights companyId={companyId} stats={companyObj?.reviewStats} /></div>}
-            <div className="mt-5 flex flex-wrap gap-2.5">{companyId && <Link href={`/company/${companyId}`} className={buttonVariants({ size: "sm" })}>View company</Link>}
-              {companyObj?.website && /^https?:\/\//i.test(companyObj.website) && <a href={companyObj.website} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}><Globe />Company website</a>}</div>
-          </DetailCard>
-          <ReportJobButton targetId={job._id} light />
-        </div>
-        <aside className="min-w-0 lg:sticky lg:top-24" aria-label="Apply">
-          <DetailCard><p className="text-2xl font-semibold tracking-tight text-ink">{salaryRange}</p>
-            <p className="mt-1 mb-5 text-sm text-ink-soft max-lg:mb-0">{closed ? "This job no longer takes applications." : days === null ? "Applying is free." : days === 0 ? "Closes today. Applying is free." : `${closingText(days)} to apply. Applying is free.`}</p>
-            <ApplyJobModal jobId={job._id} jobTitle={job.title} companyName={companyName} closed={closed}
-              bar={<><p className="truncate font-semibold text-ink">{formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}</p><p className="truncate text-ink-soft">{days === null ? companyName : closingText(days)}</p></>} />
-            <NextSteps companyId={companyId} companyName={companyName} questions={questionCount} /></DetailCard>
-        </aside>
-      </div>
+      <div className="jh-container pt-8 pb-18"><Columns main={<>
+        <Strip items={[[`Pay for ${period === "hour" ? "an" : "a"} ${period}`, pay], ["Workplace", jobWord(job.locationType)], ["Job type", jobWord(job.type)], ["Level", jobWord(job.experienceLevel)]]} />
+        <Panel title="About this job"><p className="leading-relaxed whitespace-pre-line text-ink">{job.description}</p>
+          {lists.map(([title, items]) => !!items?.length && <div key={title} className="space-y-4"><h3 className="text-prose leading-snug font-bold text-ink">{title}</h3><Ticks items={items} /></div>)}
+          {!!job.skills?.length && <div className="space-y-4"><h3 className="text-prose leading-snug font-bold text-ink">Skills</h3><ul className="flex flex-wrap gap-1.5">{job.skills.map((skill) => <li key={skill}><Link href={`/job?s=${encodeURIComponent(skill)}`} title={`Jobs with ${skill}`} className={badgeVariants({ variant: "brand", className: "transition-colors hover:bg-brand-200" })}>{skill}</Link></li>)}</ul></div>}</Panel>
+        {!!job.benefits?.length && <Panel title="Benefits"><ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3.5">{job.benefits.map((benefit, index) => { const Icon = benefitIcon(benefit); return <li key={index} className="flex gap-3 text-field leading-snug font-bold text-ink"><Icon aria-hidden="true" className="size-5.5 shrink-0 text-brand" strokeWidth={1.8} /><span className="min-w-0 wrap-break-word">{benefit}</span></li>; })}</ul></Panel>}
+        <JobMatchCard jobId={job._id} />
+        <SalaryComparisonCard job={job} />
+        <ReportJobButton targetId={job._id} light />
+      </>} side={<>
+        <Panel as="div" className="gap-4.5"><div className="space-y-0.5"><p className="text-part font-bold tracking-[-.015em] text-ink">{pay || formatJobSalary(job.salaryMin, job.salaryMax)}</p>{pay && <p className="text-note text-ink-soft">{period === "hour" ? "An" : "A"} {period}, before tax</p>}</div>
+          <ApplyJobModal jobId={job._id} jobTitle={job.title} companyName={companyName} companyLogo={companyLogo} pay={jobPay(job)} closed={closed}
+            bar={<><p className="truncate font-bold text-ink">{pay}</p><p className="truncate text-note text-ink-soft">{days === null ? companyName : closingText(days)}</p></>} />
+          <p className="text-note text-ink-soft">{closed ? "This job no longer takes applications." : questionCount ? `Applying is free. You need a resume and answers to ${questionCount} ${questionCount === 1 ? "question" : "questions"}.` : "Applying is free. You need a resume and about five minutes."}</p>
+          <NextSteps companyId={companyId} companyName={companyName} /></Panel>
+        <Panel title="About the company"><Who picture={<CompanyLogo name={companyName} src={companyLogo} className="size-10.5" />} name={companyName} note={peopleText(companyObj?.companySize) || companyObj?.industries || companyObj?.companyLocation} />
+          {companyObj?.description && <p className="line-clamp-5 text-sm leading-relaxed text-ink-soft">{companyObj.description}</p>}
+          {companyId && <Link href={`/company/${companyId}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>See company</Link>}</Panel>
+      </>} /></div>
       <RelatedJobs job={job} />
     </PublicPage>
   );

@@ -1,14 +1,12 @@
 "use client";
 
-import BadgeList from "@/src/components/skill-tests/BadgeList";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bookmark, Briefcase, Clock, ExternalLink, Github, Globe, Laptop, Linkedin, MapPin, MessageCircle, Twitter } from "lucide-react";
+import { BadgeCheck, Bookmark, Briefcase, CalendarCheck, ExternalLink, Github, Globe, Linkedin, Lock, MapPin, MessageCircle, Twitter } from "lucide-react";
 import Avatar from "@/src/components/common/Avatar";
 import { EmptyState } from "@/src/components/feedback/StateViews";
-import DetailHeader, { DetailCard, Fact } from "@/src/components/public/DetailHeader";
+import { Columns, Facts, Pairs, Panel, Rows, Tags } from "@/src/components/public/blocks";
 import DetailLoading from "@/src/components/public/DetailLoading";
-import { Badge } from "@/src/components/ui/badge";
 import { Button, buttonVariants } from "@/src/components/ui/button";
 import { useGetSeekerByIdQuery, useGetCandidateEngagementQuery, useUpdateCandidateEngagementMutation } from "@/src/redux/features/seeker/seekerApi";
 import { useCreateConversationMutation } from "@/src/redux/features/conversations/conversationsApi";
@@ -17,6 +15,8 @@ import { toast } from "sonner";
 import { formatDate, formatEduYear } from "@/src/utils/helper";
 
 const SOCIAL_CONFIG = [{ key: "github", icon: Github, label: "GitHub" }, { key: "linkedin", icon: Linkedin, label: "LinkedIn" }, { key: "twitter", icon: Twitter, label: "Twitter" }];
+const LEVELS: Record<string, string> = { "entry-level": "Entry level", "mid-level": "Mid level", "senior-level": "Senior level", expert: "Expert" }, PLACES: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On site" };
+const monthOf = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 const web = (url?: string) => !!url && /^https?:\/\//i.test(url);
 
 export default function CandidateDetailsPage() {
@@ -52,36 +52,34 @@ export default function CandidateDetailsPage() {
 
   const links = [...SOCIAL_CONFIG.map((s) => ({ ...s, link: seeker.socialProfiles?.[s.key] })), { key: "portfolio", icon: Globe, label: "Portfolio", link: seeker.portfolio }].filter((s) => web(s.link));
   const start = seeker.availability && (seeker.availability === "immediately" ? "Can start now" : `Can start in ${seeker.availability.replace("-", " ")}`);
+  const name = seeker.userId?.name || "Name not shown", title = "font-bold wrap-break-word text-ink", note = "text-note text-ink-soft", text = "text-field whitespace-pre-line text-ink-soft";
   return (
     <div className="bg-canvas">
-      <DetailHeader back={{ href: "/candidates", label: "All candidates" }} title={seeker.userId?.name || "Name not shown"} subtitle={seeker.designation}
-        picture={<Avatar name={seeker.userId?.name} src={seeker.userId?.image} className="size-24 text-3xl" />}
-        facts={<>{seeker.userLocation && <Fact icon={MapPin}>{seeker.userLocation}</Fact>}{seeker.totalExperience && <Fact icon={Briefcase}>{seeker.totalExperience} of experience</Fact>}{start && <Fact icon={Clock}>{start}</Fact>}{seeker.jobType && <Fact icon={Laptop}><span className="capitalize">{seeker.jobType}</span></Fact>}</>}
-        actions={isRecruiter && !engagementError && <div role="group" aria-label="Candidate actions" className="flex flex-wrap gap-2.5">
-          <Button disabled={managing || !engagement} variant="outline" onClick={() => void changeEngagement(engagement?.status === "none" ? "save" : "remove")}><Bookmark />{engagement?.status === "none" ? "Save candidate" : "Remove from talent list"}</Button>
-          <Button disabled={managing || !engagement || engagement.status === "shortlisted"} variant="outline" onClick={() => void changeEngagement("shortlist")}>{engagement?.status === "shortlisted" ? "On talent shortlist" : "Shortlist talent"}</Button>
+      <section className="border-b border-line bg-white pt-10 pb-9"><div className="jh-container flex flex-wrap items-center gap-6">
+        <Avatar name={seeker.userId?.name} src={seeker.userId?.image} className="size-28" />
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-2 max-sm:basis-full"><h1 className="text-page leading-[1.15] font-bold tracking-[-.025em] wrap-break-word text-ink sm:text-title">{name}</h1>{seeker.designation && <p className="text-lg text-ink-soft">{seeker.designation}</p>}
+          <Facts items={[[MapPin, seeker.userLocation], [Briefcase, seeker.totalExperience && `${seeker.totalExperience} of experience`], [CalendarCheck, start]]} /></div>
+        {isRecruiter && !engagementError && <div role="group" aria-label="Candidate actions" className="flex flex-wrap gap-2.5">
           {engagement?.canMessage && <Button disabled={startingConversation} onClick={() => void startConversation()}><MessageCircle />Message</Button>}
-          {engagement?.application && <Link href="/recruiter/applicants" className={buttonVariants({ variant: "outline" })}>Manage job application</Link>}</div>}>
-        {isRecruiter && <p className="mt-5 text-sm text-ink-soft">{engagementError ? "Join or create a company to save and message candidates." : engagement && !engagement.canMessage ? "You can write to this person once they apply to one of your jobs and allow contact." : "Your talent list is shared with your team. Applications to your jobs are kept separately."}</p>}
-      </DetailHeader>
-      <div className="jh-container grid items-start gap-6 py-10 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
-          <DetailCard title="About"><p className="whitespace-pre-line leading-8 text-ink-soft">{seeker.aboutMe || "Nothing written yet."}</p></DetailCard>
-          {seeker.workExperiences?.length > 0 && <DetailCard title="Work experience"><ol className="space-y-7">{seeker.workExperiences.map((work: any, i: number) => (
-            <li key={i} className="relative pl-7 before:absolute before:left-0 before:top-2 before:size-3 before:rounded-full before:border-2 before:border-brand not-last:after:absolute not-last:after:left-[5px] not-last:after:top-6 not-last:after:-bottom-6 not-last:after:w-0.5 not-last:after:bg-line">
-              <div className="flex flex-wrap justify-between gap-x-4"><h3 className="font-semibold text-ink">{work.position}</h3><p className="text-sm text-ink-soft">{formatDate(work.durationFrom)} to {work.durationTo ? formatDate(work.durationTo) : "now"}</p></div><p className="text-sm text-ink-soft">{work.companyName}</p>
-              {work.responsibilities?.length > 0 && <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft marker:text-gray-400">{work.responsibilities.map((r: string, j: number) => <li key={j}>{r}</li>)}</ul>}</li>))}</ol></DetailCard>}
-          {seeker.recentProjects?.length > 0 && <DetailCard title="Projects"><ul className="space-y-6">{seeker.recentProjects.map((project: any, i: number) => { const link = project.link || project.live_url; return (
-            <li key={i}><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold text-ink">{project.projectName || project.project_name}</h3>{web(link) && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">Open project<ExternalLink aria-hidden="true" className="size-4" /></a>}</div>
-              {project.description && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink-soft">{project.description}</p>}</li>); })}</ul></DetailCard>}
-          {seeker.educations?.length > 0 && <DetailCard title="Education"><ul className="space-y-4">{seeker.educations.map((edu: any, i: number) => <li key={i}><p className="font-semibold text-ink">{edu.degree}</p><p className="text-sm text-ink-soft">{edu.school} · {formatEduYear(edu.year)}</p></li>)}</ul></DetailCard>}
-        </div>
+          <Button disabled={managing || !engagement || engagement.status === "shortlisted"} variant={engagement?.canMessage ? "outline" : "default"} onClick={() => void changeEngagement("shortlist")}>{engagement?.status === "shortlisted" ? "On talent shortlist" : "Shortlist talent"}</Button>
+          <Button disabled={managing || !engagement} variant="outline" onClick={() => void changeEngagement(engagement?.status === "none" ? "save" : "remove")}><Bookmark />{!engagement || engagement.status === "none" ? "Save" : "Remove from list"}</Button>
+          {engagement?.application && <Link href="/recruiter/applicants" className={buttonVariants({ variant: "outline" })}>See application</Link>}</div>}
+      </div></section>
+      <div className="jh-container pt-8 pb-18"><Columns main={<>
+        <Panel title="About"><p className="leading-relaxed whitespace-pre-line text-ink">{seeker.aboutMe || "Nothing written yet."}</p></Panel>
+        {seeker.workExperiences?.length > 0 && <Panel title="Work experience"><Rows className="*:first:pt-1 *:last:pb-0">{seeker.workExperiences.map((work: any, i: number) => <li key={i} className="space-y-1"><h3 className={title}>{work.position}{work.companyName && `, ${work.companyName}`}</h3><p className={note}>{formatDate(work.durationFrom)} to {work.durationTo ? formatDate(work.durationTo) : "now"}</p>
+          {work.responsibilities?.length === 1 ? <p className={text}>{work.responsibilities[0]}</p> : work.responsibilities?.length > 1 && <ul className="list-disc space-y-1 pl-5 text-field text-ink-soft">{work.responsibilities.map((item: string, j: number) => <li key={j}>{item}</li>)}</ul>}</li>)}</Rows></Panel>}
+        {seeker.recentProjects?.length > 0 && <Panel title="Projects"><Rows className="*:first:pt-1 *:last:pb-0">{seeker.recentProjects.map((project: any, i: number) => { const link = project.link || project.live_url; return (
+          <li key={i} className="space-y-1"><div className="flex flex-wrap items-center justify-between gap-x-4"><h3 className={title}>{project.projectName || project.project_name}</h3>{web(link) && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">Open project<ExternalLink aria-hidden="true" className="size-4" /></a>}</div>{project.description && <p className={text}>{project.description}</p>}</li>); })}</Rows></Panel>}
+        {seeker.educations?.length > 0 && <Panel title="Education"><Rows className="*:first:pt-1 *:last:pb-0">{seeker.educations.map((edu: any, i: number) => <li key={i} className="space-y-1"><h3 className={title}>{edu.degree}</h3><p className={note}>{[edu.school, formatEduYear(edu.year)].filter(Boolean).join(", ")}</p></li>)}</Rows></Panel>}
+      </>} side={<>
         {/* Private resumes are available only through authenticated application access. */}
-        <aside className="min-w-0 space-y-6">
-          {seeker.skills?.length > 0 && <DetailCard title="Skills"><BadgeList skills={(seeker.badges || []).map((badge: { skill: string }) => badge.skill)} /><ul className="mt-3 flex flex-wrap gap-2">{seeker.skills.map((skill: string) => <li key={skill}><Badge variant="secondary" className="px-3 py-1 text-sm">{skill}</Badge></li>)}</ul></DetailCard>}
-          {links.length > 0 && <DetailCard title="Links"><ul className="space-y-1">{links.map(({ key, icon: Icon, label, link }) => <li key={key}><a href={link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-brand-50 hover:text-brand"><Icon aria-hidden="true" className="size-4.5" />{label}<ExternalLink aria-hidden="true" className="ml-auto size-4 text-gray-400" /></a></li>)}</ul></DetailCard>}
-        </aside>
-      </div>
+        {seeker.skills?.length > 0 && <Panel title="Skills"><Tags variant="brand" items={seeker.skills} /></Panel>}
+        {seeker.badges?.length > 0 && <Panel title="Badges"><ul className="space-y-3.5">{seeker.badges.map((badge: { skill: string; earnedAt?: string }) => <li key={badge.skill} className="flex items-center gap-3"><span className="grid size-11.5 shrink-0 place-items-center rounded-full bg-brand-100 text-brand"><BadgeCheck aria-hidden="true" className="size-6" strokeWidth={1.8} /></span><div className="min-w-0"><p className="text-field font-bold text-ink">{badge.skill}</p><p className={note}>Passed on JobHub{badge.earnedAt && ` in ${monthOf(badge.earnedAt)}`}</p></div></li>)}</ul></Panel>}
+        {(seeker.experienceLevel || seeker.jobType) && <Panel title="Work details"><Pairs items={[["Level", LEVELS[seeker.experienceLevel]], ["Wants", PLACES[seeker.jobType]]]} /></Panel>}
+        {links.length > 0 && <Panel title="Links"><ul>{links.map(({ key, icon: Icon, label, link }) => <li key={key}><a href={link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 text-field font-medium text-ink hover:text-brand"><Icon aria-hidden="true" className="size-4.5" />{label}<ExternalLink aria-hidden="true" className="ml-auto size-4 text-ink-soft" /></a></li>)}</ul></Panel>}
+        <p className="flex gap-2.5 rounded-xl bg-brand-100 px-4 py-3.5 text-sm leading-normal font-medium text-brand-700"><Lock aria-hidden="true" className="size-4.75 shrink-0" />{isRecruiter && engagementError ? "Join or create a company to save and message candidates." : isRecruiter && engagement?.canMessage ? "Your talent list is shared with your team. Applications to your jobs are kept separately." : `Email and phone show after ${name.split(" ")[0]} applies to one of your jobs.`}</p>
+      </>} /></div>
     </div>
   );
 }

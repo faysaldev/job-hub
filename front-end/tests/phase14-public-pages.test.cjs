@@ -41,8 +41,8 @@ test("plans are listed from cheapest to custom, in plain words", async () => {
   assert.deepEqual(sortedPlans([{ priceCents: null }, { priceCents: 5900 }, { priceCents: 0 }]).map(({ priceCents }) => priceCents), [0, 5900, null]);
   assert.deepEqual([planPrice({ priceCents: 1900 }), planPrice({ priceCents: 1950 }), planPrice({ priceCents: null })], ["$19", "$19.50", "Custom"]);
   const limits = { activeJobs: 1, teamSeats: 100000, monthlyCredits: 5, skillTests: 0 };
-  assert.deepEqual(planPoints({ limits, features: ["Help by email"] }), ["1 open job", "Unlimited team seats", "5 weeks of promotion for a job each month", "Help by email"]);
-  assert.deepEqual(planPoints({ limits, features: ["5 sponsored credits"] }), ["1 open job", "Unlimited team seats", "5 sponsored credits"]);
+  assert.deepEqual(planPoints({ limits, features: ["Help by email"] }), ["1 open job", "Unlimited people in the team", "5 weeks of promotion for a job each month", "Help by email"]);
+  assert.deepEqual(planPoints({ limits, features: ["5 sponsored credits"] }), ["1 open job", "Unlimited people in the team", "5 sponsored credits"]);
 });
 test("questions are complete and asked once", async () => {
   const { FAQ, FIRST_QUESTIONS } = await import("../src/lib/faq.ts"), all = FAQ.flatMap(({ questions }) => questions);

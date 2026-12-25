@@ -6,29 +6,26 @@ export interface JobSearch {
   sort: string; page: number;
 }
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = 20;
 export const JOB_TYPES = [
-  { id: "full-time", label: "Full-time" }, { id: "part-time", label: "Part-time" }, { id: "freelance", label: "Freelance" },
+  { id: "full-time", label: "Full time" }, { id: "part-time", label: "Part time" }, { id: "freelance", label: "Freelance" },
   { id: "contract", label: "Contract" }, { id: "internship", label: "Internship" },
 ];
 export const LEVELS = [
   { id: "entry", label: "Entry level" }, { id: "junior", label: "Junior" }, { id: "mid", label: "Mid level" },
   { id: "senior", label: "Senior level" }, { id: "lead", label: "Lead" },
 ];
-export const WORK = [{ id: "remote", label: "Remote" }, { id: "hybrid", label: "Hybrid" }, { id: "onsite", label: "On-site" }];
+export const WORK = [{ id: "remote", label: "Remote" }, { id: "hybrid", label: "Hybrid" }, { id: "onsite", label: "On site" }];
 export const POSTED = [
   { id: "today", label: "Last 24 hours" }, { id: "3days", label: "Last 3 days" }, { id: "week", label: "Last 7 days" },
   { id: "2weeks", label: "Last 14 days" }, { id: "month", label: "Last 30 days" },
 ];
-export const SIZES = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"].map((id) => ({ id, label: `${id} people` }));
+/** "51-200" becomes "51 to 200 people". */
+export const peopleText = (size?: string | null) => !size ? "" : size.endsWith("+") ? `More than ${Number(size.slice(0, -1)).toLocaleString("en-US")} people` : `${size.replace(/\s*-\s*/, " to ")} people`;
+export const SIZES = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"].map((id) => ({ id, label: peopleText(id) }));
 export const SORTS = [
   { id: "newest", label: "Newest first" }, { id: "salary_high", label: "Highest pay" }, { id: "salary_low", label: "Lowest pay" },
 ];
-export const PAY_BANDS = [
-  { min: undefined, max: 30000 }, { min: 30000, max: 50000 }, { min: 50000, max: 75000 }, { min: 75000, max: 100000 },
-  { min: 100000, max: 150000 }, { min: 150000, max: undefined },
-];
-
 const MAX_PAY = 1_000_000_000;
 type Choice = { id: string; label: string };
 const known = (value: string | null, choices: Choice[]) => choices.some(({ id }) => id === value) ? value! : "";
@@ -116,9 +113,5 @@ export const activeFilters = (search: JobSearch, categoryName?: string, subcateg
   for (const id of search.sizes) add(`size-${id}`, labelOf(SIZES, id), { sizes: toggled(search.sizes, id) });
   return active;
 };
-/** "Showing 11–12 of 12 jobs" */
-export const showingText = (page: number, shown: number, total: number) => {
-  if (!total || !shown) return "No jobs found";
-  const first = (page - 1) * PAGE_SIZE + 1, noun = total === 1 ? "job" : "jobs";
-  return shown === total ? `Showing all ${total} ${noun}`.replace("all 1 job", "1 job") : `Showing ${first}–${first + shown - 1} of ${total} ${noun}`;
-};
+/** "33 jobs match" */
+export const matchText = (total: number) => total ? `${total.toLocaleString("en-US")} ${total === 1 ? "job matches" : "jobs match"}` : "No jobs found";

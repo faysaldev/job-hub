@@ -1,17 +1,14 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
-/** The top of a job, company or candidate page: picture, name, facts and the main actions. */
-export default function DetailHeader({ back, picture, title, subtitle, badges, facts, actions, cover, children }: { cover?: ReactNode; back: { href: string; label: string }; picture: ReactNode; title: string; subtitle?: ReactNode; badges?: ReactNode; facts?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+/** The top of a job or company page: a wide band, the logo over its edge, name, facts and the main actions. */
+export default function DetailHeader({ cover, picture, title, badge, subtitle, facts, actions, children }: { cover: ReactNode; picture: ReactNode; title: string; badge?: ReactNode; subtitle?: ReactNode; facts?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="border-b border-line bg-white pt-6 pb-10"><div className="jh-container jh-rise">
-      <Link href={back.href} className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-ink-soft hover:text-brand"><ArrowLeft aria-hidden="true" className="size-4" />{back.label}</Link>
-      {cover && <div className="h-32 overflow-hidden rounded-3xl sm:h-48">{cover}</div>}
-      <div className={`flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between ${cover ? "px-1 sm:px-8" : ""}`}>
-        <div className="flex min-w-0 flex-col gap-5 sm:flex-row">{cover ? <div className="relative -mt-12 w-fit shrink-0 self-start rounded-3xl bg-white p-1.5 shadow-lg">{picture}</div> : picture}<div className={`min-w-0 ${cover ? "sm:pt-5" : ""}`}><h1 className="text-3xl font-semibold tracking-tight wrap-break-word text-ink sm:text-4xl">{title}</h1>{subtitle && <div className="mt-1.5 text-lg text-ink-soft">{subtitle}</div>}
-          {facts && <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">{facts}</ul>}{badges && <div className="mt-4 flex flex-wrap gap-2">{badges}</div>}</div></div>
-        {actions && <div className={`flex shrink-0 flex-wrap gap-2.5 ${cover ? "lg:pt-6" : ""}`}>{actions}</div>}
+    <section className="border-b border-line bg-white pt-5 pb-7"><div className="jh-container">
+      <div className="h-42.5 overflow-hidden rounded-3xl">{cover}</div>
+      <div className="relative -mt-10 flex flex-col items-start gap-x-5.5 gap-y-4 px-1 sm:flex-row sm:flex-wrap sm:px-7">
+        <div className="rounded-[calc(27px*var(--jh-corner))] border-5 border-white bg-white">{picture}</div>
+        <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-2 max-sm:basis-auto sm:pt-14.5"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="min-w-0 text-page font-bold tracking-[-.025em] wrap-break-word text-ink sm:text-4xl sm:leading-[1.15]">{title}</h1>{badge}</div>{subtitle}{facts}</div>
+        {actions && <div className="flex flex-wrap gap-2.5 sm:pt-15.5">{actions}</div>}
       </div>{children}
     </div></section>
   );

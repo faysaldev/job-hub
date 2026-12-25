@@ -3,46 +3,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, BadgeCheck, MapPin, Search, Users, X } from "lucide-react";
-import CompanyCover from "@/src/components/common/CompanyCover";
-import CompanyLogo from "@/src/components/common/CompanyLogo";
+import { Search, X } from "lucide-react";
 import { Skeleton } from "@/src/components/feedback/LoadingStates";
 import { EmptyState, ErrorState } from "@/src/components/feedback/StateViews";
+import { tileGrid } from "@/src/components/jobs/JobTile";
 import Pager from "@/src/components/matching/Pager";
-import PublicPage, { Mark, PageHero } from "@/src/components/public/PublicPage";
-import { Stars } from "@/src/components/reviews/Stars";
-import { Badge } from "@/src/components/ui/badge";
+import { Intro } from "@/src/components/public/blocks";
+import CompanyTile from "@/src/components/public/CompanyTile";
+import PublicPage from "@/src/components/public/PublicPage";
+import SearchFrame, { IconField } from "@/src/components/public/SearchFrame";
 import { Button } from "@/src/components/ui/button";
-import { Input } from "@/src/components/ui/input";
+import { Checkbox } from "@/src/components/ui/checkbox";
 import { NativeSelect } from "@/src/components/ui/native-select";
-import { FUNDING_STAGES, type FundingStage } from "@/src/lib/companyInsights";
+import { FUNDING_STAGES } from "@/src/lib/companyInsights";
 import { COMPANY_SIZES, companyFilters, companyPath, companyRequest, readCompanySearch, type CompanySearch } from "@/src/lib/companySearch";
+import { peopleText } from "@/src/lib/jobSearch";
 import { INDUSTRIES } from "@/src/lib/profileRules";
 import { useGetAllCompaniesQuery } from "@/src/redux/features/company/companyApi";
-
-function CompanyCard({ company }: { company: any }) {
-  const reviews = company.reviewStats?.reviews || 0;
-  return (
-    <Link href={`/company/${company._id}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg">
-      <CompanyCover name={company.companyName} className="h-20" />
-      <div className="flex flex-1 flex-col px-6 pb-5">
-        <div className="flex items-end justify-between gap-3"><CompanyLogo name={company.companyName} src={company.companyLogo} className="relative -mt-8 size-16 rounded-2xl text-2xl ring-4 ring-white" />
-          {company.openJobs > 0 && <Badge variant="brand">{company.openJobs} open {company.openJobs === 1 ? "job" : "jobs"}</Badge>}</div>
-        <h3 className="mt-3.5 flex items-center gap-1.5 text-lg font-semibold tracking-tight text-ink group-hover:text-brand"><span className="truncate">{company.companyName}</span>{company.verification?.status === "verified" && <BadgeCheck role="img" aria-label="Verified" className="size-5 shrink-0 text-brand" />}</h3>
-        {company.industries && <p className="truncate text-sm text-ink-soft">{company.industries}</p>}
-        {(reviews > 0 || company.startup) && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-          {reviews > 0 && <span className="inline-flex items-center gap-1.5"><Stars value={company.reviewStats.average || 0} size={14} /><span className="font-medium text-ink">{company.reviewStats.average?.toFixed(1)}</span>({reviews} {reviews === 1 ? "review" : "reviews"})</span>}
-          {company.startup && <Badge variant="secondary">Startup · {FUNDING_STAGES[company.startup.stage as FundingStage]}</Badge>}</div>}
-        {company.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-ink-soft">{company.description}</p>}
-        <ul className="mt-4 mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
-          {company.companyLocation && <li className="flex min-w-0 items-center gap-1.5"><MapPin aria-hidden="true" className="size-4 shrink-0 text-gray-400" /><span className="truncate">{company.companyLocation}</span></li>}
-          {company.companySize && <li className="flex items-center gap-1.5"><Users aria-hidden="true" className="size-4 shrink-0 text-gray-400" />{company.companySize} employees</li>}
-        </ul>
-        <p className="mt-auto flex items-center justify-between border-t border-line pt-4 text-sm font-semibold text-ink">View company<ArrowRight aria-hidden="true" className="size-4 text-brand transition group-hover:translate-x-1" /></p>
-      </div>
-    </Link>
-  );
-}
+import type { DiscoveryCompany } from "@/src/redux/features/generals/generalsApi";
 
 /** `first` is the answer to one search, read on the server. `key` says for which. */
 const CompaniesPage = ({ first }: { first?: { key: string; data: unknown } }) => {
@@ -57,31 +35,32 @@ const CompaniesPage = ({ first }: { first?: { key: string; data: unknown } }) =>
   const { currentData, isFetching: fetching, isError: failed, refetch } = useGetAllCompaniesQuery(companyRequest(search));
   const response = currentData ?? (first?.key === companyPath(search) ? { data: first.data } as NonNullable<typeof currentData> : undefined);
   const isFetching = fetching && !response, isError = failed && !response;
-  const companies = response?.data?.companies || [];
+  const companies = (response?.data?.companies || []) as DiscoveryCompany[];
   const total = response?.data?.pagination?.total ?? companies.length;
   const active = companyFilters(search), clear = () => { setWords(""); window.history.pushState(null, "", "/companies"); };
-  const select = "h-10 w-auto max-w-full rounded-(--jh-button-radius)";
   return (
     <PublicPage className="bg-canvas">
-      <PageHero title={<>See what a <Mark>company</Mark> is like first</>}>Compare open jobs, team sizes and what people say about working there.</PageHero>
-      <div className="jh-container pb-20">
-        <form role="search" onSubmit={(event) => { event.preventDefault(); update({ q: words.trim() }); }} className="jh-search relative z-10 mx-auto -mt-14 flex max-w-2xl items-center gap-2 rounded-(--jh-button-radius) border border-line bg-white p-2 shadow-lg">
-          <Search aria-hidden="true" className="ml-3 size-4.5 shrink-0 text-ink-soft" /><Input type="search" placeholder="Company name or place" aria-label="Search companies" maxLength={120} className="flex-1 bg-transparent px-1 shadow-none" value={words} onChange={(event) => setWords(event.target.value)} /><Button type="submit">Search</Button></form>
-        <div className="mt-10 mb-5 flex flex-wrap items-center gap-3">
-          <h2 aria-live="polite" className="mr-auto text-lg font-semibold text-ink max-lg:w-full">{isFetching ? "Loading companies" : isError ? "Companies" : `${total} ${total === 1 ? "company" : "companies"}`}</h2>
-          <NativeSelect aria-label="Filter by industry" className={select} value={search.industry} onChange={(event) => update({ industry: event.target.value })}><option value="">All industries</option>{INDUSTRIES.map((industry) => <option key={industry} value={industry}>{industry}</option>)}</NativeSelect>
-          <NativeSelect aria-label="Filter by company size" className={select} value={search.size} onChange={(event) => update({ size: event.target.value })}><option value="">All sizes</option>{COMPANY_SIZES.map((size) => <option key={size} value={size}>{size} employees</option>)}</NativeSelect>
-          <NativeSelect aria-label="Filter by startup stage" className={select} value={search.startup} onChange={(event) => update({ startup: event.target.value })}><option value="">Startups and others</option><option value="any">All startups</option>{Object.entries(FUNDING_STAGES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect>
-        </div>
-        {active.length > 0 && <ul aria-label="Active filters" className="mb-6 flex flex-wrap items-center gap-2">
-          {active.map(({ key, label }) => <li key={key}><button type="button" onClick={() => update({ [key]: "" })} aria-label={`Remove filter ${label}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-brand-50 px-3 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-100">{label}<X aria-hidden="true" className="size-3.5" /></button></li>)}
-          <li><button type="button" onClick={clear} className="px-2 text-sm font-semibold text-brand hover:underline">Clear filters</button></li></ul>}
-        {isFetching ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-72" />)}</div>
+      <Intro title="Find a company you would join" text="Read what people say, see the open jobs and follow the ones you like.">
+        <SearchFrame label="Search companies" onSubmit={() => update({ q: words.trim() })} className="mt-3.5 max-w-225">
+          <IconField icon={Search} label="Company name" type="search" maxLength={120} value={words} onChange={(event) => setWords(event.target.value)} className="flex-[2_1_220px]" />
+          <NativeSelect aria-label="Industry" className="flex-[1_1_160px] sm:w-auto" value={search.industry} onChange={(event) => update({ industry: event.target.value })}><option value="">All industries</option>{INDUSTRIES.map((industry) => <option key={industry} value={industry}>{industry}</option>)}</NativeSelect>
+          <NativeSelect aria-label="Company size" className="flex-[1_1_130px] sm:w-auto" value={search.size} onChange={(event) => update({ size: event.target.value })}><option value="">Any size</option>{COMPANY_SIZES.map((size) => <option key={size} value={size}>{peopleText(size)}</option>)}</NativeSelect>
+          <Button size="lg" type="submit">Search</Button></SearchFrame>
+      </Intro>
+      <section aria-label="Companies" className="pt-10 pb-18"><div className="jh-container flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h2 aria-live="polite" className="text-lg leading-snug font-bold tracking-[-.015em] text-ink">{isFetching ? "Loading companies" : isError ? "Companies" : `${total} ${total === 1 ? "company" : "companies"}`}</h2>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5"><label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-field font-medium text-ink"><Checkbox checked={!!search.hiring} onCheckedChange={() => update({ hiring: search.hiring ? "" : "true" })} />With open jobs only</label>
+            <NativeSelect aria-label="Startup stage" className="w-auto" value={search.startup} onChange={(event) => update({ startup: event.target.value })}><option value="">Startups and others</option><option value="any">All startups</option>{Object.entries(FUNDING_STAGES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></div></div>
+        {active.length > 0 && <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
+          {active.map(({ key, label }) => <li key={key}><button type="button" onClick={() => update({ [key]: "" })} aria-label={`Remove filter ${label}`} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-brand-200 bg-brand-100 px-3 text-note font-bold text-brand-700 transition-colors hover:border-brand-300">{label}<X aria-hidden="true" className="size-3.5" /></button></li>)}
+          <li><button type="button" onClick={clear} className="cursor-pointer px-2 text-sm font-bold text-brand-700 hover:underline">Clear all</button></li></ul>}
+        {isFetching ? <div className={tileGrid}>{[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-88" />)}</div>
           : isError ? <ErrorState description="Company profiles could not be loaded." onRetry={() => void refetch()} />
-            : companies.length > 0 ? <><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{companies.map((company: any, index: number) => <div key={company._id} className="jh-rise" style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}><CompanyCard company={company} /></div>)}</div>
-              <div className="mt-6"><Pager pagination={response?.data?.pagination} busy={isFetching} onPage={(page) => update({ page })} /></div></>
-              : <EmptyState title="No companies found" description="Try another name or fewer filters.">{active.length > 0 && <Button variant="outline" onClick={clear}>Clear filters</Button>}</EmptyState>}
-      </div>
+            : companies.length > 0 ? <><ul className={tileGrid}>{companies.map((company) => <li key={company._id}><CompanyTile company={company} /></li>)}</ul>
+              <Pager pagination={response?.data?.pagination} busy={isFetching} onPage={(page) => update({ page })} /></>
+              : <EmptyState title="No companies found" description="Try another name or fewer filters.">{active.length + Number(!!search.hiring) > 0 && <Button variant="outline" onClick={clear}>Clear all filters</Button>}</EmptyState>}
+      </div></section>
     </PublicPage>
   );
 };

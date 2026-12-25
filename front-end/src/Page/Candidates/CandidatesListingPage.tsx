@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Briefcase, Clock, Laptop, MapPin, Search } from "lucide-react";
+import { BadgeCheck, Briefcase, CalendarCheck, MapPin, Search } from "lucide-react";
 import Avatar from "@/src/components/common/Avatar";
 import { Skeleton } from "@/src/components/feedback/LoadingStates";
 import { EmptyState, ErrorState } from "@/src/components/feedback/StateViews";
+import { FilterChoice, FilterGroup } from "@/src/components/jobs/JobFilters";
 import Pager from "@/src/components/matching/Pager";
-import { Fact } from "@/src/components/public/DetailHeader";
-import { Mark, PageHero } from "@/src/components/public/PublicPage";
-import { Badge } from "@/src/components/ui/badge";
+import { Facts, Intro, Tags } from "@/src/components/public/blocks";
+import SearchFrame, { IconField } from "@/src/components/public/SearchFrame";
 import { Button, buttonVariants } from "@/src/components/ui/button";
-import { Checkbox } from "@/src/components/ui/checkbox";
 import type { Paging } from "@/src/redux/features/matching/matchingApi";
 import { useGetAllSeekersQuery } from "@/src/redux/features/seeker/seekerApi";
 
@@ -31,39 +30,23 @@ const FILTER_OPTIONS = {
   jobType: [
     { label: "Remote", value: "remote" },
     { label: "Hybrid", value: "hybrid" },
-    { label: "On-site", value: "onsite" },
+    { label: "On site", value: "onsite" },
   ],
 };
 
-function FilterGroup({
-  title,
-  options,
-  active,
-  onChange,
-}: {
-  title: string;
-  options: { label: string; value: string }[];
-  active: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <div role="group" aria-label={title}><h3 className="mb-1.5 text-sm font-semibold text-ink">{title}</h3>
-      {options.map(({ label, value }) => <label key={value} className="flex min-h-8 cursor-pointer items-center gap-2.5 text-sm text-ink-soft hover:text-ink"><Checkbox checked={active === value} onCheckedChange={() => onChange(value)} aria-label={label} />{label}</label>)}</div>
-  );
-}
+const GROUPS = [["experienceLevel", "Experience"], ["availability", "Can start"], ["jobType", "Workplace"]] as const;
+const startText = (value?: string) => !value ? "" : value === "immediately" ? "Right away" : `In ${value.replace("-", " ")}`;
 
-function CandidateCard({ candidate }: { candidate: any }) {
-  const skills: string[] = candidate.skills || [], name = candidate.userId?.name || "Name not shown";
+interface Candidate { _id: string; designation?: string; userLocation?: string; totalExperience?: string; availability?: string; skills?: string[]; badges?: Array<{ skill: string }>; userId?: { name?: string; image?: string } }
+function CandidateCard({ candidate }: { candidate: Candidate }) {
+  const name = candidate.userId?.name || "Name not shown";
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <div className="flex items-center gap-4"><Avatar name={candidate.userId?.name} src={candidate.userId?.image} /><div className="min-w-0"><h3 className="truncate text-lg font-semibold text-ink">{name}</h3>{candidate.designation && <p className="truncate text-sm text-ink-soft">{candidate.designation}</p>}</div></div>
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink-soft">
-        {candidate.userLocation && <Fact icon={MapPin}>{candidate.userLocation}</Fact>}{candidate.totalExperience && <Fact icon={Briefcase}>{candidate.totalExperience} of experience</Fact>}
-        {candidate.availability && <Fact icon={Clock}>{candidate.availability === "immediately" ? "Can start now" : `Can start in ${candidate.availability.replace("-", " ")}`}</Fact>}{candidate.jobType && <Fact icon={Laptop}><span className="capitalize">{candidate.jobType}</span></Fact>}
-      </ul>
-      {candidate.aboutMe && <p className="mt-4 line-clamp-2 text-sm leading-6 text-ink-soft">{candidate.aboutMe}</p>}
-      {skills.length > 0 && <ul aria-label="Skills" className="mt-4 mb-6 flex flex-wrap gap-1.5">{skills.slice(0, 5).map((s) => <li key={s}><Badge variant="secondary">{s}</Badge></li>)}{skills.length > 5 && <li><Badge variant="secondary">+{skills.length - 5}</Badge></li>}</ul>}
-      <Link href={`/candidates/${candidate._id}`} aria-label={`View the profile of ${name}`} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-auto w-full" })}>View profile</Link>
+    <article className="flex h-full flex-col gap-3.5 rounded-2xl border border-line bg-white p-6 shadow-sm transition hover:border-line-strong hover:shadow-lg">
+      <div className="flex items-center gap-3.5"><Avatar name={candidate.userId?.name} src={candidate.userId?.image} className="size-15" /><div className="min-w-0"><h3 className="text-lg leading-snug font-bold wrap-break-word text-ink"><Link href={`/candidates/${candidate._id}`} className="hover:text-brand">{name}</Link></h3>{candidate.designation && <p className="line-clamp-2 text-note text-ink-soft">{candidate.designation}</p>}</div></div>
+      <Facts items={[[MapPin, candidate.userLocation], [Briefcase, candidate.totalExperience], [CalendarCheck, startText(candidate.availability)]]} />
+      <Tags label="Skills" items={candidate.skills} max={5} />
+      {!!candidate.badges?.length && <p className="flex items-center gap-1.5 text-note text-ink"><BadgeCheck aria-hidden="true" className="size-4.25 shrink-0 text-brand" />Passed the {candidate.badges[0].skill} test{candidate.badges.length > 1 && ` and ${candidate.badges.length - 1} more`}</p>}
+      <Link href={`/candidates/${candidate._id}`} aria-label={`View the profile of ${name}`} className={buttonVariants({ variant: "outline", className: "mt-auto w-full" })}>View profile</Link>
     </article>
   );
 }
@@ -85,7 +68,8 @@ export default function CandidatesListingPage() {
     search: searchQuery,
     ...filters,
   });
-  const seekers = seekersData?.data?.seekers || [];
+  const answer = seekersData?.data as { seekers?: Candidate[]; counts?: Record<string, Record<string, number>>; pagination?: Paging } | undefined;
+  const seekers = answer?.seekers || [], total = answer?.pagination?.total ?? seekers.length;
 
 
   const handleFilterChange = (key: string, value: string) => {
@@ -110,29 +94,23 @@ export default function CandidatesListingPage() {
   };
 
   const chosen = !!searchQuery || Object.values(filters).some(Boolean);
-  const search = (event: React.FormEvent) => { event.preventDefault(); setSearchQuery(searchInput.trim()); setPage(1); };
   return (
     <div className="bg-canvas">
-      <PageHero title={<>Find <Mark>people</Mark> open to work</>}>Profiles from people who chose to be found. Search by name, role or skill.</PageHero>
-      <div role="region" aria-label="Candidate search results" id="candidate-results" className="jh-container scroll-mt-20 pb-20">
-        <form role="search" onSubmit={search} className="jh-search relative z-10 mx-auto -mt-14 flex max-w-2xl items-center gap-2 rounded-(--jh-button-radius) border border-line bg-white p-2 shadow-lg">
-          <Search aria-hidden="true" className="ml-3 size-4 shrink-0 text-ink-soft" /><input className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink placeholder:text-ink-soft" type="search" aria-label="Search candidates" placeholder="Name, role or skill" maxLength={120} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} /><Button type="submit">Search</Button></form>
-        <div className="mt-12 grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="space-y-5">
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-semibold text-ink">Filters</h2><Button variant="ghost" size="sm" className="-mr-3" disabled={!chosen} onClick={clearFilters}>Clear</Button></div>
-              <div className="mt-3 grid gap-6 sm:grid-cols-3 lg:grid-cols-1">
-                <FilterGroup title="Experience" options={FILTER_OPTIONS.experienceLevel} active={filters.experienceLevel} onChange={(v) => handleFilterChange("experienceLevel", v)} />
-                <FilterGroup title="Can start" options={FILTER_OPTIONS.availability} active={filters.availability} onChange={(v) => handleFilterChange("availability", v)} />
-                <FilterGroup title="Workplace" options={FILTER_OPTIONS.jobType} active={filters.jobType} onChange={(v) => handleFilterChange("jobType", v)} /></div></div>
-            <div className="rounded-2xl border border-line bg-white p-5 shadow-sm max-lg:hidden"><h2 className="font-semibold text-ink">Hiring for a role?</h2><p className="mt-2 text-sm leading-6 text-ink-soft">Post the job and let people come to you as well.</p><Link href="/employers" className={buttonVariants({ size: "sm", className: "mt-4" })}>For employers</Link></div>
-          </aside>
-          <div className="min-w-0">
-            {isLoading ? <div className="grid gap-5 md:grid-cols-2">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-60" />)}</div>
-              : isError ? <ErrorState description="Candidate profiles could not be loaded." onRetry={() => void refetch()} />
-                : seekers.length > 0 ? <><div className={`grid gap-5 md:grid-cols-2 ${isFetching ? "opacity-70" : ""}`}>{seekers.map((s: any, index: number) => <div key={s._id} className="jh-rise" style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}><CandidateCard candidate={s} /></div>)}</div>
-                  <div className="mt-6"><Pager pagination={(seekersData?.data as { pagination?: Paging } | undefined)?.pagination} busy={isFetching} onPage={(next) => { setPage(next); document.getElementById("candidate-results")?.scrollIntoView(); }} /></div></>
-                  : <EmptyState title="No candidates found" description="Try another word or fewer filters.">{chosen && <Button variant="outline" onClick={clearFilters}>Clear filters</Button>}</EmptyState>}
-          </div>
+      <Intro title="Find people open to work" text="Everyone here chose to be found. Search by role, skill or name.">
+        <SearchFrame label="Search candidates" onSubmit={() => { setSearchQuery(searchInput.trim()); setPage(1); }} className="mt-3.5 max-w-160">
+          <IconField icon={Search} label="Role or skill" type="search" maxLength={120} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} className="flex-[1_1_240px]" /><Button size="lg" type="submit">Search</Button></SearchFrame></Intro>
+      <div role="region" aria-label="Candidate search results" id="candidate-results" className="jh-container grid scroll-mt-16 items-start gap-6 pt-10 pb-18 lg:grid-cols-[288px_minmax(0,1fr)]">
+        <aside aria-label="Candidate filters" className="flex flex-col gap-5.5 rounded-2xl border border-line bg-white p-6 shadow-sm"><div className="flex items-center justify-between"><h2 className="text-lg leading-snug font-bold tracking-[-.015em] text-ink">Filters</h2>{chosen && <button type="button" onClick={clearFilters} className="cursor-pointer text-sm font-bold text-brand-700 hover:underline">Clear all</button>}</div>
+          <div className="grid gap-5.5 sm:max-lg:grid-cols-3">{GROUPS.map(([key, title]) => <FilterGroup key={key} title={title}>{FILTER_OPTIONS[key].map(({ label, value }) =>
+            <FilterChoice key={value} label={label} count={answer?.counts ? answer.counts[key]?.[value] || 0 : undefined} checked={filters[key] === value} onToggle={() => handleFilterChange(key, value)} />)}</FilterGroup>)}</div></aside>
+        <div className="flex min-w-0 flex-col gap-4.5">
+          <p aria-live="polite" className="text-lg leading-snug font-bold text-ink">{isLoading ? "Loading…" : isError ? "People" : `${total} ${total === 1 ? "person" : "people"}`}</p>
+          {isLoading ? <div className="grid gap-4.5 md:grid-cols-2">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-60" />)}</div>
+            : isError ? <ErrorState description="Candidate profiles could not be loaded." onRetry={() => void refetch()} />
+              : seekers.length > 0 ? <><ul className={`grid gap-4.5 md:grid-cols-2 ${isFetching ? "opacity-70" : ""}`}>{seekers.map((candidate) => <li key={candidate._id}><CandidateCard candidate={candidate} /></li>)}</ul>
+                <Pager pagination={answer?.pagination} busy={isFetching} onPage={(next) => { setPage(next); document.getElementById("candidate-results")?.scrollIntoView(); }} /></>
+                : <EmptyState title="Nobody found" description="Try another word or fewer filters.">{chosen && <Button variant="outline" onClick={clearFilters}>Clear all filters</Button>}</EmptyState>}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-6"><div className="space-y-0.5"><p className="text-prose leading-snug font-bold text-ink">Looking for someone now?</p><p className="text-note text-ink-soft">Post the job and let people come to you as well.</p></div><Link href="/recruiter/create-job" className={buttonVariants()}>Post a job</Link></div>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
+import { Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import ReportButton from "@/src/components/jobs/ReportJobButton";
@@ -52,12 +53,16 @@ export default function BoothChat({ boothId, company, phase }: { boothId: string
     try { await remove(id).unwrap(); removed.current.add(id); add([]); } catch (error: unknown) { toast.error(apiErrorMessage(error, "The message was not removed")); }
   };
   if (failed && !page) return <p role="alert" className="text-sm text-red-700">The chat could not be loaded. <button type="button" className="underline" onClick={() => void refresh()}>Retry</button></p>;
-  return <section aria-label={`Chat with ${company}`} className="rounded-lg border border-line"><ol ref={list} aria-live="polite" onScroll={(event) => { const box = event.currentTarget; stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60; }} className="max-h-96 min-h-32 space-y-3 overflow-y-auto p-4">
-    {page?.hasMore && <li className="text-center"><button type="button" className="text-sm font-medium text-ink underline" onClick={() => void older()}>Show earlier messages</button></li>}
-    {page && !messages.length && <li className="py-6 text-center text-sm text-ink-soft">{page.phase === "upcoming" ? "The chat opens when the event starts." : page.phase === "past" ? "No messages were written." : "No messages yet. Ask the first question."}</li>}
-    {messages.map((message) => <li key={message._id} className="text-sm"><p className="text-xs text-ink-soft"><strong className={message.staff ? "text-ink" : "text-ink"}>{message.mine ? "You" : message.name}</strong>{message.staff && !message.mine && " · works here"} · {new Date(message.createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
-      {(message.mine || page?.canModerate) && <button type="button" className="ml-2 underline hover:text-ink" onClick={() => void drop(message._id)}>Remove</button>}</p><p className="mt-0.5 whitespace-pre-wrap break-words text-ink">{message.text}</p>
-      {!message.mine && !page?.canModerate && <ReportButton targetId={message._id} targetKind="event-message" light />}</li>)}</ol>
-    {page?.canWrite && <form onSubmit={submit} className="flex gap-2 border-t border-line p-3"><label className="sr-only" htmlFor={`chat-${boothId}`}>Message to {company}</label><Input className="mt-0" id={`chat-${boothId}`} maxLength={1000} autoComplete="off" placeholder="Everyone in this booth can read it" value={text} onChange={(event) => setText(event.target.value)} />
-      <Button disabled={sending || !text.trim()}>Send</Button></form>}</section>;
+  const small = "text-note text-ink-soft";
+  return <section aria-label={`Chat with ${company}`} className="flex flex-col gap-5 border-t border-line"><ol ref={list} aria-live="polite" tabIndex={0} aria-label="Messages" onScroll={(event) => { const box = event.currentTarget; stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60; }} className="flex h-110 flex-col gap-4 overflow-y-auto pt-5 *:first:mt-auto">
+    {page?.hasMore && <li className="text-center"><button type="button" className="min-h-8 cursor-pointer text-sm font-bold text-brand-700 hover:underline" onClick={() => void older()}>Show earlier messages</button></li>}
+    {page && !messages.length && <li className="py-6 text-center text-field text-ink-soft">{page.phase === "upcoming" ? "The chat opens when the event starts." : page.phase === "past" ? "No messages were written." : "No messages yet. Ask the first question."}</li>}
+    {messages.map((message) => <li key={message._id} className={`flex flex-col gap-1 ${message.mine ? "items-end" : "items-start"}`}>
+      <p className={`max-w-[78%] px-4 py-3 text-field leading-normal wrap-break-word whitespace-pre-wrap ${message.mine ? "rounded-2xl rounded-br-sm bg-brand text-white" : "rounded-2xl rounded-bl-sm bg-gray-100 text-ink"}`}>{message.text}</p>
+      <div className={`flex flex-wrap items-center gap-x-3 ${small}`}><p>{message.mine ? "You" : message.name}{message.staff && !message.mine && `, from ${company}`}, {new Date(message.createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
+        {(message.mine || page?.canModerate) && <button type="button" className="cursor-pointer font-medium hover:text-ink hover:underline" onClick={() => void drop(message._id)}>Remove</button>}
+        {!message.mine && !page?.canModerate && <ReportButton targetId={message._id} targetKind="event-message" light />}</div></li>)}</ol>
+    {page?.canWrite && <form onSubmit={submit} className="flex items-center gap-2.5"><Input aria-label={`Message to ${company}`} maxLength={1000} autoComplete="off" placeholder="Write to the booth" value={text} onChange={(event) => setText(event.target.value)} />
+      <Button type="submit" size="icon" loading={sending} disabled={!text.trim()} aria-label="Send message">{!sending && <Send />}</Button></form>}
+    {page?.canWrite && <p className={`-mt-2 ${small}`}>Everyone at this booth can read it.</p>}</section>;
 }

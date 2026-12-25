@@ -25,11 +25,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--jh-brand) 20%, transparent);
 }
 :is(input, select, textarea, [role="combobox"])[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--jh-danger) 18%, transparent); }
-/* A search bar is one frame around several fields, so the frame shows the focus for all of them. */
+/* A search bar is one frame around several fields, so the frame shows the focus for all of its fields. */
 .jh-search { transition: border-color var(--jh-speed) var(--jh-ease), box-shadow var(--jh-speed) var(--jh-ease); }
 .jh-search:has(:is(input, select):focus-visible) { border-color: var(--jh-brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--jh-brand) 16%, transparent), var(--jh-shadow-raised); }
-.jh-search :is(input, select) { border: 0; }
-.jh-search :is(input, select):focus-visible { box-shadow: none; }
 
 /* Every plain field gets the same corners as the shared ones. No layer: this has to beat a page's own corner classes. */
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { border-radius: var(--jh-control-radius); }
@@ -51,36 +49,8 @@ select:not([multiple]) {
 /* Landing page and public pages */
 [data-reveal] { transition: opacity .7s var(--jh-ease), transform .7s var(--jh-ease); }
 [data-reveal="waiting"] { opacity: 0; transform: translateY(32px); }
-.jh-word { transition: opacity .5s var(--jh-ease); }
-.jh-word[data-dim] { opacity: .28; }
-.jh-float { animation: float 7s ease-in-out infinite alternate; }
 .jh-mark { position: relative; z-index: 0; display: inline-block; padding: 0 .16em; color: white; white-space: nowrap; }
 .jh-mark::before { content: ""; position: absolute; z-index: -1; inset: .06em 0 -.1em; border-radius: calc(6px * var(--jh-corner)); background: var(--jh-brand); transform-origin: left; animation: mark .6s var(--jh-ease) both; }
-/* The marked word of the first heading changes three times and then stays. */
-.jh-words { display: inline-grid; overflow: hidden; vertical-align: bottom; text-align: center; }
-.jh-words > span { grid-area: 1 / 1; opacity: 0; animation: word-pass 2.4s var(--jh-ease) both; }
-.jh-words > :first-child { animation-name: word-leave; }
-.jh-words > :nth-child(2) { animation-delay: 2.1s; }
-.jh-words > :nth-child(3) { animation-delay: 4.2s; }
-.jh-words > :last-child { animation: word-arrive .6s var(--jh-ease) 6.3s both; }
-/* Rows that run past */
-.jh-run { display: flex; width: max-content; animation: run 60s linear infinite; }
-.jh-run-back { animation-direction: reverse; }
-.jh-marquee[data-paused] .jh-run, .jh-marquee:hover .jh-run, .jh-marquee:focus-within .jh-run { animation-play-state: paused; }
-/* Small movements inside a picture while its card is pointed at or reached with the keyboard */
-[class*="jh-art-"] { transform-box: fill-box; transition: transform .6s var(--jh-ease); }
-.jh-art-grow { transform-origin: left; }
-.jh-art-rise { transform-origin: bottom; }
-.jh-art-turn, .jh-art-tilt, .jh-art-pulse { transform-origin: center; }
-.group:is(:hover, :focus-visible) .jh-art-grow { transform: scaleX(1.7); }
-.group:is(:hover, :focus-visible) .jh-art-rise { transform: scaleY(1.12); }
-.group:is(:hover, :focus-visible) .jh-art-slide { transform: translate(-8px, -6px); }
-.group:is(:hover, :focus-visible) .jh-art-turn { transform: rotate(90deg); }
-.group:is(:hover, :focus-visible) .jh-art-tilt { transform: rotate(-8deg); }
-.group:is(:hover, :focus-visible) .jh-art-pulse { transform: scale(1.1); }
-.jh-moves { animation: moves 3.5s var(--jh-ease) infinite alternate; }
-.jh-slider { scrollbar-width: none; scroll-snap-type: x mandatory; }
-.jh-slider::-webkit-scrollbar { display: none; }
 .skip-to-content { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 12px 16px; color: white; background: var(--jh-ink); transform: translateY(-150%); border-radius: var(--jh-control-radius); }
 .skip-to-content:focus { transform: translateY(0); }
 
@@ -89,30 +59,16 @@ select:not([multiple]) {
 .jobhub-workspace th, .jobhub-workspace td { text-align: left; border-bottom: 1px solid var(--jh-line); }
 
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-@keyframes float { from { transform: translateY(-5px); } to { transform: translateY(7px); } }
 @keyframes mark { from { transform: scaleX(0); } to { transform: none; } }
-@keyframes word-leave { 0%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-90%); } }
-@keyframes word-pass { 0% { opacity: 0; transform: translateY(90%); } 20%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-90%); } }
-@keyframes word-arrive { from { opacity: 0; transform: translateY(90%); } to { opacity: 1; transform: none; } }
-@keyframes run { to { transform: translateX(-50%); } }
-@keyframes moves { 0%, 35% { transform: none; } 65%, 100% { transform: translate(calc(100% + 2rem), 10px) rotate(3deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--jh-line-strong); border-radius: 20px; }
 
 /* Set on /admin/appearance: "calm" keeps small changes such as buttons and menus, "off" stops everything. */
-[data-motion="calm"] :is(.jh-rise, .jh-float, .jh-run, .jh-moves), [data-motion="off"] :is(.jh-run, .jh-moves), :is([data-motion="calm"], [data-motion="off"]) .jh-words > span, [data-motion="calm"] .jh-mark::before { animation: none; }
+[data-motion="calm"] .jh-rise, [data-motion="calm"] .jh-mark::before { animation: none; }
 [data-motion="off"], [data-motion="off"] :is(*, *::before, *::after) { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-/* Without movement the first word stays, and the rows can be scrolled by hand. */
-:is([data-motion="calm"], [data-motion="off"]) .jh-words > :last-child { opacity: 1; }
-:is([data-motion="calm"], [data-motion="off"]) .jh-marquee > * { overflow-x: auto; }
-:is([data-motion="calm"], [data-motion="off"]) .jh-run-button { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .jh-run, .jh-moves, .jh-words > span { animation: none; }
-  .jh-words > :last-child { opacity: 1; animation: none; }
-  .jh-marquee > * { overflow-x: auto; }
-  .jh-run-button { display: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 

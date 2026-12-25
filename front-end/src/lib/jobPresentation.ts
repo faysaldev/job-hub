@@ -34,6 +34,13 @@ export function formatJobSalary(
   return `${money(lower, compact, code)} – ${money(upper, compact, code)}${suffix}`;
 }
 
+const PERIOD_WORDS: Record<string, string> = { hourly: " an hour", daily: " a day", weekly: " a week", monthly: " a month", yearly: " a year" };
+export interface PaidJob { salaryMin?: number | null; salaryMax?: number | null; salaryPeriod?: string | null; salaryCurrency?: string | null }
+/** "$62k to $84k a year", or "" when no pay is given. Without `period` only the amounts. */
+export const jobPay = (job: PaidJob, period = true) => !hasValidSalary(job.salaryMin, job.salaryMax) ? "" :
+  formatJobSalary(job.salaryMin, job.salaryMax, null, true, job.salaryCurrency).replace(" – ", " to ") + (period ? PERIOD_WORDS[job.salaryPeriod || ""] || "" : "");
+export const openJobsText = (count: number) => count ? `${count.toLocaleString("en-US")} open ${count === 1 ? "job" : "jobs"}` : "No open jobs";
+
 export interface RelatedJobCandidate {
   _id?: string;
   id?: string | number;
@@ -67,7 +74,7 @@ export function relatedJobs<T extends RelatedJobCandidate>(
     .slice(0, Math.max(0, limit));
 }
 /** "full-time" becomes "Full time". */
-export const jobWord = (value?: string) => value ? value.charAt(0).toUpperCase() + value.slice(1).replace("-", " ") : "";
+export const jobWord = (value?: string) => value === "onsite" ? "On site" : value ? value.charAt(0).toUpperCase() + value.slice(1).replace("-", " ") : "";
 
 /** Whole days until a job closes. Negative once it has closed; null when there is no date. */
 export const daysLeft = (deadline?: string | null, now = Date.now()) => {

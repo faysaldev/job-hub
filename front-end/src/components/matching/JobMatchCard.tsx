@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Target } from "lucide-react";
-import { Card } from "@/src/components/ui/card";
+import { Panel, textLink } from "@/src/components/public/blocks";
 import { useAuth } from "@/src/hooks/useAuth";
 import { matchLevel, partLevel, PART_LABELS, type MatchPart } from "@/src/lib/match";
 import { useGetJobMatchesQuery } from "@/src/redux/features/matching/matchingApi";
@@ -13,15 +12,14 @@ export default function JobMatchCard({ jobId }: { jobId: string }) {
   const { data } = useGetJobMatchesQuery([jobId], { skip: !isAuthenticated || user?.role !== "seeker", refetchOnMountOrArgChange: true });
   const match = data?.matches[jobId];
   if (!data || (!match && !data.needsSkills)) return null;
-  return <Card className="jd-card gap-0 border border-line bg-white p-6">
-    <h3 className="flex items-center gap-2 text-lg font-semibold text-ink"><Target className="h-5 w-5" /> How you match</h3>
-    {!match ? <p className="mt-3 text-sm text-ink-soft"><Link href="/job-seeker/profile" className="font-bold text-ink underline underline-offset-4">Add your skills</Link> to see how well this job fits you.</p> : <>
-      <p className="mt-3 flex items-baseline gap-2 text-ink"><span className="text-3xl font-semibold">{match.score}%</span><span className="text-sm font-semibold text-ink-soft">{matchLevel(match.score)}</span></p>
-      <dl className="my-4 space-y-1.5 border-y border-line py-4 text-sm">{(Object.entries(match.parts) as [MatchPart, number][]).map(([part, value]) =>
-        <div key={part} className="flex justify-between gap-3"><dt className="text-ink-soft">{PART_LABELS[part]}</dt><dd className="font-semibold text-ink">
+  return <Panel title="How you match">
+    {!match ? <p className="text-sm text-ink-soft"><Link href="/job-seeker/profile" className={textLink}>Add your skills</Link> to see how well this job fits you.</p> : <>
+      <p className="flex items-baseline gap-2 text-ink"><span className="text-3xl font-bold tracking-[-.02em]">{match.score}%</span><span className="text-sm font-semibold text-ink-soft">{matchLevel(match.score)}</span></p>
+      <dl className="space-y-2.5 text-sm">{(Object.entries(match.parts) as [MatchPart, number][]).map(([part, value]) =>
+        <div key={part} className="flex justify-between gap-3"><dt className="text-ink-soft">{PART_LABELS[part]}</dt><dd className="font-bold text-ink">
           {part === "skills" ? `${match.matchedSkills.length} of ${match.matchedSkills.length + match.missingSkills.length}` : partLevel(value)}</dd></div>)}</dl>
       <MatchSkills match={match} />
-      <p className="mt-4 text-xs leading-5 text-ink-soft">A guide based on your profile. You can apply whatever the score is.</p>
+      <p className="text-note text-ink-soft">A guide based on your profile. You can apply whatever the score is.</p>
     </>}
-  </Card>;
+  </Panel>;
 }

@@ -70,9 +70,9 @@ export const getAllSeekersService = async (query: any = {}) => {
     if (wanted.length) filters.$and = wanted.map((name: string) => ({ skills: { $in: skillPatterns(name) } }));
   }
   if (location) filters.userLocation = new RegExp(escapeRegex(location), "i");
-  if (experienceLevel) filters.experienceLevel = experienceLevel;
-  if (jobType) filters.jobType = jobType;
-  if (availability) filters.availability = availability;
+  // Kept apart from the rest: each choice is counted as if nothing else in its own group were chosen.
+  const chosen = Object.fromEntries(Object.entries({ experienceLevel, jobType, availability }).filter(([, value]) => value).map(([name, value]) => [name, String(value)]));
+  const counted = (name: string) => [{ $match: Object.fromEntries(Object.entries(chosen).filter(([other]) => other !== name)) }, { $sortByCount: `$${name}` }];
   if (totalExperience) filters.totalExperience = new RegExp(escapeRegex(totalExperience), "i");
   const bounds = paging(query);
   const skip = (bounds.page - 1) * bounds.limit;
@@ -91,15 +91,18 @@ export const getAllSeekersService = async (query: any = {}) => {
     ] } });
   }
   pipeline.push({ $sort: { createdAt: -1 } }, { $facet: {
-    rows: [ { $skip: skip }, { $limit: bounds.limit },
+    rows: [ { $match: chosen }, { $skip: skip }, { $limit: bounds.limit },
       { $project: { userId: "$candidate", userLocation: 1, designation: 1, aboutMe: 1, skills: 1,
         portfolio: { $cond: [{ $regexMatch: { input: { $ifNull: ["$portfolio", ""] }, regex: "^https?://", options: "i" } }, "$portfolio", "$$REMOVE"] },
-        experienceLevel: 1, availability: 1, jobType: 1, totalExperience: 1 } } ],
-    meta: [{ $count: "total" }],
+        experienceLevel: 1, availability: 1, jobType: 1, totalExperience: 1, "badges.skill": 1 } } ],
+    meta: [{ $match: chosen }, { $count: "total" }],
+    experienceLevel: counted("experienceLevel"), availability: counted("availability"), jobType: counted("jobType"),
   } });
   const result = await Seeker.aggregate(pipeline);
   const total = result[0]?.meta?.[0]?.total || 0;
-  return { seekers: result[0]?.rows || [], pagination: {
+  const counts = Object.fromEntries((["experienceLevel", "availability", "jobType"] as const).map((name) =>
+    [name, Object.fromEntries((result[0]?.[name] || []).filter((row: { _id?: string }) => row._id).map((row: { _id: string; count: number }) => [row._id, row.count]))]));
+  return { seekers: result[0]?.rows || [], counts, pagination: {
     total, page: bounds.page, limit: bounds.limit, totalPages: Math.ceil(total / bounds.limit),
   } };
 };

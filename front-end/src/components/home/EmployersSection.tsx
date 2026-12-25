@@ -1,24 +1,21 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { Face } from "@/src/components/home/art";
-import Parallax from "@/src/components/motion/Parallax";
-import Reveal from "@/src/components/motion/Reveal";
+import Avatar from "@/src/components/common/Avatar";
+import { Band } from "@/src/components/public/blocks";
 import { buttonVariants } from "@/src/components/ui/button";
 
-const points = ["Your first job is free to post", "Your own questions for applicants", "Notes, stages and interviews shared with your team", "A careers page with all your open jobs"];
-const columns = [["Applied", [0, 1, 3]], ["Shortlist", [2, 4]], ["Interview", [1]]] as const;
+const points = ["One open job is free", "Questions, skill tests and interviews built in", "Your team works from the same page"];
+const board: Array<[string, string[]]> = [["Read", ["Leo Costa", "Sara Islam", "Jon Berg"]], ["Interview", ["Amina Rahman", "Mona Weber"]], ["Offer", ["Ivy Chen"]]];
 
 export default function EmployersSection() {
   return (
-    <section className="bg-canvas py-20 sm:py-28" aria-labelledby="employers-heading"><div className="jh-container"><Reveal>
-      <div className="grid items-center overflow-hidden rounded-3xl bg-ink text-white lg:grid-cols-2">
-        <div className="p-8 sm:p-14"><h2 id="employers-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Hiring? Move people forward, not files</h2>
-          <ul className="mt-7 mb-10 space-y-3.5">{points.map((point) => <li key={point} className="flex items-start gap-3 text-white/85"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand text-white"><Check aria-hidden="true" className="size-3" /></span>{point}</li>)}</ul>
-          <div className="flex flex-wrap gap-3"><Link href="/employers" className={buttonVariants({ variant: "outline", size: "lg", className: "border-transparent" })}>Work with us</Link><Link href="/pricing" className={buttonVariants({ variant: "ghost", size: "lg", className: "border border-white/40 text-white hover:bg-white/10" })}>See prices</Link></div></div>
-        <div aria-hidden="true" className="relative min-h-80 self-stretch overflow-hidden bg-brand p-6 sm:p-10"><Parallax speed={-0.06}><div className="jh-board mx-auto grid max-w-lg grid-cols-3 gap-3 rounded-2xl bg-white p-4 shadow-2xl sm:p-5">
-          {columns.map(([stage, people], column) => <div key={stage} className="min-h-64 rounded-xl bg-canvas p-2.5"><p className="mb-2.5 text-xs font-semibold text-ink-soft">{stage}</p><div className="space-y-2.5">{people.map((look, row) => <div key={row} className={`rounded-xl border border-line bg-white p-2.5 shadow-sm ${column === 1 && row === 1 ? "jh-moves" : ""}`}><Face look={look} className="size-8" /><span className="mt-2 block h-2 rounded-full bg-gray-200" /><span className="mt-1.5 block h-2 w-1/2 rounded-full bg-gray-200" /></div>)}</div></div>)}
-        </div></Parallax></div>
-      </div>
-    </Reveal></div></section>
+    <Band labelledBy="employers-heading" className="pt-5"><div className="grid items-center gap-x-14 gap-y-10 rounded-[calc(24px*var(--jh-corner))] bg-ink p-7 text-white sm:p-14 lg:grid-cols-[4fr_5fr]">
+      <div className="flex flex-col items-start gap-5"><h2 id="employers-heading" className="text-group font-bold tracking-[-.015em] text-balance sm:text-4xl sm:leading-[1.3]">Hiring? See every applicant on one board</h2>
+        <ul className="flex flex-col gap-2.5 text-field text-gray-200">{points.map((point) => <li key={point} className="flex gap-2.5"><Check aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-brand-400" />{point}</li>)}</ul>
+        <div className="flex flex-wrap gap-2.5"><Link href="/recruiter/create-job" className={buttonVariants({ variant: "outline", className: "border-transparent" })}>Post a job for free</Link><Link href="/pricing" className={buttonVariants({ variant: "ghost", className: "border border-white/40 text-white hover:bg-white/10" })}>See prices</Link></div></div>
+      {/* A drawing with made-up names */}
+      <div aria-hidden="true" className="grid grid-cols-3 gap-2.5">{board.map(([stage, people]) => <div key={stage} className="flex min-w-0 flex-col gap-2.5 rounded-xl bg-gray-800 p-2.5 sm:p-3"><p className="text-sm font-bold">{stage}</p>
+        {people.map((name) => <div key={name} className="flex flex-col gap-1.5 rounded-control bg-white p-2.5"><Avatar name={name} className="size-7.5" /><p className="text-note font-bold text-ink">{name}</p></div>)}</div>)}</div>
+    </div></Band>
   );
 }

@@ -12,3 +12,14 @@ export const eventTime = (startsAt: string, endsAt: string, timeZone?: string, l
 };
 /** For a date and time field, which works in the reader's own time zone. */
 export const fieldTime = (iso?: string) => { if (!iso) return ""; const value = new Date(iso); return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
+/** "Thursday, 14:00 to 17:00", beside a tile that already shows the date. An event over several days names its last day too. */
+export const dayAndTime = (startsAt: string, endsAt: string, timeZone?: string, locale?: string) => {
+  const start = new Date(startsAt), end = new Date(endsAt), clock = (value: Date) => value.toLocaleTimeString(locale, { timeStyle: "short", timeZone }), date = (value: Date, options: Intl.DateTimeFormatOptions) => value.toLocaleDateString(locale, { ...options, timeZone });
+  const sameDay = date(start, { dateStyle: "short" }) === date(end, { dateStyle: "short" });
+  return `${date(start, { weekday: "long" })}, ${clock(start)} to ${sameDay ? "" : `${date(end, { weekday: "long", day: "numeric", month: "long" })}, `}${clock(end)}`;
+};
+/** "2 h 14 min", rounded up so it never says 0 while there is time left. */
+export const timeLeft = (until: string, now = Date.now()) => {
+  const minutes = Math.max(0, Math.ceil((Date.parse(until) - now) / 60_000)), days = Math.floor(minutes / 1440), hours = Math.floor(minutes / 60) % 24;
+  return days ? `${days} ${days === 1 ? "day" : "days"} ${hours} h` : hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+};

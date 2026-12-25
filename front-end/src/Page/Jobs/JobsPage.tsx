@@ -1,124 +1,57 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { NativeSelect } from "@/src/components/ui/native-select";
-import { useState, useEffect, useCallback, useMemo, memo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, memo } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Briefcase, ChartNoAxesColumn, Check, Eye, Laptop, MapPin, SlidersHorizontal, X } from "lucide-react";
-import { AgoText } from "@/src/components/common/DateText";
-import Picture from "@/src/components/common/Picture";
-import CompanyLogo from "@/src/components/common/CompanyLogo";
+import { SlidersHorizontal, X } from "lucide-react";
 import { TableLoading } from "@/src/components/feedback/LoadingStates";
 import { EmptyState, ErrorState } from "@/src/components/feedback/StateViews";
-import { Scene } from "@/src/components/home/art";
 import AlertButton from "@/src/components/jobs/AlertButton";
-import SaveJobButton from "@/src/components/jobs/SaveJobButton";
-import SearchSection from "@/src/components/jobs/SearchSection";
 import JobFilters from "@/src/components/jobs/JobFilters";
-import Pagination from "@/src/components/jobs/Pagination";
-import { Fact } from "@/src/components/public/DetailHeader";
-import PublicPage from "@/src/components/public/PublicPage";
-import { Badge } from "@/src/components/ui/badge";
-import { Button, buttonVariants } from "@/src/components/ui/button";
-import { closingText, daysLeft, formatJobSalary, jobWord } from "@/src/lib/jobPresentation";
-import { PAGE_SIZE, SORTS, activeFilters, changeSearch, readSearch, searchPath, searchRequest, showingText, type SearchChange } from "@/src/lib/jobSearch";
-import { useAuth } from "@/src/hooks/useAuth";
+import JobRow, { type RowJob } from "@/src/components/jobs/JobRow";
+import SearchSection from "@/src/components/jobs/SearchSection";
 import MatchBadge from "@/src/components/matching/MatchBadge";
-import type { Match } from "@/src/lib/match";
-import { useGetJobMatchesQuery } from "@/src/redux/features/matching/matchingApi";
-import { useSearchJobsQuery } from "@/src/redux/features/jobs/jobsApi";
-import { useGetAppliedJobIdsQuery } from "@/src/redux/features/generals/generalsApi";
+import PublicPage from "@/src/components/public/PublicPage";
+import { Rows } from "@/src/components/public/blocks";
+import { Button } from "@/src/components/ui/button";
+import { NativeSelect } from "@/src/components/ui/native-select";
+import { useAuth } from "@/src/hooks/useAuth";
 import { jobCategories } from "@/src/lib/jobCategories";
+import { PAGE_SIZE, SORTS, activeFilters, changeSearch, matchText, readSearch, searchPath, searchRequest, type JobSearch, type SearchChange } from "@/src/lib/jobSearch";
+import { useGetAppliedJobIdsQuery } from "@/src/redux/features/generals/generalsApi";
+import { useSearchJobsQuery } from "@/src/redux/features/jobs/jobsApi";
+import { useGetJobMatchesQuery } from "@/src/redux/features/matching/matchingApi";
 
-// Panels load when they are first opened.
-const FilterSheet = dynamic(() => import("@/src/components/jobs/FilterSheet"));
-const JobQuickLook = dynamic(() => import("@/src/components/jobs/JobQuickLook"));
+const FilterSheet = dynamic(() => import("@/src/components/jobs/FilterSheet")); // Loads when it is first opened.
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+type ListedJob = RowJob & { company?: { _id: string; companyName?: string; companyLogo?: string } };
+const jobsOf = (answer: unknown) => ((answer as { data?: { jobs?: ListedJob[] } } | undefined)?.data?.jobs ?? []);
 
-interface ApiJob {
-  _id: string;
-  title: string;
-  category: string;
-  subcategory: string;
-  type: string;
-  location: string;
-  locationType: string;
-  salaryMin: number;
-  salaryMax: number;
-  salaryPeriod: string;
-  salaryCurrency?: string;
-  experienceLevel: string;
-  description: string;
-  skills: string[];
-  applicationDeadline: string;
-  positions: number;
-  isActive: boolean;
-  isSponsored?: boolean;
-  sponsoredUntil?: string;
-  bannerUrl?: string;
-  createdAt: string;
-  postedAt?: string;
-  company: {
-    _id: string;
-    userId: string;
-    companyLogo: string;
-    companyName: string;
-  };
-}
-
-// ─── Job Card ─────────────────────────────────────────────────────────────────
-
-/** The title link covers the card, so a click anywhere opens the job. The buttons lie above it. */
-const JobCard = memo(({ job, match, applied, onLook }: { job: ApiJob; match?: Match | null; applied: boolean; onLook: (id: string) => void }) => {
-  const days = useMemo(() => daysLeft(job.applicationDeadline), [job.applicationDeadline]);
-  const company = job.company?.companyName || "Company name not given", soon = days !== null && days <= 7;
-  return (
-    <article className="jh-rise group relative overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg">
-      {job.bannerUrl && <Picture src={job.bannerUrl} alt="" width={1200} height={400} sizes="(min-width: 1280px) 860px, 100vw" className="h-28 w-full object-cover" />}
-      <div className="p-5 sm:p-6">
-        <div className="flex items-start gap-4">
-          <CompanyLogo name={company} src={job.company?.companyLogo} className="size-13" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold tracking-tight text-ink"><Link href={`/job/${job._id}`} className="after:absolute after:inset-0 group-hover:text-brand">{job.title}</Link></h2>
-            <p className="mt-0.5 text-sm text-ink-soft">{job.company?._id ? <Link href={`/company/${job.company._id}`} className="relative z-1 hover:text-brand hover:underline">{company}</Link> : company}</p>
-          </div>
-          <SaveJobButton icon jobId={job._id} title={job.title} className="relative z-1" />
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><p className="text-lg font-semibold tracking-tight text-ink">{formatJobSalary(job.salaryMin, job.salaryMax, job.salaryPeriod, true, job.salaryCurrency)}</p>
-          {applied && <Badge variant="success"><Check />Applied</Badge>}{match && <MatchBadge match={match} />}{job.isSponsored && <Badge variant="warning">Sponsored</Badge>}</div>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
-          <Fact icon={MapPin}>{job.location}</Fact><Fact icon={Laptop}>{jobWord(job.locationType)}</Fact><Fact icon={Briefcase}>{jobWord(job.type)}</Fact><Fact icon={ChartNoAxesColumn}>{jobWord(job.experienceLevel)} level</Fact>
-        </ul>
-        <p className="mt-4 line-clamp-2 text-sm leading-6 text-ink-soft">{job.description}</p>
-        {job.skills?.length > 0 && <ul aria-label="Skills" className="mt-4 flex flex-wrap gap-1.5">{job.skills.slice(0, 5).map((skill) => <li key={skill}><Badge variant="secondary">{skill}</Badge></li>)}{job.skills.length > 5 && <li><Badge variant="secondary">+{job.skills.length - 5}</Badge></li>}</ul>}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className="text-sm text-ink-soft">Posted <AgoText value={job.postedAt || job.createdAt} />{days !== null && <span className={soon ? "font-medium text-destructive" : ""}> · {closingText(days)}</span>}</p>
-          <div className="relative z-1 flex gap-2"><Button type="button" size="sm" variant="outline" onClick={() => onLook(job._id)} aria-label={`Quick look at ${job.title}`}><Eye />Quick look</Button>
-            <Link href={`/job/${job._id}`} aria-label={`View details for ${job.title}`} className={buttonVariants({ size: "sm" })}>View job</Link></div></div>
-      </div>
-    </article>
-  );
+/** Up to one page of jobs, with what a signed-in job seeker wants to know about each. */
+const JobItems = memo(({ jobs }: { jobs: ListedJob[] }) => {
+  const { user, isAuthenticated } = useAuth(), ids = jobs.map((job) => job._id);
+  const { data: applied = [] } = useGetAppliedJobIdsQuery(undefined, { skip: !isAuthenticated });
+  const { data: found } = useGetJobMatchesQuery(ids, { skip: !isAuthenticated || user?.role !== "seeker" || !ids.length, refetchOnMountOrArgChange: true });
+  return <>{jobs.map((job) => { const match = found?.matches[job._id]; return (
+    <li key={job._id}><JobRow level="h2" job={job} company={job.company?.companyName || "Company name not given"} logo={job.company?.companyLogo} applied={applied.includes(job._id)} extra={match && <MatchBadge match={match} />} /></li>); })}</>;
 });
-JobCard.displayName = "JobCard";
+JobItems.displayName = "JobItems";
 
-// ─── Empty State ──────────────────────────────────────────────────────────────
-
-const NoJobs = ({ filtered, onReset }: { filtered: boolean; onReset: () => void }) => (
-  <EmptyState title="No jobs found" description={filtered ? "No open job matches everything you chose. Remove a filter to see more." : "There are no open jobs right now. Please check again soon."}>
-    {filtered && <Button onClick={onReset}>Clear all filters</Button>}</EmptyState>
-);
-
-// ─── Main Page ────────────────────────────────────────────────────────────────
+/** A further part of the list, below the ones already on screen. */
+function MoreJobs({ search, page }: { search: JobSearch; page: number }) {
+  const { currentData, isError, refetch } = useSearchJobsQuery(searchRequest({ ...search, page }));
+  if (currentData) return <JobItems jobs={jobsOf(currentData)} />;
+  return <li>{isError ? <ErrorState description="These jobs could not be loaded." onRetry={() => void refetch()} /> : <TableLoading rows={3} />}</li>;
+}
 
 /** The first answer, read on the server. `key` says for which search. */
 export interface FirstJobs { key: string; data: unknown }
 
 const Jobs = ({ first }: { first?: FirstJobs }) => {
   const searchParams = useSearchParams();
-  const [showFilters, setShowFilters] = useState(false), [look, setLook] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const search = useMemo(() => readSearch(searchParams), [searchParams]);
+  const start = useMemo(() => ({ ...search, page: 1 }), [search]);
 
   // Only the address is changed here; the page then follows it. The live address is read so that quick clicks add up.
   const update = useCallback((change: SearchChange) => {
@@ -128,70 +61,54 @@ const Jobs = ({ first }: { first?: FirstJobs }) => {
   const reset = useCallback(() => window.history.pushState(null, "", "/job"), []);
 
   // Newer data replaces the server's answer quietly; the loading rows are only for a search nobody has seen yet.
-  const { currentData, isFetching: fetching, isError: failed, refetch } = useSearchJobsQuery(searchRequest(search));
-  const searchJobsData = currentData ?? (first?.key === searchPath(search) ? { data: first.data } as NonNullable<typeof currentData> : undefined);
+  const { currentData, isFetching: fetching, isError: failed, refetch } = useSearchJobsQuery(searchRequest(start));
+  const searchJobsData = currentData ?? (first?.key === searchPath(start) ? { data: first.data } as NonNullable<typeof currentData> : undefined);
   const isFetching = fetching && !searchJobsData, isError = failed && !searchJobsData;
-  const apiJobs: ApiJob[] = useMemo(() => (searchJobsData as any)?.data?.jobs ?? [], [searchJobsData]);
+  const jobs = useMemo(() => jobsOf(searchJobsData), [searchJobsData]);
   const { totalJobs = 0, totalPages = 0 } = searchJobsData?.data?.pagination ?? {};
   const facets = searchJobsData?.data?.facets;
+  const shown = Math.max(1, Math.min(search.page, totalPages)), left = totalJobs - shown * PAGE_SIZE;
 
-  // An old link may name a page that no longer exists.
-  useEffect(() => {
-    if (!isFetching && !isError && totalPages > 0 && search.page > totalPages)
-      window.history.replaceState(null, "", searchPath({ ...search, page: totalPages }));
-  }, [isError, isFetching, search, totalPages]);
-
-  const { user, isAuthenticated } = useAuth();
-  const { data: appliedIds = [] } = useGetAppliedJobIdsQuery(undefined, { skip: !isAuthenticated });
-  const jobIds = apiJobs.map((job) => job._id).slice(0, 50);
-  const { data: matchData } = useGetJobMatchesQuery(jobIds, { skip: !isAuthenticated || user?.role !== "seeker" || !jobIds.length, refetchOnMountOrArgChange: true });
+  // The button leaves when the last jobs arrive, so the keyboard goes on from the list.
+  const list = useRef<HTMLDivElement>(null), asked = useRef(false);
+  useEffect(() => { if (asked.current && left <= 0) list.current?.focus({ preventScroll: true }); asked.current = false; }, [left]);
 
   const category = jobCategories.find(({ id }) => id === search.category);
   const subcategory = category?.subcategories.find(({ id }) => id === search.subcategory);
   const active = activeFilters(search, category?.name, subcategory?.name);
-
-  const changePage = useCallback((page: number) => {
-    update({ page });
-    document.querySelector(".job-listings")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [update]);
-
-  const noun = totalJobs === 1 ? "job" : "jobs";
-  const filters = <JobFilters search={search} facets={facets} onChange={update} onReset={reset} canReset={active.length > 0} />;
+  const filters = <JobFilters search={search} facets={facets} onChange={update} />;
   return (
     <PublicPage className="bg-canvas">
-      <section className="border-b border-line bg-white pt-8 pb-8 sm:pt-10" aria-label="Search jobs"><div className="jh-container">
-        <div className="flex items-end justify-between gap-8"><div className="pb-6">
-          <h1 className="text-4xl font-semibold tracking-tight text-ink">{subcategory ? `${subcategory.name} jobs` : category ? `${category.name} jobs` : "Find your next job"}</h1>
-          <p className="mt-2 text-ink-soft">Every job shows its pay, and how long you have left to apply.</p></div>
-          <Scene name={search.category || search.work || "remote"} className="hidden h-28 w-48 shrink-0 md:block" /></div>
+      <section className="border-b border-line bg-white pt-9 pb-8" aria-label="Search jobs"><div className="jh-container flex flex-col gap-5">
+        <h1 className="text-page font-bold tracking-[-.025em] text-ink sm:text-title">{subcategory ? `${subcategory.name} jobs` : category ? `${category.name} jobs` : "Find jobs"}</h1>
         <SearchSection search={search} onChange={update} />
       </div></section>
 
-      <div className="jh-container grid items-start gap-8 py-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <aside aria-label="Job filters" className="sticky top-24 hidden max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-5 shadow-sm lg:block">{filters}</aside>
+      <div className="jh-container grid items-start gap-6 pt-8 pb-18 lg:grid-cols-[288px_minmax(0,1fr)]">
+        <aside aria-label="Job filters" className="hidden rounded-2xl border border-line bg-white p-6 shadow-sm lg:block">
+          <div className="mb-5.5 flex items-center justify-between"><h2 className="text-lg leading-snug font-bold tracking-[-.015em] text-ink">Filters</h2><button type="button" onClick={reset} disabled={!active.length} className="cursor-pointer text-sm font-bold text-brand-700 hover:underline disabled:cursor-default disabled:text-gray-500 disabled:no-underline">Clear all</button></div>{filters}</aside>
 
-        <div className="job-listings min-w-0 scroll-mt-20">
-          <div className="mb-5 flex flex-wrap items-center gap-3">
-            <p aria-live="polite" className="mr-auto text-lg font-semibold text-ink max-sm:w-full">{isFetching ? "Loading…" : isError ? "Jobs could not be loaded" : showingText(search.page, apiJobs.length, totalJobs)}</p>
-            <Button type="button" variant="outline" className="lg:hidden" onClick={() => setShowFilters(true)}><SlidersHorizontal />Filters{active.length > 0 && ` (${active.length})`}</Button>
-            <AlertButton search={search} name={[search.q, category?.name, search.location].filter(Boolean).join(", ")} />
-            <NativeSelect aria-label="Sort by" className="h-10 w-auto rounded-(--jh-button-radius)" value={search.sort} onChange={(event) => update({ sort: event.target.value })}>{SORTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</NativeSelect>
+        <div ref={list} tabIndex={-1} className="flex min-w-0 flex-col gap-4.5 outline-none">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div aria-live="polite"><p className="text-lg leading-snug font-bold text-ink">{isFetching ? "Loading…" : isError ? "Jobs could not be loaded" : matchText(totalJobs)}</p>
+              {active.length > 0 && <p className="text-note text-ink-soft">{active.slice(0, 3).map(({ label }) => label).join(", ")}{active.length > 3 && ` and ${active.length - 3} more`}</p>}</div>
+            <div className="flex flex-wrap items-center gap-2.5"><Button type="button" variant="outline" className="lg:hidden" onClick={() => setShowFilters(true)}><SlidersHorizontal />Filters{active.length > 0 && ` (${active.length})`}</Button>
+              <AlertButton search={search} name={[search.q, category?.name, search.location].filter(Boolean).join(", ")} />
+              <NativeSelect aria-label="Sort by" className="w-auto" value={search.sort} onChange={(event) => update({ sort: event.target.value })}>{SORTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</NativeSelect></div>
           </div>
-          {active.length > 0 && (
-            <ul aria-label="Active filters" className="mb-5 flex flex-wrap items-center gap-2">
-              {active.map(({ key, label, remove }) => <li key={key}><button type="button" onClick={() => update(remove)} aria-label={`Remove filter ${label}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-brand-50 px-3 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-100">{label}<X className="size-3.5" aria-hidden="true" /></button></li>)}
-              <li><button type="button" onClick={reset} className="px-2 text-sm font-semibold text-brand hover:underline">Clear all</button></li>
-            </ul>)}
+          {active.length > 0 && <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
+            {active.map(({ key, label, remove }) => <li key={key}><button type="button" onClick={() => update(remove)} aria-label={`Remove filter ${label}`} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-brand-200 bg-brand-100 px-3 text-note font-bold text-brand-700 transition-colors hover:border-brand-300">{label}<X className="size-3.5" aria-hidden="true" /></button></li>)}
+          </ul>}
 
           {isFetching && <TableLoading rows={5} />}
-          {!isFetching && isError && <ErrorState description="Job listings could not be loaded. Check your connection and try again." onRetry={() => void refetch()} />}
-          {!isFetching && !isError && apiJobs.length > 0 && <div className="space-y-4">{apiJobs.map((job) => <JobCard key={job._id} job={job} match={matchData?.matches[job._id]} applied={appliedIds.includes(job._id)} onLook={setLook} />)}</div>}
-          {!isFetching && !isError && apiJobs.length === 0 && <NoJobs filtered={active.length > 0} onReset={reset} />}
-          {!isFetching && !isError && totalPages > 1 && <div className="mt-8"><Pagination currentPage={search.page} totalPages={totalPages} totalJobs={totalJobs} pageSize={PAGE_SIZE} onPageChange={changePage} /></div>}
+          {isError && <ErrorState description="Job listings could not be loaded. Check your connection and try again." onRetry={() => void refetch()} />}
+          {!isFetching && !isError && !jobs.length && <EmptyState title="No jobs found" description={active.length ? "No open job matches everything you chose. Remove a filter to see more." : "There are no open jobs right now. Please check again soon."}>{active.length > 0 && <Button onClick={reset}>Clear all filters</Button>}</EmptyState>}
+          {jobs.length > 0 && <div className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6"><Rows label="Jobs" className="*:py-5.5 *:first:pt-0 *:last:pb-0"><JobItems jobs={jobs} />
+            {Array.from({ length: shown - 1 }, (_, index) => <MoreJobs key={index} search={search} page={index + 2} />)}</Rows></div>}
+          {left > 0 && jobs.length > 0 && <Button type="button" variant="outline" className="self-center" onClick={() => { asked.current = true; update({ page: shown + 1 }); }}>Show {Math.min(PAGE_SIZE, left)} more {Math.min(PAGE_SIZE, left) === 1 ? "job" : "jobs"}</Button>}
         </div>
       </div>
-      {showFilters && <FilterSheet onClose={() => setShowFilters(false)} label={isFetching ? "Loading…" : `Show ${totalJobs} ${noun}`}>{filters}</FilterSheet>}
-      {look && <JobQuickLook jobId={look} onClose={() => setLook("")} />}
+      {showFilters && <FilterSheet onClose={() => setShowFilters(false)} onReset={reset} canReset={active.length > 0} label={isFetching ? "Loading…" : `Show ${totalJobs} ${totalJobs === 1 ? "job" : "jobs"}`}>{filters}</FilterSheet>}
     </PublicPage>
   );
 };

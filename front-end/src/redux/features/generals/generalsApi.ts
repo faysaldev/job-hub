@@ -17,10 +17,12 @@ export interface DiscoveryJob {
   createdAt?: string;
   company?: { companyName?: string; companyLogo?: string };
   bannerUrl?: string;
+  skills?: string[];
+  postedAt?: string;
 }
 
 export interface DiscoveryCompany {
-  _id: string; companyName: string; companyLogo?: string; industries?: string; companyLocation?: string; openJobs: number;
+  _id: string; companyName: string; companyLogo?: string; industries?: string; companyLocation?: string; companySize?: string; description?: string; openJobs?: number;
   reviewStats?: { average?: number | null; reviews?: number }; verification?: { status?: string };
 }
 export interface DiscoveryReview {
