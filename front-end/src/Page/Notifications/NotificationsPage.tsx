@@ -175,7 +175,7 @@ const NotificationsPage = () => {
   const pages = Math.max(1, meta.totalPages);
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Account" title="Notifications" action={<Button variant="outline" onClick={handleMarkAllRead} disabled={!unreadCount}><CheckCheck />Mark all as read</Button>}>Changes to applications, interviews, messages and your account.</PageHeader>
+      <PageHeader title="Notifications" action={<Button variant="outline" onClick={handleMarkAllRead} disabled={!unreadCount}><CheckCheck />Mark all as read</Button>}>Changes to applications, interviews, messages and your account.</PageHeader>
       {isLoading ? <TableLoading rows={5} /> : !notifications.length ? <EmptyState icon={<Bell size={22} aria-hidden="true" />} title="No notifications" description="We tell you here when something changes." /> :
         <ul className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">{notifications.map((n) => { const Icon = iconFor(n.title); return (
           <li key={n._id} className={`flex items-center gap-4 border-b border-line px-4 py-4 last:border-0 sm:px-5 ${n.isRead ? "" : "bg-brand-50"}`}>

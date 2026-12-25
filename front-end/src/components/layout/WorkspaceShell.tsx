@@ -1,51 +1,92 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, Plus, Search, X } from "lucide-react";
 import { Content as MenuPanel } from "@radix-ui/react-dialog";
-import Header from "@/src/components/common/Header";
+import { cn } from "@/lib/utils";
+import AccountMenu, { initials } from "@/src/components/common/AccountMenu";
+import Logo from "@/src/components/common/Logo";
+import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
 import SideMenu from "@/src/components/layout/SideMenu";
 import { Button } from "@/src/components/ui/button";
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from "@/src/components/ui/dialog";
+import { Input } from "@/src/components/ui/input";
+import { useAuth } from "@/src/hooks/useAuth";
 import { useRequireAccount } from "@/src/hooks/useRequireAccount";
 import { WORKSPACES } from "@/src/lib/navigation";
-import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
+import { homeFor } from "@/src/lib/roles";
+import { activeHref } from "@/src/lib/siteLinks";
+import { useGetHeaderStatsQuery } from "@/src/redux/features/generals/generalsApi";
 
+/** The frame of every signed-in page: the menu on the left, a bar with search and account, and on phones five tabs at the bottom. */
 export default function WorkspaceShell({ role, children }: { role: "recruiter" | "seeker" | "admin"; children: ReactNode }) {
-  const allowed = useRequireAccount(role);
-  const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
+  const allowed = useRequireAccount(role), pathname = usePathname(), { user } = useAuth();
+  const { data: stats } = useGetHeaderStatsQuery(undefined, { skip: !allowed });
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [pathname]);
   if (!allowed) return <WorkspaceLoading />;
-  const { title, label, groups } = WORKSPACES[role];
+  const { title, label, groups, tabs, search } = WORKSPACES[role], dark = role === "admin", unread = stats?.unreadNotificationsCount ?? 0;
+  const active = activeHref(pathname, tabs.map((tab) => tab.href));
+  const menu = <>{role === "recruiter" && <Button asChild className="mb-4.5 w-full"><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
+    <SideMenu groups={groups} dark={dark} counts={{ "/job/saved": stats?.savedJobsCount }} onNavigate={() => setOpen(false)} /></>;
   return (
-    <div className="jobhub-workspace min-h-screen bg-canvas">
-      <Header wide />
-      <div className="flex min-h-[calc(100vh-var(--jh-header))]">
-        <aside aria-label={`${label} workspace navigation`} className="sticky top-(--jh-header) hidden h-[calc(100vh-var(--jh-header)-1px)] w-64 shrink-0 overflow-y-auto border-r border-line bg-white px-3 py-6 lg:block">
-          <p className="mb-5 px-3 text-lg font-semibold tracking-tight text-ink">{title}</p>
-          <SideMenu groups={groups} />
-        </aside>
-        <main className="min-w-0 flex-1" id="main-content" tabIndex={-1}>
-          <div className="border-b border-line bg-white px-4 py-2.5 lg:hidden">
-            <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-              <DialogTrigger asChild><Button variant="outline" size="sm"><Menu /> Workspace menu</Button></DialogTrigger>
+    <div className="jobhub-workspace flex min-h-screen bg-canvas">
+      <a href="#main-content" className="skip-to-content">Skip to main content</a>
+      <aside aria-label={`${label} workspace navigation`} className={cn("sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-r px-3.5 pt-5 pb-10 lg:block", dark ? "border-ink bg-ink" : "border-line bg-white")}>
+        <div className="px-2.5 pt-1 pb-6"><Logo light={dark} /></div>
+        {menu}
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-45 flex h-(--jh-bar) shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 lg:px-9">
+          <span className="lg:hidden"><Logo /></span>
+          <div className="hidden w-105 max-w-full lg:block">{search && <SearchBar key={search.path} {...search} />}</div>
+          <div className="flex items-center gap-2.5">
+            <Button asChild variant="outline" size="icon" className="relative">
+              <Link href="/notifications" aria-label={unread ? `${unread} unread notifications` : "Notifications"}><Bell />
+                {unread > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-bold text-white">{unread > 99 ? "99+" : unread}</span>}</Link>
+            </Button>
+            <span className="max-lg:hidden"><AccountMenu dashboard={homeFor(role)} dashboardLabel="Overview" /></span>
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild><button type="button" aria-label="Open the whole menu" className="grid size-11 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700 lg:hidden">{initials(user?.name)}</button></DialogTrigger>
               <DialogPortal>
                 <DialogOverlay className="lg:hidden" />
-                <MenuPanel id="jh-workspace-nav" aria-describedby={undefined} className="fixed inset-y-0 left-0 z-[75] w-72 max-w-[86vw] overflow-y-auto bg-white px-3 py-4 shadow-2xl duration-300 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left lg:hidden">
-                  <div className="mb-4 flex items-center justify-between pl-3">
-                    <DialogTitle>{title}</DialogTitle>
-                    <DialogClose asChild><Button variant="ghost" size="icon" aria-label="Close workspace navigation"><X /></Button></DialogClose>
+                <MenuPanel id="jh-workspace-nav" aria-describedby={undefined} className={cn("fixed inset-y-0 right-0 z-[75] w-72 max-w-[86vw] overflow-y-auto px-3.5 py-4 shadow-2xl duration-300 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right lg:hidden", dark ? "bg-ink" : "bg-white")}>
+                  <div className="mb-4 flex items-center justify-between pl-2.5">
+                    <DialogTitle className={cn("text-lg", dark && "text-white")}>{title}</DialogTitle>
+                    <DialogClose asChild><Button variant="outline" size="icon" aria-label="Close the menu"><X /></Button></DialogClose>
                   </div>
-                  <SideMenu groups={groups} onNavigate={() => setMobileOpen(false)} />
+                  {menu}
+                  <PanelAccount dark={dark} />
                 </MenuPanel>
               </DialogPortal>
             </Dialog>
           </div>
-          <div className="mx-auto w-full max-w-[1400px] px-4 pt-6 pb-16 sm:px-6 lg:px-10 lg:pt-8">{children}</div>
-        </main>
+        </header>
+        <main className="mx-auto w-full max-w-(--jh-page) flex-1 px-4 pt-6 pb-14 lg:px-9 lg:pt-9" id="main-content" tabIndex={-1}>{children}</main>
+        <nav aria-label="Main pages" className="sticky bottom-0 z-30 border-t border-line bg-white px-1 pt-1.5 pb-[max(.625rem,env(safe-area-inset-bottom))] lg:hidden">
+          <ul className="grid grid-cols-5">{tabs.map(({ href, label: name, icon: Icon }) => (
+            <li key={href}><Link href={href} aria-current={active === href ? "page" : undefined} className="flex min-h-12 flex-col items-center justify-center gap-0.75 text-xs font-bold text-ink-soft aria-[current=page]:text-brand-700"><Icon aria-hidden="true" strokeWidth={1.8} className="size-5.25" />{name}</Link></li>))}</ul>
+        </nav>
       </div>
     </div>
   );
+}
+
+/** Searches the list that this kind of account uses most, and opens it. */
+function SearchBar({ path, param, label }: { path: string; param: string; label: string }) {
+  const router = useRouter();
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const text = String(new FormData(event.currentTarget).get("text") || "").trim();
+    router.push(text ? `${path}?${new URLSearchParams({ [param]: text })}` : path);
+  };
+  return <form role="search" onSubmit={submit} className="relative"><Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink-soft" />
+    <Input name="text" type="search" enterKeyHint="search" maxLength={120} aria-label={label} placeholder={label} className="pl-10.5" /></form>;
+}
+
+function PanelAccount({ dark }: { dark: boolean }) {
+  const { user, logout } = useAuth();
+  return <div className={cn("mt-6 border-t pt-4 pl-2.5", dark ? "border-gray-700" : "border-line")}><p className={cn("mb-3 truncate text-note", dark ? "text-gray-400" : "text-ink-soft")}>{user?.email}</p><Button variant="outline" className="w-full" onClick={logout}>Sign out</Button></div>;
 }

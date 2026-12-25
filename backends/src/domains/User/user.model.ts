@@ -10,7 +10,7 @@ export interface IAMUser extends Document {
   password: string;
   image: string;
   role: "seeker" | "recruiter" | "admin";
-  phoneNumber: string;
+  phoneNumber?: string;
   oneTimeCode: number | null;
   verificationCodeHash?: string;
   verificationExpiresAt?: Date;
@@ -79,11 +79,7 @@ const userSchema = new Schema<IAMUser>(
       enum: roles,
       default: "seeker",
     },
-    phoneNumber: {
-      type: String,
-      unique: true,
-      required: true,
-    },
+    phoneNumber: { type: String },
     oneTimeCode: { type: Number, default: null, select: false },
     verificationCodeHash: { type: String, select: false },
     verificationExpiresAt: { type: Date },
@@ -136,6 +132,8 @@ userSchema.set("toJSON", { virtuals: true, transform(_doc, ret: Record<string, a
 } });
 userSchema.set("toObject", { virtuals: true });
 
+// People may sign up without a phone number, but one number still belongs to one account.
+userSchema.index({ phoneNumber: 1 }, { name: "phoneNumber_when_given", unique: true, partialFilterExpression: { phoneNumber: { $type: "string" } } });
 userSchema.index({ suspendedAt: 1 });
 userSchema.index({ deletedAt: 1 }, { sparse: true });
 const User = mongoose.model<IAMUser>("User", userSchema);

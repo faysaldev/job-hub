@@ -3,26 +3,25 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { BriefcaseBusiness, Check, Search } from "lucide-react";
-import AuthShell from "@/src/components/auth/AuthShell";
+import { Building2, UserRoundSearch } from "lucide-react";
+import AuthShell, { authLink } from "@/src/components/auth/AuthShell";
+import NewPassword from "@/src/components/auth/NewPassword";
 import { errorProps } from "@/src/components/feedback/FieldError";
 import { Button } from "@/src/components/ui/button";
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { Field } from "@/src/components/ui/field";
 import { Input } from "@/src/components/ui/input";
 import { Notice } from "@/src/components/ui/notice";
-import { PasswordInput } from "@/src/components/ui/password-input";
 import { useAddress } from "@/src/hooks/useAddress";
 import { useAuth } from "@/src/hooks/useAuth";
 import { apiErrorMessage, apiFieldErrors, type FormErrors } from "@/src/lib/apiErrors";
-import { PASSWORD_RULES } from "@/src/lib/profileRules";
 import { homeFor } from "@/src/lib/roles";
 import { afterSignIn, safeNext, signInPath, type SignUpRole } from "@/src/lib/signIn";
 import { useRegisterMutation } from "@/src/redux/features/auth/authApi";
 
 const ROLES = [
-  { value: "seeker", title: "Find work", text: "Apply and follow your applications", icon: Search },
-  { value: "recruiter", title: "Hire people", text: "Post jobs and review applicants", icon: BriefcaseBusiness },
+  { value: "seeker", title: "I want a job", text: "Free, for as long as you look", icon: UserRoundSearch },
+  { value: "recruiter", title: "I want to hire", text: "One open job is free", icon: Building2 },
 ] as const;
 
 export default function SignUpPage() {
@@ -31,7 +30,7 @@ export default function SignUpPage() {
   const [signUp, { isLoading }] = useRegisterMutation();
   const [picked, setPicked] = useState<SignUpRole | null>(null);
   const role: SignUpRole = picked ?? (address.get("role") === "recruiter" ? "recruiter" : "seeker");
-  const [password, setPassword] = useState(""), [error, setError] = useState(""), [errors, setErrors] = useState<FormErrors>({});
+  const [error, setError] = useState(""), [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => { if (isAuthenticated && user) router.replace(afterSignIn(homeFor(user.role), next)); }, [isAuthenticated, user, next, router]);
 
@@ -42,7 +41,7 @@ export default function SignUpPage() {
     const verify = (recent: boolean) => router.push(`/verify-email?${new URLSearchParams({ email, ...(recent ? { recent: "1" } : {}), ...(back ? { next: back } : {}) })}`);
     setError(""); setErrors({});
     try {
-      const result = await signUp({ name: text("name"), email, phoneNumber: text("phone"), password, role }).unwrap();
+      const result = await signUp({ name: text("name"), email, password: String(form.get("signup-password") || ""), role }).unwrap();
       if (result?.code !== 201) throw new Error("We could not create the account. Please try again.");
       verify(true);
     } catch (failure: unknown) {
@@ -54,36 +53,23 @@ export default function SignUpPage() {
   };
 
   return (
-    <AuthShell title="Create your account" intro="Free to start. Choose what you are here for." side={role === "recruiter" ? "employer" : "seeker"}
-      footer={<>Already have an account? <Link href={signInPath(next)} className="font-semibold text-brand hover:underline">Sign in</Link></>}>
-      <form method="post" onSubmit={submit} className="space-y-5">
+    <AuthShell title="Create your account" side={role === "recruiter" ? "hiring" : "profile"}>
+      <form method="post" onSubmit={submit} className="flex flex-col gap-5">
         {error && <Notice tone="error">{error}</Notice>}
-        <fieldset><legend className="sr-only">I want to</legend><div className="grid grid-cols-2 gap-3">
+        <fieldset><legend className="sr-only">What are you here for?</legend><div className="flex flex-wrap gap-3">
           {ROLES.map(({ value, title, text, icon: Icon }) => (
-            <label key={value} className="relative flex cursor-pointer flex-col gap-1 rounded-2xl border border-line-strong bg-white p-4 shadow-sm transition-colors hover:border-gray-400 has-checked:border-brand has-checked:bg-brand-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-              <input type="radio" name="user-type" value={value} checked={role === value} onChange={() => setPicked(value)} className="peer sr-only" />
-              <Icon aria-hidden="true" className="mb-2 size-5 text-brand" /><span className="font-semibold text-ink">{title}</span><span className="text-xs leading-5 text-ink-soft">{text}</span>
-              <span aria-hidden="true" className="absolute right-3 top-3 hidden size-5 place-items-center rounded-full bg-brand text-white peer-checked:grid"><Check className="size-3" /></span>
+            <label key={value} className="flex flex-[1_1_180px] cursor-pointer flex-col gap-2 rounded-[14px] border-2 border-line bg-white p-4 text-ink-soft transition-colors hover:border-line-strong has-checked:border-brand has-checked:bg-brand-50 has-checked:text-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+              <input type="radio" name="user-type" value={value} checked={role === value} onChange={() => setPicked(value)} className="sr-only" />
+              <Icon aria-hidden="true" strokeWidth={1.8} className="size-6" /><span className="text-base leading-normal font-bold text-ink">{title}</span><span className="text-note text-ink-soft">{text}</span>
             </label>))}</div></fieldset>
-        <Field id="name" label="Full name" error={errors.name}><Input id="name" name="name" autoComplete="name" required {...errorProps("name", errors.name)} /></Field>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="signup-email" label="Email" error={errors.email}><Input id="signup-email" name="signup-email" type="email" autoComplete="email" required {...errorProps("signup-email", errors.email)} /></Field>
-          <Field id="phone" label="Phone number" error={errors.phoneNumber}><Input id="phone" name="phone" type="tel" autoComplete="tel" required {...errorProps("phone", errors.phoneNumber)} /></Field>
-        </div>
-        <div className="space-y-2.5"><Field id="signup-password" label="Password" error={errors.password}>
-          <PasswordInput id="signup-password" name="signup-password" autoComplete="new-password" required minLength={8} maxLength={128} pattern="(?=.*[a-zA-Z])(?=.*\d).*" title="Use at least 8 characters, with a letter and a number"
-            value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} aria-describedby="password-rules" /></Field>
-          <PasswordRules password={password} /></div>
-        <label htmlFor="terms" className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-ink-soft"><Checkbox id="terms" name="terms" required className="mt-0.5" />
-          <span>I agree to the <Link href="/terms-of-service" className="font-medium text-ink underline">Terms of Service</Link> and <Link href="/privacy-policy" className="font-medium text-ink underline">Privacy Policy</Link>.</span></label>
+        <Field id="name" label="Full name" error={errors.name}><Input id="name" name="name" autoComplete="name" placeholder="Amina Rahman" required minLength={3} maxLength={100} {...errorProps("name", errors.name)} /></Field>
+        <Field id="signup-email" label="Email" error={errors.email}><Input id="signup-email" name="signup-email" type="email" autoComplete="email" placeholder="you@example.com" required {...errorProps("signup-email", errors.email)} /></Field>
+        <NewPassword id="signup-password" label="Password" error={errors.password} />
+        <label htmlFor="terms" className="flex cursor-pointer items-start gap-2.5 text-field font-medium text-ink"><Checkbox id="terms" name="terms" required className="mt-0.75" />
+          <span>I agree to the <Link href="/terms-of-service" className={authLink}>terms</Link> and the <Link href="/privacy-policy" className={authLink}>privacy policy</Link></span></label>
         <Button type="submit" size="lg" className="w-full" loading={isLoading}>Create account</Button>
       </form>
+      <p className="text-field text-ink-soft">Already have one? <Link href={signInPath(next)} className={authLink}>Sign in</Link></p>
     </AuthShell>
   );
-}
-
-/** What a password needs, ticked off while it is typed. */
-export function PasswordRules({ password }: { password: string }) {
-  return <ul id="password-rules" className="flex flex-wrap gap-x-4 gap-y-1 text-xs">{PASSWORD_RULES.map(({ label, met }) => (
-    <li key={label} className={met(password) ? "font-medium text-emerald-700" : "text-ink-soft"}><span aria-hidden="true">{met(password) ? "✓" : "•"}</span> {label}{met(password) && <span className="sr-only"> (done)</span>}</li>))}</ul>;
 }

@@ -74,6 +74,6 @@ function Editor({ saved }: { saved: Appearance }) {
 }
 export default function AppearancePage() {
   const { data, isError, refetch } = useAppearanceQuery(undefined, { refetchOnMountOrArgChange: true });
-  return <div className="space-y-6"><PageHeader kicker="Administration" title="Appearance">Colours, corners and movement of the whole site.</PageHeader>
+  return <div className="space-y-6"><PageHeader title="Appearance">Colours, corners and movement of the whole site.</PageHeader>
     {data ? <Editor saved={data.data} /> : isError ? <ErrorState title="Could not load the look" description="Check your connection and try again." onRetry={() => void refetch()} /> : <div role="status" className="space-y-6"><span className="sr-only">Loading</span><Skeleton className="h-96" /><Skeleton className="h-64" /></div>}</div>;
 }

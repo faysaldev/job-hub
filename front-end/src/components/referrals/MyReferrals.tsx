@@ -23,5 +23,5 @@ export default function MyReferrals() {
   const role = user?.role === "seeker" || user?.role === "recruiter" ? user.role : undefined;
   useEffect(() => { if (sessionChecked && !role) router.replace(user ? "/" : "/sign-in?next=/referrals"); }, [sessionChecked, role, user, router]);
   if (!role) return <WorkspaceLoading />;
-  return <WorkspaceShell role={role}><div className="max-w-4xl space-y-6 pb-12"><PageHeader kicker="Referrals" title="People you referred">You see how many people your links brought, not who they are. When someone applies with your link, the employer sees your name.</PageHeader><List /></div></WorkspaceShell>;
+  return <WorkspaceShell role={role}><div className="max-w-4xl space-y-6 pb-12"><PageHeader title="People you referred">You see how many people your links brought, not who they are. When someone applies with your link, the employer sees your name.</PageHeader><List /></div></WorkspaceShell>;
 }

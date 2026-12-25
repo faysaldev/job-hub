@@ -73,7 +73,7 @@ export default function AdminPlanManager() {
     try { await manage({ id: plan._id, body: { action } }).unwrap(); toast.success(action === "publish" ? "Plan is on sale" : "Plan is no longer sold"); } catch (error: unknown) { toast.error(problem(error, "The plan was not changed")); }
   };
   return <div className="space-y-6">
-    <PageHeader kicker="Administration" title="Plans" action={<Button onClick={() => setEditing("new")}><Plus />New plan</Button>}>What companies can buy. A change becomes a new version, and paying companies keep theirs.</PageHeader>
+    <PageHeader title="Plans" action={<Button onClick={() => setEditing("new")}><Plus />New plan</Button>}>What companies can buy. A change becomes a new version, and paying companies keep theirs.</PageHeader>
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="plans" />
     {data && !plans.length && <Empty>No plans yet. Add one to start selling.</Empty>}
     {plans.length > 0 && <Table label="Plans"><thead><tr><TableHead>Plan</TableHead><TableHead>Price</TableHead><TableHead>Open jobs</TableHead><TableHead>Team</TableHead><TableHead>Credits</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></tr></thead>

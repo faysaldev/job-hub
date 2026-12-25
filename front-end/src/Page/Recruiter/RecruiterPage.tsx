@@ -77,7 +77,7 @@ function Dashboard() {
   const noCompany = isError && (error as { status?: number }).status === 403;
   return (
     <div className="space-y-8">
-      <PageHeader kicker="Overview" title={`Hello, ${user?.name?.split(" ")[0] || "there"}`} action={data && data.teamRole !== "interviewer" ? <Button asChild><Link href="/recruiter/create-job"><Plus />Post a job</Link></Button> : undefined}>Your hiring today.</PageHeader>
+      <PageHeader title={`Hello, ${user?.name?.split(" ")[0] || "there"}`} action={data && data.teamRole !== "interviewer" ? <Button asChild><Link href="/recruiter/create-job"><Plus />Post a job</Link></Button> : undefined}>Your hiring today.</PageHeader>
       {noCompany ? <EmptyState icon={<Building2 size={22} aria-hidden="true" />} title="Set up your company first" description="Add your company, or accept a team invitation. Then you can post jobs and see applicants here." actionLabel="Add your company" actionHref="/recruiter/company" />
         : data ? <Overview data={data} /> : isError ? <ErrorState title="Your overview could not be loaded" description="Check your connection and try again." onRetry={() => void refetch()} /> : <DashboardLoading />}
     </div>

@@ -35,10 +35,10 @@ const scheduleCode = async (user: IAMUser, purpose: "verification" | "password-r
     expiresAt: expiry });
 };
 
-const register = async (input: { name: string; email: string; password: string; phoneNumber: string;
+const register = async (input: { name: string; email: string; password: string; phoneNumber?: string;
   role: "seeker" | "recruiter" }) => {
   const email = emailKey(input.email);
-  const existing = await User.findOne({ $or: [{ email }, { phoneNumber: input.phoneNumber }] })
+  const existing = await User.findOne({ $or: [{ email }, ...(input.phoneNumber ? [{ phoneNumber: input.phoneNumber }] : [])] })
     .select("email isEmailVerified").lean();
   if (existing) {
     if (existing.email === email && !existing.isEmailVerified) {
@@ -51,7 +51,7 @@ const register = async (input: { name: string; email: string; password: string; 
   const code = newCode();
   const expiry = new Date(Date.now() + CODE_TTL_MS);
   const user = await User.create({ name: input.name, email, password: input.password,
-    phoneNumber: input.phoneNumber, role: input.role,
+    ...(input.phoneNumber ? { phoneNumber: input.phoneNumber } : {}), role: input.role,
     verificationCodeHash: codeHash("verification", email, code),
     verificationExpiresAt: expiry, verificationRequestedAt: new Date() });
   try { await scheduleCode(user, "verification", code, expiry); }
@@ -85,13 +85,13 @@ const verifyEmail = async (emailInput: string, code: number) => {
   return { user: account(verified), ...(await issueSession(verified)) };
 };
 
-const loginUser = async (emailInput: string, password: string) => {
+const loginUser = async (emailInput: string, password: string, remember = true) => {
   const user = await User.findOne({ email: emailKey(emailInput) }).select("+password");
   if (!user || user.isDeleted || user.suspendedAt || !(await user.isPasswordMatch(password))) {
     throw new AppError("Invalid email or password", 401);
   }
   if (!user.isEmailVerified) throw new AppError("Please verify your email before signing in", 403);
-  return { user: account(user), ...(await issueSession(user)) };
+  return { user: account(user), ...(await issueSession(user, remember)) };
 };
 
 const forgotPassword = async (emailInput: string) => {

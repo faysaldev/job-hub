@@ -59,7 +59,7 @@ export default function JobsWorkspace() {
     } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to archive job")); }
   };
   return <RecruiterLayout><div className="space-y-6 pb-12">
-    <PageHeader kicker="Hiring" title="Job listings" action={<Button asChild><Link href="/recruiter/create-job"><Plus />Post a job</Link></Button>}>Draft, schedule, publish or close jobs. Applications are always kept.</PageHeader>
+    <PageHeader title="Job listings" action={<Button asChild><Link href="/recruiter/create-job"><Plus />Post a job</Link></Button>}>Draft, schedule, publish or close jobs. Applications are always kept.</PageHeader>
     {overview && <section aria-label="Job posting overview" className="grid gap-3 sm:grid-cols-3">
       {[{ label: "Open for applications", value: overview.openJobs, detail: "Published and not past the last day" },
         { label: "Published total", value: overview.publishedJobs, detail: "With those past the last day" },

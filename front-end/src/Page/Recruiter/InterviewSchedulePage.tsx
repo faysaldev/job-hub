@@ -81,7 +81,7 @@ export default function InterviewSchedulePage() {
   ];
   return (
     <RecruiterLayout><div className="space-y-8">
-      <PageHeader kicker="Hiring" title="Interviews">Join, move or close interviews, and rate the ones you held. New ones are planned from an applicant&rsquo;s page.</PageHeader>
+      <PageHeader title="Interviews">Join, move or close interviews, and rate the ones you held. New ones are planned from an applicant&rsquo;s page.</PageHeader>
       <OpenInvites />
       <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your interviews" />
       {!isLoading && !isError && (!rows.length ? <EmptyState icon={<CalendarDays size={22} aria-hidden="true" />} title="No interviews yet" description="Open an applicant and offer times, or set one yourself." actionLabel="See applicants" actionHref="/recruiter/applicants" />

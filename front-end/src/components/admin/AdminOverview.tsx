@@ -37,6 +37,6 @@ function Overview({ data }: { data: OpsOverview }) {
 }
 export default function AdminOverview() {
   const { user } = useAuth(), { data, isError, refetch } = useOperationsOverviewQuery(undefined, { refetchOnMountOrArgChange: true });
-  return <div className="space-y-6"><PageHeader kicker="Overview" title={`Hello, ${user?.name?.split(" ")[0] || "there"}`}>How JobHub is doing, and what needs a decision.</PageHeader>
+  return <div className="space-y-6"><PageHeader title={`Hello, ${user?.name?.split(" ")[0] || "there"}`}>How JobHub is doing, and what needs a decision.</PageHeader>
     {data ? <Overview data={data.data} /> : isError ? <ErrorState title="Could not load the overview" description="Check your connection and try again." onRetry={() => void refetch()} /> : <DashboardLoading />}</div>;
 }

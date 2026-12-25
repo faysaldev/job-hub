@@ -14,7 +14,7 @@ export default function RecommendedJobs() {
   const { data, isLoading, isFetching, isError, refetch } = useGetRecommendedJobsQuery({ page, limit: 10 }, { refetchOnMountOrArgChange: true });
   if (data && !isFetching && page > Math.max(1, data.pagination.totalPages)) setPage(Math.max(1, data.pagination.totalPages));
   return <WorkspaceShell role="seeker"><div className="space-y-6 pb-12">
-    <PageHeader kicker="Your job search" title="Jobs for you">Open jobs that fit your skills, experience, location and expected pay. Jobs you already applied to are left out.</PageHeader>
+    <PageHeader title="Jobs for you">Open jobs that fit your skills, experience, location and expected pay. Jobs you already applied to are left out.</PageHeader>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section aria-label="Recommended jobs" className={`self-start overflow-hidden rounded-2xl border border-line bg-white shadow-sm ${isFetching && !isLoading ? "opacity-70" : ""}`}>
         {isLoading && <div className="m-5 h-40 jh-skeleton rounded-2xl" aria-label="Loading jobs" />}

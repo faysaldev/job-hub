@@ -30,7 +30,7 @@ function SavedJobs() {
   };
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Find work" title="Saved jobs" action={<Button asChild><Link href="/job"><Search />Find jobs</Link></Button>}>{rows.length ? `${rows.length} saved. Apply before they close.` : "The jobs you want to come back to."}</PageHeader>
+      <PageHeader title="Saved jobs" action={<Button asChild><Link href="/job"><Search />Find jobs</Link></Button>}>{rows.length ? `${rows.length} saved. Apply before they close.` : "The jobs you want to come back to."}</PageHeader>
       <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your saved jobs" />
       {!isLoading && !isError && !rows.length && <EmptyState icon={<Heart size={22} aria-hidden="true" />} title="No saved jobs yet" description="Use the heart on a job to keep it here." actionLabel="Find jobs" actionHref="/job" />}
       <ul className="grid gap-4 xl:grid-cols-2">{rows.map((row) => { const job = row.jobId, company = job.company?.companyName || "Company"; return (

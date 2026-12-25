@@ -9,11 +9,11 @@ function Field({ id, label, hint, error, required, className, children }: {
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
+      <label htmlFor={id} className="block text-sm font-bold text-ink">
         {label}{required && <span aria-hidden="true" className="text-destructive"> *</span>}
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-ink-soft">{hint}</p>}
+      {hint && !error && <p className="text-note text-ink-soft">{hint}</p>}
       <FieldError id={id} message={error} />
     </div>
   )

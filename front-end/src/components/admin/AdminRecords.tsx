@@ -22,8 +22,11 @@ export default function AdminRecords({ kind }: { kind: RecordKind }) {
   const section = ADMIN_SECTIONS[kind], path = usePathname(), params = useSearchParams();
   const asked = params.get("status") || "", status = section.statuses?.includes(asked) ? asked : "";
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
-  const [typed, setTyped] = useState(""), search = useDebouncedValue(typed).trim();
+  const asks = params.get("q") || "", [typed, setTyped] = useState(asks), search = useDebouncedValue(typed).trim();
   const [open, setOpen] = useState<OpsRecord | null>(null);
+  // The search in the top bar opens this list with its words in the address.
+  const [lastAsk, setLastAsk] = useState(asks);
+  if (asks !== lastAsk) { setLastAsk(asks); if (asks) setTyped(asks); }
   const go = (next: { status?: string; page?: number }) => {
     const to = new URLSearchParams(), value = next.status ?? status;
     if (value) to.set("status", value);
@@ -36,7 +39,7 @@ export default function AdminRecords({ kind }: { kind: RecordKind }) {
   useEffect(() => { if (!isFetching && pages && page > pages) go({ page: pages }); });
   const filtered = !!(status || search);
   return <div className="space-y-6">
-    <PageHeader kicker="Administration" title={section.title}>{section.about}</PageHeader>
+    <PageHeader title={section.title}>{section.about}</PageHeader>
     {(section.search || section.statuses) && <div role="search" className="flex flex-wrap gap-3">
       {section.search && <div className="relative min-w-56 flex-1 sm:max-w-sm"><Search aria-hidden="true" className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
         <Input type="search" maxLength={80} aria-label={`Search ${section.title.toLowerCase()}`} placeholder={section.search} className="pl-10" value={typed} onChange={(event) => { setTyped(event.target.value); if (page > 1) go({ page: 1 }); }} /></div>}

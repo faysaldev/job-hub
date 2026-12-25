@@ -23,7 +23,7 @@ export default function SeekerTests() {
     catch (error: unknown) { toast.error(apiErrorMessage(error, "The test could not be started")); }
   };
   return <JobSeekerLayout><div className="max-w-4xl space-y-6 pb-12">
-    <PageHeader kicker="Stand out" title="Skill tests">Pass a test to earn a badge on your profile. Recruiters see the badge, never your score. Tests from an employer are shared with that employer only.</PageHeader>
+    <PageHeader title="Skill tests">Pass a test to earn a badge on your profile. Recruiters see the badge, never your score. Tests from an employer are shared with that employer only.</PageHeader>
     {!!mine.data?.badges.length && <section className={ui.card} aria-labelledby="my-badges"><h2 id="my-badges" className={ui.h2}>Your badges</h2><div className="mt-3"><BadgeList skills={mine.data.badges.map((row) => row.skill)} /></div></section>}
     {open.length > 0 && <section className={ui.card} aria-labelledby="open-tests"><h2 id="open-tests" className={ui.h2}>Waiting for you</h2><ul className="divide-y divide-line">{open.map((row) => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3 py-4">
       <div className="text-sm"><p className="font-semibold text-ink">{row.title}</p><p className="text-ink-soft">{row.companyName ? `Sent by ${row.companyName} · ` : ""}{row.timeLimitMinutes} minutes{row.status === "active" ? " · in progress, the clock is running" : row.expiresAt ? ` · take it by ${day(row.expiresAt)}` : ""}</p></div>

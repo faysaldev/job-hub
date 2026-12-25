@@ -62,7 +62,7 @@ function Sent() {
 }
 export default function TalentWorkspace() {
   const [tab, setTab] = useState<"find" | "sent">("find");
-  return <RecruiterLayout><div className="max-w-5xl space-y-6 pb-12"><PageHeader kicker="Reverse hiring" title="Offers to talk">Write first, with the pay shown. You see skills and wishes; the person&rsquo;s name appears once they accept.</PageHeader>
+  return <RecruiterLayout><div className="max-w-5xl space-y-6 pb-12"><PageHeader title="Offers to talk">Write first, with the pay shown. You see skills and wishes; the person&rsquo;s name appears once they accept.</PageHeader>
     <div role="group" aria-label="View" className="flex gap-2">{([["find", "Find people"], ["sent", "Offers sent"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={tab === value ? ui.primary : ui.secondary}>{label}</button>)}</div>
     {tab === "find" ? <Find /> : <Sent />}</div></RecruiterLayout>;
 }

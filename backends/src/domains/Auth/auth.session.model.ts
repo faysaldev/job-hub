@@ -8,6 +8,8 @@ export interface IAuthSession {
   previousRefreshValidUntil?: Date;
   refreshCiphertext?: string;
   expiresAt: Date;
+  /** "Keep me signed in" was not ticked: the cookie ends with the browser. */
+  browserOnly?: boolean;
   revokedAt?: Date;
   createdAt: Date;
 }
@@ -19,6 +21,7 @@ const sessionSchema = new Schema<IAuthSession>({
   previousRefreshValidUntil: { type: Date },
   refreshCiphertext: { type: String, select: false },
   expiresAt: { type: Date, required: true },
+  browserOnly: { type: Boolean },
   revokedAt: { type: Date },
 }, { timestamps: true });
 

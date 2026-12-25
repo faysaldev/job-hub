@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RefreshCw } from "lucide-react";
+import { MailCheck } from "lucide-react";
 import AuthShell from "@/src/components/auth/AuthShell";
 import CodeField from "@/src/components/auth/CodeField";
+import SendAgain from "@/src/components/auth/SendAgain";
+import { useCountdown } from "@/src/hooks/useCountdown";
 import { Button } from "@/src/components/ui/button";
 import { Field } from "@/src/components/ui/field";
 import { Notice } from "@/src/components/ui/notice";
@@ -28,7 +30,7 @@ export default function EmailVerificationPage() {
   const [code, setCode] = useState(linkCode);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
-  const [cooldown, setCooldown] = useState(params.get("recent") === "1" ? 60 : 0);
+  const [cooldown, setCooldown] = useCountdown(params.get("recent") === "1" ? 60 : 0);
   const processedLink = useRef<string | null>(null);
 
   useEffect(() => {
@@ -40,16 +42,10 @@ export default function EmailVerificationPage() {
   const [verifyEmail, { isLoading: isVerifying }] = useVerifyEmailMutation();
   const [resendVerification, { isLoading: isResending }] = useResendVerificationMutation();
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
-
   const verify = useCallback(
     async (targetEmail: string, targetCode: string) => {
       if (!targetEmail.trim() || !/^\d{6}$/.test(targetCode)) {
-        setError("Enter your email and a valid six-digit verification code.");
+        setError("Write your email and the six digits from it.");
         return;
       }
       try {
@@ -60,10 +56,11 @@ export default function EmailVerificationPage() {
           throw new Error("Unexpected verification response");
         invalidatePendingRefresh();
         dispatch(setUser({ user: result.data.user, token: result.data.accessToken }));
-        setFeedback("Email verified successfully. Opening your dashboard…");
+        setFeedback("Email confirmed. Opening your account…");
         router.replace(afterSignIn(homeFor(result.data.user.role), next));
       } catch (failure: unknown) {
-        setError(apiErrorMessage(failure, "Could not verify this link. Request another code if it expired."));
+        setCode("");
+        setError(apiErrorMessage(failure, "This code did not work. Send a new one if it is older than 10 minutes."));
       }
     },
     [verifyEmail, dispatch, router, next]
@@ -86,23 +83,23 @@ export default function EmailVerificationPage() {
     try {
       setError("");
       await resendVerification({ email: email.trim() }).unwrap();
-      setFeedback("If verification is pending, another link will be emailed shortly. Check spam too.");
+      setFeedback("If this account is waiting to be confirmed, a new code is on its way.");
       setCooldown(60);
     } catch (failure: unknown) {
-      setError(apiErrorMessage(failure, "Unable to request another link."));
+      setError(apiErrorMessage(failure, "We could not send a new code. Try again in a moment."));
     }
   };
 
   return (
-    <AuthShell title="Check your email" back={{ href: "/sign-in", label: "Back to sign in" }} intro="We sent you a link and a six-digit code. Use either one to finish your account.">
-      <form method="post" onSubmit={(event) => { event.preventDefault(); void verify(email, code); }} className="space-y-5">
+    <AuthShell icon={MailCheck} title="Check your email" side="confirm"
+      intro={<>We sent a 6 digit code{linkEmail ? <> to <strong className="font-bold break-words text-ink">{linkEmail}</strong></> : " to your email"}. It works for 10 minutes.</>}>
+      <form method="post" onSubmit={(event) => { event.preventDefault(); void verify(email, code); }} className="flex flex-col gap-5">
         {feedback && !error && <Notice tone="success">{feedback}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
-        <Field id="verify-email" label="Email"><Input id="verify-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></Field>
+        {!linkEmail && <Field id="verify-email" label="Email"><Input id="verify-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></Field>}
         <CodeField id="verify-code" label="Code" value={code} onChange={setCode} />
-        <Button type="submit" size="lg" className="w-full" loading={isVerifying}>Verify email</Button>
-        <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => void resend()} disabled={isResending || cooldown > 0}><RefreshCw />{cooldown > 0 ? `Send again in ${cooldown}s` : "Send again"}</Button>
-        <p className="text-center text-sm text-ink-soft">Nothing in your inbox? Look in the spam folder too.</p>
+        <Button type="submit" size="lg" className="w-full" loading={isVerifying}>Confirm email</Button>
+        <SendAgain left={cooldown} sending={isResending} onSend={() => void resend()} />
       </form>
     </AuthShell>
   );

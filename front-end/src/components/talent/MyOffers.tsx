@@ -23,7 +23,7 @@ export default function MyOffers() {
     try { await answer({ id: offer._id, answer: choice }).unwrap(); toast.success(choice === "accept" ? "Accepted. A chat with the company is open." : "Declined"); }
     catch (error: unknown) { toast.error(apiErrorMessage(error, "Your answer was not saved")); }
   };
-  return <JobSeekerLayout><div className="max-w-4xl space-y-6 pb-12"><PageHeader kicker="Stand out" title="Offers to talk">Employers write to you first, with the pay shown. They see your skills and wishes, not who you are, until you accept.</PageHeader>
+  return <JobSeekerLayout><div className="max-w-4xl space-y-6 pb-12"><PageHeader title="Offers to talk">Employers write to you first, with the pay shown. They see your skills and wishes, not who you are, until you accept.</PageHeader>
     {profile && !open && <div className="rounded-xl border border-brand-200 bg-brand-50 p-5 text-sm text-ink">Employers cannot find you yet. <Link href="/job-seeker/privacy" className="font-semibold text-ink underline">Turn on offers in your privacy settings</Link>.</div>}
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="offers" />{data && !data.length && <Empty>No offers yet. A complete list of skills helps employers find you.</Empty>}
     {data?.map((offer) => <article key={offer._id} className={ui.card}><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className={ui.h2}>{offer.title}</h2>

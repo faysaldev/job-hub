@@ -20,7 +20,8 @@ const AccountMenu = dynamic(() => import("@/src/components/common/AccountMenu"),
 const loadMenu = () => import("@/src/components/common/PhoneMenu");
 const PhoneMenu = dynamic(loadMenu, { ssr: false });
 
-export default function Header({ wide = false }: { wide?: boolean }) {
+/** The header of the public pages. Workspaces have their own bar, in WorkspaceShell. */
+export default function Header() {
   const pathname = usePathname();
   const { user, isAuthenticated } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false), [menuUsed, setMenuUsed] = useState(false), opener = useRef<HTMLButtonElement>(null);
@@ -34,41 +35,40 @@ export default function Header({ wide = false }: { wide?: boolean }) {
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-45 border-b border-line bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-45 border-b border-line bg-white">
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
-      <div className={`flex h-(--jh-header) items-center justify-between gap-6 ${wide ? "px-4 sm:px-6" : "jh-container"}`}>
-        <div className="lg:flex-1"><Logo /></div>
+      <div className={"jh-container flex h-(--jh-header) items-center justify-between gap-5"}>
+        <Logo />
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-6.5 lg:flex" aria-label="Main navigation">
           {SITE_LINKS.map(({ href, label }) => (
             <Link key={href} href={href} aria-current={active === href ? "page" : undefined}
-              className="whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-gray-100 hover:text-ink aria-[current=page]:text-brand">
+              className="inline-flex min-h-11 items-center whitespace-nowrap text-nav font-bold text-gray-700 transition-colors hover:text-brand-700 aria-[current=page]:text-brand-700">
               {label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden flex-1 items-center justify-end gap-2 lg:flex">
+        <div className="flex items-center gap-2">
           {isAuthenticated ? (
             <>
-              <Button asChild variant="ghost" size="icon" className="relative">
+              <Button asChild variant="outline" size="icon" className="relative max-lg:hidden">
                 <Link href="/notifications" aria-label={unread ? `${unread} unread notifications` : "Notifications"}>
                   <Bell aria-hidden="true" />
                   {unread > 0 && <span className="absolute right-0 top-0 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}
                 </Link>
               </Button>
-              {recruiter && <Button asChild size="sm"><Link href="/recruiter/create-job"><Plus /> Post Job</Link></Button>}
-              <AccountMenu dashboard={dashboard} dashboardLabel={dashboardLabel} />
+              {recruiter && <Button asChild><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
+              <span className="max-lg:hidden"><AccountMenu dashboard={dashboard} dashboardLabel={dashboardLabel} /></span>
             </>
           ) : (
             <>
-              <Button asChild variant="ghost"><Link href="/sign-in">Sign In</Link></Button>
-              <Button asChild><Link href={signUpPath("recruiter", "/recruiter/create-job")}>Post a Job</Link></Button>
+              <Button asChild variant="outline" className="max-lg:hidden"><Link href="/sign-in">Sign in</Link></Button>
+              <Button asChild><Link href={signUpPath("recruiter", "/recruiter/create-job")}>Post a job</Link></Button>
             </>
           )}
+          <Button ref={opener} variant="outline" size="icon" className="lg:hidden" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={menuOpen} onPointerEnter={loadMenu} onFocus={loadMenu} onClick={() => { setMenuUsed(true); setMenuOpen(true); }}><Menu /></Button>
         </div>
-
-        <Button ref={opener} variant="ghost" size="icon" className="-mr-2 lg:hidden" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={menuOpen} onPointerEnter={loadMenu} onFocus={loadMenu} onClick={() => { setMenuUsed(true); setMenuOpen(true); }}><Menu className="size-6" /></Button>
         {menuUsed && <PhoneMenu open={menuOpen} onOpenChange={setMenuOpen} opener={opener} active={active} unread={unread} dashboard={dashboard} dashboardLabel={dashboardLabel} />}
       </div>
     </header>

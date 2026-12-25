@@ -19,7 +19,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      fieldLook, "flex h-11 cursor-pointer items-center justify-between gap-2 data-[placeholder]:text-gray-500 [&>span]:line-clamp-1",
+      fieldLook, "flex h-11.5 cursor-pointer items-center justify-between gap-2 data-[placeholder]:text-gray-500 [&>span]:line-clamp-1",
       className
     )}
     {...props}

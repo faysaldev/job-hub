@@ -35,7 +35,7 @@ export default function TemplatesWorkspace() {
   const rows = (kind: HiringTemplate["kind"]) => templates.filter((row) => row.kind === kind);
   const badge = (row: HiringTemplate) => row.builtIn && <span className="ml-2 rounded-full bg-canvas px-2 py-0.5 text-xs font-normal text-ink-soft">Ready-made</span>;
   return <RecruiterLayout><div className="max-w-5xl space-y-6 pb-12">
-    <PageHeader kicker="Hiring" title="Templates">Messages and job posts your whole hiring team can use again.</PageHeader>
+    <PageHeader title="Templates">Messages and job posts your whole hiring team can use again.</PageHeader>
     {isLoading && <div className="h-40 jh-skeleton rounded-2xl" aria-label="Loading templates" />}
     {isError && <Notice tone="error">Could not load templates. <button className="underline" onClick={() => refetch()}>Retry</button></Notice>}
     {!isLoading && !isError && <>

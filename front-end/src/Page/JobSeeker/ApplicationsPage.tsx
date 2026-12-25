@@ -9,6 +9,6 @@ import { Button } from "@/src/components/ui/button";
 
 export default function SeekerApplicationsPage() {
   return <JobSeekerLayout><div className="space-y-6">
-    <PageHeader kicker="Your applications" title="My applications" action={<Button asChild><Link href="/job"><Search />Find jobs</Link></Button>}>Where each one stands, and what the employer told you.</PageHeader>
+    <PageHeader title="My applications" action={<Button asChild><Link href="/job"><Search />Find jobs</Link></Button>}>Where each one stands, and what the employer told you.</PageHeader>
     <CandidateOffers /><AppliedJobs /></div></JobSeekerLayout>;
 }

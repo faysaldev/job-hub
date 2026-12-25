@@ -36,7 +36,7 @@ export default function TeamWorkspace() {
     catch (error: any) { toast.error(error?.data?.message || "Unable to update membership"); }
   };
   return <RecruiterLayout><div className="space-y-6 pb-12">
-    <PageHeader kicker="Your company" title="Team access">Hire together. Everyone only sees what their role needs.</PageHeader>
+    <PageHeader title="Team access">Hire together. Everyone only sees what their role needs.</PageHeader>
     {isLoading && <div className="h-52 jh-skeleton rounded-2xl" aria-label="Loading team" />}
     {isError && <Notice tone="error">Could not load your team. <button className="underline" onClick={() => refetch()}>Retry</button></Notice>}
     {!!data?.data.invitations.length && <section className="rounded-2xl border border-line bg-white shadow-sm p-5">

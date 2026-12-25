@@ -59,7 +59,7 @@ export default function TakeTest({ id }: { id: string }) {
   const [result, setResult] = useState<TestAttempt>();
   const attempt = result || data;
   return <JobSeekerLayout><div className="max-w-3xl space-y-6 pb-12">
-    <PageHeader kicker="Skill tests" title={attempt?.title || "Skill test"} action={attempt?.status !== "active" && <Button asChild variant="outline"><Link href="/job-seeker/tests">All skill tests</Link></Button>} />
+    <PageHeader title={attempt?.title || "Skill test"} action={attempt?.status !== "active" && <Button asChild variant="outline"><Link href="/job-seeker/tests">All skill tests</Link></Button>} />
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="this test" />
     {attempt?.status === "active" && attempt.dueAt && <Running key={attempt._id} attempt={attempt} onDone={setResult} />}
     {attempt && attempt.status !== "active" && <section className={ui.card} role="status">{attempt.status === "invited" ? <p className="text-sm text-ink">You have not started this test. Start it from the list of skill tests.</p> : attempt.status === "expired" ? <p className="text-sm text-ink">The time ran out before your answers arrived, so this test has no score.</p> : <>

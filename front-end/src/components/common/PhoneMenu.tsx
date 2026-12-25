@@ -22,12 +22,12 @@ export default function PhoneMenu({ open, onOpenChange, opener, active, unread, 
           <DialogTitle className="sr-only">Menu</DialogTitle>
           <div className="jh-container flex h-(--jh-header) shrink-0 items-center justify-between border-b border-line">
             <Logo />
-            <DialogClose asChild><Button variant="ghost" size="icon" className="-mr-2" aria-label="Close navigation"><X className="size-6" /></Button></DialogClose>
+            <DialogClose asChild><Button variant="outline" size="icon" aria-label="Close navigation"><X /></Button></DialogClose>
           </div>
           <nav aria-label="Mobile navigation" className="jh-container flex flex-1 flex-col py-4">
             {SITE_LINKS.map(({ href, label }, index) => (
               <Link key={href} href={href} onClick={() => onOpenChange(false)} aria-current={active === href ? "page" : undefined} style={{ animationDelay: `${index * 50}ms` }}
-                className="jh-rise border-b border-line py-4 text-xl font-semibold tracking-tight text-ink aria-[current=page]:text-brand">{label}</Link>
+                className="jh-rise border-b border-line py-4 text-xl font-bold tracking-tight text-ink aria-[current=page]:text-brand">{label}</Link>
             ))}
             <div className="jh-rise mt-auto grid gap-3 pt-8 pb-4" style={{ animationDelay: "300ms" }}>
               {isAuthenticated ? (
@@ -40,8 +40,8 @@ export default function PhoneMenu({ open, onOpenChange, opener, active, unread, 
                 </>
               ) : (
                 <>
-                  <Button asChild size="lg"><Link href={signUpPath("recruiter", "/recruiter/create-job")}>Post a Job</Link></Button>
-                  <Button asChild size="lg" variant="outline"><Link href="/sign-in">Sign In</Link></Button>
+                  <Button asChild size="lg"><Link href={signUpPath("recruiter", "/recruiter/create-job")}>Post a job</Link></Button>
+                  <Button asChild size="lg" variant="outline"><Link href="/sign-in">Sign in</Link></Button>
                 </>
               )}
             </div>

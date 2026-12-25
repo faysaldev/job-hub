@@ -294,7 +294,7 @@ const CreateJobPage = ({ jobId }: { jobId?: string }) => {
   return (
     <RecruiterLayout>
       <div className="max-w-4xl space-y-6">
-        <PageHeader kicker="Your jobs" title={jobId ? "Edit job" : "Post a job"} action={<div className="flex flex-wrap gap-2.5">
+        <PageHeader title={jobId ? "Edit job" : "Post a job"} action={<div className="flex flex-wrap gap-2.5">
           {!jobId && <NativeSelect aria-label="Start from a job template" value="" className="h-10 w-56" onChange={(event) => { if (event.target.value) void chooseTemplate(event.target.value); }}>
             <option value="">Use a template</option>{jobTemplates.map((row) => <option key={row._id} value={row._id}>{row.name}{row.builtIn ? "" : " (your team)"}</option>)}</NativeSelect>}
           <Button type="button" variant="outline" loading={savingTemplate} onClick={() => void storeTemplate()}>Save as template</Button></div>}>Four short steps. You can save a draft at any time.</PageHeader>

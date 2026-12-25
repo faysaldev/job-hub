@@ -8,7 +8,6 @@ const authApi = baseApi.injectEndpoints({
         name: string;
         email: string;
         password: string;
-        phoneNumber: string;
         role: "seeker" | "recruiter";
       }) => ({ url: "/auth/register", method: "POST", body }),
     }),
@@ -27,7 +26,8 @@ const authApi = baseApi.injectEndpoints({
       query: (body: {
         email: string;
         password: string;
-        fcmToken?: string;
+        /** false: the browser forgets the session when it is closed. */
+        remember?: boolean;
       }) => ({
         url: "/auth/login",
         method: "POST",

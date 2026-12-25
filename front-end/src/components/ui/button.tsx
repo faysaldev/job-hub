@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 /** The one button of the site. For a link that looks like a button, use asChild or buttonVariants(). */
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-(--jh-button-radius) text-sm font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-(--jh-button-radius) text-sm font-bold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.25",
   {
     variants: {
       variant: {
@@ -20,10 +20,10 @@ const buttonVariants = cva(
         link: "text-brand underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-5",
+        default: "h-11 px-4.5",
         sm: "h-9 px-4",
-        lg: "h-12 px-7 text-base",
-        icon: "size-10",
+        lg: "h-13 px-7 text-base",
+        icon: "size-11",
         "icon-sm": "size-9",
         "icon-lg": "size-12",
       },

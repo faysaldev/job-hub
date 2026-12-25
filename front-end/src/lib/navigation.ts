@@ -1,17 +1,17 @@
-import { BadgeCheck, Banknote, BarChart3, Bell, Briefcase, BriefcaseBusiness, Building2, CalendarDays, CreditCard, FileClock, FileText, Flag, Gift, Globe, HandCoins, Heart, Layers, LayoutDashboard, LifeBuoy, MessageSquare, Palette, Plus, Radio, Search, Settings, ShieldCheck, Star, Target, UserRound, Users, Webhook, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Banknote, Bell, BellRing, BriefcaseBusiness, Building2, CalendarDays, ChartColumn, CreditCard, FileClock, FileText, Flag, Gift, Globe, HandCoins, Heart, House, Layers, LayoutDashboard, LifeBuoy, MessageSquare, Palette, Radio, Search, Settings, ShieldCheck, Star, Target, UserRound, UserRoundPlus, Users, Webhook, type LucideIcon } from "lucide-react";
 
 export type NavLink = { href: string; label: string; icon: LucideIcon };
 export type NavGroup = { title: string; links: NavLink[] };
 
-/** The side menu of each workspace. */
-export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: string; label: string; groups: NavGroup[] }> = {
+/** Each workspace: its side menu, its five tabs on phones and what the bar at the top searches. */
+export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: string; label: string; groups: NavGroup[]; tabs: NavLink[]; search?: { path: string; param: string; label: string } }> = {
   seeker: { title: "My career", label: "Candidate", groups: [
     { title: "Job search", links: [
       { href: "/job-seeker", label: "Overview", icon: LayoutDashboard },
       { href: "/job", label: "Browse jobs", icon: Search },
       { href: "/job-seeker/recommended", label: "Jobs for you", icon: Target },
       { href: "/job/saved", label: "Saved jobs", icon: Heart },
-      { href: "/job-seeker/search-alerts", label: "Search alerts", icon: Bell },
+      { href: "/job-seeker/search-alerts", label: "Search alerts", icon: BellRing },
     ] },
     { title: "In progress", links: [
       { href: "/job-seeker/applications", label: "My applications", icon: FileText },
@@ -28,14 +28,19 @@ export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: strin
     ] },
     { title: "Account", links: [
       { href: "/notifications", label: "Notifications", icon: Bell },
-      { href: "/job-seeker/privacy", label: "Privacy settings", icon: ShieldCheck },
-      { href: "/job-seeker/settings", label: "Account settings", icon: Settings },
+      { href: "/job-seeker/privacy", label: "Privacy", icon: ShieldCheck },
+      { href: "/job-seeker/settings", label: "Settings", icon: Settings },
     ] },
-  ] },
+  ], tabs: [
+    { href: "/job-seeker", label: "Home", icon: House },
+    { href: "/job", label: "Jobs", icon: Search },
+    { href: "/job-seeker/applications", label: "Applied", icon: FileText },
+    { href: "/job-seeker/messages", label: "Chats", icon: MessageSquare },
+    { href: "/job-seeker/profile", label: "Profile", icon: UserRound },
+  ], search: { path: "/job", param: "s", label: "Search jobs" } },
   recruiter: { title: "Recruiting", label: "Recruiter", groups: [
     { title: "Hiring", links: [
       { href: "/recruiter", label: "Overview", icon: LayoutDashboard },
-      { href: "/recruiter/create-job", label: "Create job", icon: Plus },
       { href: "/recruiter/jobs", label: "Job listings", icon: BriefcaseBusiness },
       { href: "/recruiter/applicants", label: "Applicants", icon: Users },
       { href: "/recruiter/interview-schedule", label: "Interviews", icon: CalendarDays },
@@ -50,17 +55,22 @@ export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: strin
     { title: "Company", links: [
       { href: "/recruiter/company", label: "Company profile", icon: Building2 },
       { href: "/recruiter/careers", label: "Careers page", icon: Globe },
-      { href: "/recruiter/team", label: "Team access", icon: UserRound },
+      { href: "/recruiter/team", label: "Team access", icon: UserRoundPlus },
       { href: "/recruiter/templates", label: "Templates", icon: FileText },
       { href: "/recruiter/reviews", label: "Reviews", icon: Star },
-      { href: "/recruiter/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/recruiter/analytics", label: "Analytics", icon: ChartColumn },
     ] },
     { title: "Account", links: [
       { href: "/notifications", label: "Notifications", icon: Bell },
-      { href: "/recruiter/billing", label: "Plans & billing", icon: CreditCard },
-      { href: "/recruiter/settings", label: "Account settings", icon: Settings },
-      { href: "/job", label: "Browse jobs", icon: Briefcase },
+      { href: "/recruiter/billing", label: "Plans and billing", icon: CreditCard },
+      { href: "/recruiter/settings", label: "Settings", icon: Settings },
     ] },
+  ], tabs: [
+    { href: "/recruiter", label: "Home", icon: House },
+    { href: "/recruiter/jobs", label: "Jobs", icon: BriefcaseBusiness },
+    { href: "/recruiter/applicants", label: "People", icon: Users },
+    { href: "/recruiter/messages", label: "Chats", icon: MessageSquare },
+    { href: "/recruiter/company", label: "Company", icon: Building2 },
   ] },
   admin: { title: "Administration", label: "Administrator", groups: [
     { title: "Platform", links: [
@@ -87,5 +97,11 @@ export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: strin
       { href: "/admin/audit", label: "Audit trail", icon: FileClock },
       { href: "/notifications", label: "Notifications", icon: Bell },
     ] },
-  ] },
+  ], tabs: [
+    { href: "/admin", label: "Home", icon: House },
+    { href: "/admin/users", label: "Accounts", icon: Users },
+    { href: "/admin/reviews", label: "Reviews", icon: Star },
+    { href: "/admin/reports", label: "Reports", icon: Flag },
+    { href: "/admin/support", label: "Support", icon: LifeBuoy },
+  ], search: { path: "/admin/users", param: "q", label: "Search accounts" } },
 };

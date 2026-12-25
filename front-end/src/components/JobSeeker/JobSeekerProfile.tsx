@@ -180,7 +180,7 @@ const JobSeekerProfile = () => {
     try {
       const basicChanges: Record<string, string> = {};
       if (data.name !== currentUser?.name) basicChanges.name = data.name;
-      if (data.phoneNumber !== currentUser?.phoneNumber) basicChanges.phoneNumber = data.phoneNumber;
+      if (data.phoneNumber && data.phoneNumber !== (currentUser?.phoneNumber || "")) basicChanges.phoneNumber = data.phoneNumber;
       if (Object.keys(basicChanges).length) {
         const updated = await updateUserBasicInfo(basicChanges).unwrap();
         if (updated?.data && token) dispatch(setUser({ user: { ...updated.data, id: updated.data.id || updated.data._id }, token }));
@@ -238,7 +238,7 @@ const JobSeekerProfile = () => {
   return (
     <FormProvider {...methods}>
       <div className="space-y-6">
-        <PageHeader kicker="You" title="My profile" action={!editing && <Button onClick={toggleEdit}><Pencil />Edit profile</Button>}>What employers see when you apply.</PageHeader>
+        <PageHeader title="My profile" action={!editing && <Button onClick={toggleEdit}><Pencil />Edit profile</Button>}>What employers see when you apply.</PageHeader>
         <ProfileHeader editing={editing} currentUser={currentUser} headline={profileData?.designation} location={profileData?.userLocation} imagePreview={imageState.preview} onImageChange={handleImageChange} />
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-6">

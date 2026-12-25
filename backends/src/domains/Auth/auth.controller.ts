@@ -13,8 +13,8 @@ const cookieSameSite = (process.env.AUTH_COOKIE_SAME_SITE || (process.env.NODE_E
 const crossSite = cookieSameSite === "none";
 const cookieOptions = { httpOnly: true, secure: crossSite || process.env.NODE_ENV === "production",
   sameSite: (crossSite ? "none" : "lax") as "none" | "lax", path: "/api/v1/auth" };
-const setRefreshCookie = (res: Response, token: string) => res.cookie(COOKIE_NAME, token, {
-  ...cookieOptions, maxAge: 30 * 24 * 60 * 60 * 1000 });
+const setRefreshCookie = (res: Response, token: string, remember = true) => res.cookie(COOKIE_NAME, token, {
+  ...cookieOptions, ...(remember ? { maxAge: 30 * 24 * 60 * 60 * 1000 } : {}) });
 export const clearRefreshCookie = (res: Response) => res.clearCookie(COOKIE_NAME, cookieOptions);
 const currentRefreshCookie = (req: Pick<Request, "headers">): string | undefined => {
   const value = req.headers.cookie?.split(";").map((part) => part.trim())
@@ -42,15 +42,15 @@ const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
   ok(res, "Email verified", data);
 });
 const login = asyncHandler(async (req: Request, res: Response) => {
-  const { refreshToken, ...data } = await authService.loginUser(req.body.email, req.body.password);
-  setRefreshCookie(res, refreshToken);
+  const { refreshToken, ...data } = await authService.loginUser(req.body.email, req.body.password, req.body.remember !== false);
+  setRefreshCookie(res, refreshToken, req.body.remember !== false);
   ok(res, "Login successful", data);
 });
 const refresh = asyncHandler(async (req: Request, res: Response) => {
   const cookie = currentRefreshCookie(req);
   if (!cookie) throw new AppError("Refresh session missing", 401);
-  const { user, accessToken, refreshToken } = await rotateSession(cookie);
-  setRefreshCookie(res, refreshToken);
+  const { user, accessToken, refreshToken, remember } = await rotateSession(cookie);
+  setRefreshCookie(res, refreshToken, remember);
   ok(res, "Session refreshed", { user: { _id: user._id, name: user.name, email: user.email,
     role: user.role, image: user.image, phoneNumber: user.phoneNumber,
     isEmailVerified: user.isEmailVerified, createdAt: user.get("createdAt") }, accessToken });

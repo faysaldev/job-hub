@@ -73,7 +73,7 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
     event.preventDefault();
     setErrors({}); setError("");
     try {
-      const result = await update({ name: name.trim(), phoneNumber: phoneNumber.trim() }).unwrap();
+      const result = await update({ name: name.trim(), ...(phoneNumber.trim() ? { phoneNumber: phoneNumber.trim() } : {}) }).unwrap();
       const updated = (result as { data?: Profile }).data;
       if (user && token && updated) dispatch(setUser({ user: { ...user, ...updated }, token }));
       toast.success("Account details updated");
@@ -117,7 +117,7 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
 
   return <WorkspaceShell role={role}>
     <div className="max-w-3xl space-y-7 pb-12">
-      <PageHeader kicker="Your account" title="Account settings">Your details, password, emails and data.</PageHeader>
+      <PageHeader title="Account settings">Your details, password, emails and data.</PageHeader>
       {error && <Notice tone="error">{error}</Notice>}
       {isError && <Notice tone="warning">Account details could not be refreshed. <button type="button" className="underline" onClick={() => refetch()}>Retry</button></Notice>}
 
@@ -126,7 +126,7 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
         <form onSubmit={saveProfile} className="space-y-4">
           <Field id="settings-name" label="Full name" error={errors.name}><Input id="settings-name" value={name} onChange={event => setName(event.target.value)} minLength={3} maxLength={100} required aria-invalid={!!errors.name}/></Field>
           <Field id="settings-email" label="Email address" hint="Email changes require additional verification and are not available for self-service yet."><Input id="settings-email" type="email" value={profile?.email ?? user?.email ?? ""} readOnly disabled/></Field>
-          <Field id="settings-phone" label="Phone number" error={errors.phoneNumber}><Input id="settings-phone" type="tel" value={phoneNumber} onChange={event => setPhoneNumber(event.target.value)} minLength={10} maxLength={24} required aria-invalid={!!errors.phoneNumber}/></Field>
+          <Field id="settings-phone" label="Phone number" error={errors.phoneNumber}><Input id="settings-phone" type="tel" value={phoneNumber} onChange={event => setPhoneNumber(event.target.value)} minLength={10} maxLength={24} aria-invalid={!!errors.phoneNumber}/></Field>
           <Button type="submit" disabled={savingProfile || isFetching}>{savingProfile ? "Saving…" : "Save account details"}</Button>
         </form>
       </section>

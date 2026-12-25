@@ -42,7 +42,7 @@ function Interviews() {
   const past = rows.filter((row) => !ahead.includes(row)).sort((a, b) => when(b) - when(a));
   return (
     <div className="space-y-6">
-      <PageHeader kicker="Your applications" title="Interviews">Pick a time, add it to your calendar and join from here.</PageHeader>
+      <PageHeader title="Interviews">Pick a time, add it to your calendar and join from here.</PageHeader>
       <ChooseTime />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-8">

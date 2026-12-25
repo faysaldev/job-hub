@@ -21,7 +21,7 @@ export default function MyReviews() {
     try { await remove(row._id).unwrap(); toast.success("Review deleted"); } catch (error: unknown) { toast.error(apiErrorMessage(error, "Unable to delete the review")); }
   };
   return <JobSeekerLayout><div className="max-w-4xl space-y-6 pb-12">
-    <PageHeader kicker="My career" title="My reviews" action={<Link className={ui.primary} href="/companies">Find a company to review</Link>}>Only you see your name here. Companies and visitors do not.</PageHeader>
+    <PageHeader title="My reviews" action={<Link className={ui.primary} href="/companies">Find a company to review</Link>}>Only you see your name here. Companies and visitors do not.</PageHeader>
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your reviews" />
     {!isLoading && !isError && !data.length && <Empty>You have not written a review yet.</Empty>}
     {data.map((row) => <section key={row._id} className={ui.card}>

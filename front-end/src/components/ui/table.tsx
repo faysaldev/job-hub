@@ -6,15 +6,15 @@ import { cn } from "@/lib/utils"
 function Table({ className, label, ...props }: React.ComponentProps<"table"> & { label: string }) {
   return (
     <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto rounded-2xl border border-line bg-white shadow-sm">
-      <table data-slot="table" className={cn("w-full text-left text-sm", className)} {...props} />
+      <table data-slot="table" className={cn("w-full text-left text-nav", className)} {...props} />
     </div>
   )
 }
 const TableHead = ({ className, ...props }: React.ComponentProps<"th">) =>
-  <th scope="col" className={cn("whitespace-nowrap border-b border-line bg-gray-50 px-4 py-3 text-xs font-semibold text-ink-soft", className)} {...props} />
+  <th scope="col" className={cn("whitespace-nowrap border-b border-line bg-gray-50 px-5 py-3.25 text-note font-bold text-ink-soft", className)} {...props} />
 const TableRow = ({ className, ...props }: React.ComponentProps<"tr">) =>
   <tr className={cn("border-b border-line last:border-0 [tbody>&]:hover:bg-gray-50", className)} {...props} />
 const TableCell = ({ className, ...props }: React.ComponentProps<"td">) =>
-  <td className={cn("px-4 py-3 align-middle text-ink", className)} {...props} />
+  <td className={cn("px-5 py-3.5 align-middle text-ink", className)} {...props} />
 
 export { Table, TableHead, TableRow, TableCell }

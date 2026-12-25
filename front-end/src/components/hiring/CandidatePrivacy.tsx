@@ -21,7 +21,7 @@ export default function CandidatePrivacy() {
     if (notFound) await create({privacy} as any).unwrap(); else await update({privacy} as any).unwrap();
     toast.success("Your privacy preferences are saved");
   }catch(err:any){toast.error(err?.data?.message||"Could not save privacy preferences");}};
-  return <WorkspaceShell role="seeker"><div className="max-w-3xl space-y-6 pb-12"><PageHeader kicker="Your account" title="Privacy settings">Decide who can find you. Your resume stays private unless you send it with an application.</PageHeader>
+  return <WorkspaceShell role="seeker"><div className="max-w-3xl space-y-6 pb-12"><PageHeader title="Privacy settings">Decide who can find you. Your resume stays private unless you send it with an application.</PageHeader>
     {isLoading && <div className="h-28 jh-skeleton rounded-2xl" aria-label="Loading privacy"/>}
     {isError && !notFound && <Notice tone="error">Unable to load your profile. <button className="underline" onClick={()=>refetch()}>Retry</button></Notice>}
     {(!isLoading && (!isError || notFound)) && <form className="space-y-6 rounded-2xl border border-line bg-white shadow-sm p-6" onSubmit={save}>

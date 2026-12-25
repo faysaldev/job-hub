@@ -19,7 +19,7 @@ export default function RecruiterAnalyticsWorkspace() {
     { label: "Active sponsored jobs", value: report.totals.activePromotions, icon: Megaphone },
   ] : [];
   return <RecruiterLayout><div className="space-y-6">
-    <PageHeader kicker="Company" title="Hiring analytics" action={<Button variant="outline" onClick={() => refetch()} loading={isFetching && !isLoading}>{!isFetching && <RefreshCw />}Refresh</Button>}>Every applicant and interview of your company.</PageHeader>
+    <PageHeader title="Hiring analytics" action={<Button variant="outline" onClick={() => refetch()} loading={isFetching && !isLoading}>{!isFetching && <RefreshCw />}Refresh</Button>}>Every applicant and interview of your company.</PageHeader>
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="your analytics" />
     {report && <>
       <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">{metrics.map(({ label, value, icon: Icon }) =>

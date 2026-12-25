@@ -84,7 +84,7 @@ function Dashboard() {
   const { data, isError, refetch } = useGetSeekerDashboardStatsQuery(undefined, { refetchOnMountOrArgChange: true });
   return (
     <div className="space-y-8">
-      <PageHeader kicker="Overview" title={`Hello, ${user?.name?.split(" ")[0] || "there"}`} action={<div className="flex flex-wrap gap-2.5">
+      <PageHeader title={`Hello, ${user?.name?.split(" ")[0] || "there"}`} action={<div className="flex flex-wrap gap-2.5">
         <Button asChild variant="outline"><Link href="/job-seeker/profile"><FileText />{data && !data.resumeLink ? "Add a resume" : "My profile"}</Link></Button><Button asChild><Link href="/job"><Search />Find jobs</Link></Button></div>}>
         Your job search today.</PageHeader>
       {data ? <Overview data={data} /> : isError ? <ErrorState title="Your overview could not be loaded" description="Check your connection and try again." onRetry={() => void refetch()} /> : <DashboardLoading />}

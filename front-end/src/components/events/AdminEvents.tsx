@@ -43,5 +43,5 @@ function Manager() {
         {event.status === "draft" && event.phase === "upcoming" && <Button type="button" variant="outline" disabled={saving} onClick={() => void change(event, "published")}>Publish</Button>}{event.status !== "cancelled" && event.phase !== "past" && <Button type="button" variant="outline" disabled={saving} onClick={() => void change(event, "cancelled")}>Cancel event</Button>}</div></li>)}</ul></>;
 }
 export default function AdminEvents() {
-  return <div className="max-w-4xl space-y-6"><PageHeader kicker="Administration" title="Hiring events">Plan live events. Companies open booths, and job seekers join to chat with them.</PageHeader><Manager /></div>;
+  return <div className="max-w-4xl space-y-6"><PageHeader title="Hiring events">Plan live events. Companies open booths, and job seekers join to chat with them.</PageHeader><Manager /></div>;
 }

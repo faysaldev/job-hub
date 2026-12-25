@@ -36,7 +36,7 @@ export default function EmployerReviews() {
   const { data, isLoading, isFetching, isError, refetch } = useGetCompanyReviewsQuery({ companyId: companyId || "", kind, page }, { skip: !companyId });
   const canReply = workspace?.teamRole === "owner" || workspace?.teamRole === "admin";
   return <RecruiterLayout><div className="max-w-4xl space-y-6 pb-12">
-    <PageHeader kicker="Hiring workspace" title="Reviews">Reviews are checked by JobHub before they appear and never name their author. A calm, specific reply helps candidates decide.</PageHeader>
+    <PageHeader title="Reviews">Reviews are checked by JobHub before they appear and never name their author. A calm, specific reply helps candidates decide.</PageHeader>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Kind of review">{(["review", "interview"] as const).map((value) => <button key={value} type="button" aria-pressed={kind === value} className={kind === value ? ui.primary : ui.secondary}
       onClick={() => { setKind(value); setPage(1); }}>{value === "review" ? "Company reviews" : "Interview experiences"}{data && ` (${data.summary[value === "review" ? "reviews" : "interviews"].count})`}</button>)}</div>
     <ListState loading={teamLoading || isLoading} error={isError} retry={() => void refetch()} what="reviews" />

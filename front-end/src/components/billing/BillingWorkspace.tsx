@@ -47,7 +47,7 @@ export default function BillingWorkspace() {
     } catch (error: any) { toast.error(error?.data?.message || error?.message || "Unable to start billing"); setBusy(""); }
   };
   return <RecruiterLayout><div className="space-y-7 pb-12">
-    <PageHeader kicker="Your company" title="Plans and billing" action={<Button variant="outline" onClick={() => { refetch(); refetchPlans(); }} type="button"><RefreshCw />Refresh</Button>}>Your plan, what you use of it and your invoices.</PageHeader>
+    <PageHeader title="Plans and billing" action={<Button variant="outline" onClick={() => { refetch(); refetchPlans(); }} type="button"><RefreshCw />Refresh</Button>}>Your plan, what you use of it and your invoices.</PageHeader>
     {(search.get("checkout") === "returned" || search.get("promotion") === "returned") &&
       <Notice tone="warning">We are waiting for Stripe to confirm your payment. Refresh this page in a moment.</Notice>}
     {(search.get("checkout") === "canceled" || search.get("promotion") === "canceled") &&

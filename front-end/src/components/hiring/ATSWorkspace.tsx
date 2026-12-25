@@ -34,7 +34,7 @@ export default function ATSWorkspace() {
   const ticked = applications.filter((app) => checked.includes(app._id)), current = applications.find((app) => app._id === selected);
   const filtered = stage !== "all" || !!jobId || !!screening;
   return <RecruiterLayout><div className="space-y-6">
-    <PageHeader kicker="Hiring" title="Applicants">Read applications, plan interviews and make offers.</PageHeader>
+    <PageHeader title="Applicants">Read applications, plan interviews and make offers.</PageHeader>
     <div className="flex flex-wrap items-center gap-3">
       <div role="group" aria-label="Stage" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-gray-100 p-1">{stages.map((item) => <button key={item.value} type="button" aria-pressed={stage === item.value} onClick={() => { setStage(item.value); resetList(); }}
         className="h-9 shrink-0 cursor-pointer rounded-full px-4 text-sm font-medium text-ink-soft transition-colors hover:text-ink aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow-xs">{item.label}</button>)}</div>

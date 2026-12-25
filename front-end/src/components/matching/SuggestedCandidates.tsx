@@ -39,7 +39,7 @@ export default function SuggestedCandidates({ jobId }: { jobId: string }) {
   const { data, isLoading, isFetching, isError, error, refetch } = useGetSuggestedCandidatesQuery({ jobId, page }, { refetchOnMountOrArgChange: true });
   if (data && !isFetching && page > Math.max(1, data.pagination.totalPages)) setPage(Math.max(1, data.pagination.totalPages));
   return <RecruiterLayout><div className="max-w-4xl space-y-6 pb-12">
-    <PageHeader kicker="Your jobs" title={`Suggested candidates${job?.data.title ? ` for ${job.data.title}` : ""}`} action={<Button asChild variant="outline"><Link href="/recruiter/jobs">All jobs</Link></Button>}>People with a public profile whose skills fit this job. Read their profile before you decide.</PageHeader>
+    <PageHeader title={`Suggested candidates${job?.data.title ? ` for ${job.data.title}` : ""}`} action={<Button asChild variant="outline"><Link href="/recruiter/jobs">All jobs</Link></Button>}>People with a public profile whose skills fit this job. Read their profile before you decide.</PageHeader>
     <section aria-label="Suggested candidates" className={`overflow-hidden rounded-2xl border border-line bg-white shadow-sm ${isFetching && !isLoading ? "opacity-70" : ""}`}>
       {isLoading && <div className="m-5 h-40 jh-skeleton rounded-2xl" aria-label="Loading candidates" />}
       {isError && <p role="alert" className="p-5 text-sm text-red-700">{apiErrorMessage(error, "Could not load candidates.")} <button type="button" className="underline" onClick={() => void refetch()}>Retry</button></p>}

@@ -17,7 +17,7 @@ export default function CandidateAlerts() {
   const {data,isLoading,isError,refetch} = useGetSavedSearchesQuery();
   const [create,{isLoading:creating}] = useCreateSavedSearchMutation();
   const [update] = useUpdateSavedSearchMutation(); const [remove] = useDeleteSavedSearchMutation();
-  return <WorkspaceShell role="seeker"><div className="max-w-4xl space-y-6"><PageHeader kicker="Your job search" title="Search alerts">Save a search and hear about new jobs that match it.</PageHeader>
+  return <WorkspaceShell role="seeker"><div className="max-w-4xl space-y-6"><PageHeader title="Search alerts">Save a search and hear about new jobs that match it.</PageHeader>
     <form className="rounded-2xl border border-line bg-white shadow-sm p-6" onSubmit={async e=>{e.preventDefault();try{await create({name,filters:{q,location},alertsEnabled:true,frequency}).unwrap();toast.success("Search and alerts saved");setName("");setQ("");setLocation("");}catch(error:any){toast.error(error?.data?.message||"Unable to save search");}}}>
       <h2 className="mb-4 flex items-center gap-2 font-semibold text-ink"><Search size={18}/> Save a search</h2>
       <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">Search name<Input className="mt-1" required maxLength={80} placeholder="Frontend jobs in Dhaka" value={name} onChange={e=>setName(e.target.value)} /></label>

@@ -82,12 +82,12 @@ export const verifyAccess = async (token: string) => {
     role: user.role, phoneNumber: user.phoneNumber, sessionId: claims.sid };
 };
 
-export const issueSession = async (user: IAMUser) => {
+export const issueSession = async (user: IAMUser, remember = true) => {
   const id = new Types.ObjectId();
   const sid = id.toString();
   const refreshToken = sign(user, sid, "refresh");
   await AuthSession.create({ _id: id, userId: user._id, refreshHash: hash(refreshToken),
-    expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000) });
+    expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000), ...(remember ? {} : { browserOnly: true }) });
   // DB-enforced revocation across devices; oldest session(s) are displaced.
   const sessions = await AuthSession.find({ userId: user._id, revokedAt: { $exists: false } })
     .select("_id").sort({ createdAt: -1, _id: -1 }).skip(MAX_SESSIONS).lean();
@@ -114,7 +114,7 @@ export const rotateSession = async (oldRefresh: string) => {
       previousRefreshValidUntil: new Date(Date.now() + ROTATION_GRACE_MS),
       refreshCiphertext: seal(newRefresh), expiresAt: new Date(Date.now() + REFRESH_TTL_SECONDS * 1000) },
   });
-  if (updated) return { user, accessToken: sign(user, claims.sid, "access"), refreshToken: newRefresh };
+  if (updated) return { user, accessToken: sign(user, claims.sid, "access"), refreshToken: newRefresh, remember: !updated.browserOnly };
 
   // Multiple frontend tabs can send the same cookie before the first Set-Cookie is
   // received. Within a brief grace window, return the exact new token (no extra rotation).
@@ -132,7 +132,7 @@ export const rotateSession = async (oldRefresh: string) => {
     }
     throw new AppError("Refresh session expired or already used", 401);
   }
-  return { user, accessToken: sign(user, claims.sid, "access"), refreshToken: unseal(concurrent.refreshCiphertext) };
+  return { user, accessToken: sign(user, claims.sid, "access"), refreshToken: unseal(concurrent.refreshCiphertext), remember: !concurrent.browserOnly };
 };
 
 export const revokeByRefreshToken = async (token: string) => {

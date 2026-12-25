@@ -1,6 +1,7 @@
 import connectionToDb from "./config/db";
 import { PORT, BACKEND_IP } from "./config/ENV";
 import setUpSocketIO from "./config/socketio";
+import { replacePhoneIndex } from "./domains/User/phone.index";
 import { assertAuthSecrets } from "./domains/Auth/auth.token.services";
 import app from "./server";
 import http from "node:http";
@@ -34,6 +35,7 @@ const main = async () => {
   assertAuthSecrets();
   if (process.env.NODE_ENV === "production" || process.env.MAIL_REQUIRED === "true") assertMailConfigured();
   await connectionToDb();
+  await replacePhoneIndex();
   if (process.env.MAIL_VERIFY_ON_STARTUP === "true") await verifyMailConnection();
   startMailOutboxWorker();
   const server = http.createServer(app);

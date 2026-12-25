@@ -34,7 +34,7 @@ export default function MessagesPage({ role }: { role: "seeker" | "recruiter" })
   const { user } = useAuth(), box = useRef<HTMLDivElement>(null), chat = useChat(user?._id || "", box);
   return (
     <div className="space-y-6">
-      <PageHeader kicker={role === "recruiter" ? "Hiring" : "Your applications"} title="Messages">{role === "recruiter" ? "Talk with candidates and share files in private." : "Talk with employers about your applications."}</PageHeader>
+      <PageHeader title="Messages">{role === "recruiter" ? "Talk with candidates and share files in private." : "Talk with employers about your applications."}</PageHeader>
       <div className="grid h-[calc(100dvh-15rem)] min-h-120 overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:grid-cols-[20rem_minmax(0,1fr)]">
         <aside aria-label="Conversations" className={cn("flex min-h-0 flex-col lg:border-r lg:border-line", chat.openId && "max-lg:hidden")}>
           <div className="relative border-b border-line p-4"><Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-7.5 size-4 -translate-y-1/2 text-gray-400" />

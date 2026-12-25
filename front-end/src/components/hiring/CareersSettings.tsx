@@ -18,7 +18,7 @@ export default function CareersSettings() {
   const company = data?.data as (CompanyWorkspace|undefined);
   const [values,setValues] = useState({careersSlug:"",careersHeadline:"",careersDescription:"",careersEnabled:true});
   useEffect(()=>{ if(company) setValues({careersSlug:company.careersSlug||"",careersHeadline:company.careersHeadline||"",careersDescription:company.careersDescription||"",careersEnabled:company.careersEnabled!==false}); },[company]);
-  return <RecruiterLayout><div className="max-w-3xl space-y-6 pb-12"><PageHeader kicker="Your company" title="Careers page">A public page with all your open jobs, at its own address.</PageHeader>
+  return <RecruiterLayout><div className="max-w-3xl space-y-6 pb-12"><PageHeader title="Careers page">A public page with all your open jobs, at its own address.</PageHeader>
     {isLoading && <div className="h-40 jh-skeleton rounded-2xl" aria-label="Loading careers settings" />}
     {isError && <Notice tone="error">Company profile unavailable. <Link href="/recruiter/company" className="underline">Create it first</Link> or <button className="underline" onClick={()=>refetch()}>retry</button>.</Notice>}
     {!!company && !canEdit && <p className="rounded-2xl border border-line bg-white shadow-sm p-5 text-sm text-ink-soft">Only your company owner or an admin can edit careers branding. {company.careersSlug && <Link href={`/careers/${company.careersSlug}`} className="font-semibold text-brand-700 underline">View the public page</Link>}</p>}
