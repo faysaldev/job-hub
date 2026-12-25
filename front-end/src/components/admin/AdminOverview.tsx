@@ -1,42 +1,36 @@
 "use client";
-import { Building2, BriefcaseBusiness, Banknote, CreditCard, Flag, LifeBuoy, Star, Users, Webhook } from "lucide-react";
-import { TimeBars } from "@/src/components/dashboard/charts";
-import { DashboardLoading, Panel, Quiet, StatTile, TodoList, type Todo } from "@/src/components/dashboard/parts";
+import Link from "next/link";
+import { Building2, Flag, LifeBuoy, Star, type LucideIcon } from "lucide-react";
+import Timeline from "@/src/components/common/Timeline";
+import { DayArea } from "@/src/components/dashboard/charts";
+import { DashboardLoading } from "@/src/components/dashboard/parts";
 import { ErrorState } from "@/src/components/feedback/StateViews";
 import { PageHeader } from "@/src/components/layout/workspaceUi";
-import { useAuth } from "@/src/hooks/useAuth";
-import { dollars } from "@/src/lib/adminRecords";
+import { Columns, Pairs, Panel, Strip, textLink } from "@/src/components/public/blocks";
+import { Button } from "@/src/components/ui/button";
+import { TARGETS, decisionAbout, decisionName, shortDollars } from "@/src/lib/adminRecords";
+import { clockTime, fullDay, pastDay, shortPast } from "@/src/lib/dates";
 import { counted, fillDays } from "@/src/lib/stages";
 import { useOperationsOverviewQuery, type OpsOverview } from "@/src/redux/features/operations/operationsApi";
 
-const todos = ({ attention }: OpsOverview): Todo[] => [
-  attention.pendingReports > 0 && { href: "/admin/reports", icon: Flag, title: `Look at ${counted(attention.pendingReports, "abuse report")}`, text: "Open or being checked" },
-  attention.pendingReviews > 0 && { href: "/admin/reviews?status=pending", icon: Star, title: `Check ${counted(attention.pendingReviews, "company review")}`, text: "Not public until you decide" },
-  attention.pendingVerification > 0 && { href: "/admin/companies?status=pending", icon: Building2, title: `Verify ${counted(attention.pendingVerification, "company", "companies")}`, text: "They asked for the verified badge" },
-  attention.openSupport > 0 && { href: "/admin/support", icon: LifeBuoy, title: `Answer ${counted(attention.openSupport, "support request")}`, text: "Open or in progress" },
-  attention.failedStripeEvents > 0 && { href: "/admin/stripe-events?status=failed", icon: Webhook, title: `Retry ${counted(attention.failedStripeEvents, "Stripe event")}`, text: "A payment may not be recorded yet" },
-  attention.pastDue > 0 && { href: "/admin/subscriptions?status=past_due", icon: CreditCard, title: `${counted(attention.pastDue, "payment")} late`, text: "Stripe tries again by itself" },
-].filter((item) => !!item);
-
+/** What waits for a decision, with a word about it. */
+const waiting = ({ attention: now }: OpsOverview): Array<{ href: string; icon: LucideIcon; title: string; text: string }> => [
+  { href: "/admin/reviews", icon: Star, title: now.pendingReviews ? `${counted(now.pendingReviews, "review")} to read` : "No reviews to read", text: now.oldestReview ? `The oldest came ${pastDay(now.oldestReview)}` : "You have read them all" },
+  { href: "/admin/companies", icon: Building2, title: now.pendingVerification === 1 ? "1 company wants the badge" : now.pendingVerification ? `${now.pendingVerification} companies want the badge` : "Nobody waits for the badge", text: now.asking.length ? `${now.asking.join(", ")}${now.pendingVerification > now.asking.length ? ` and ${now.pendingVerification - now.asking.length} more` : ""}` : "Every request is answered" },
+  { href: "/admin/reports", icon: Flag, title: now.pendingReports ? counted(now.pendingReports, "abuse report") : "No abuse reports", text: now.newestReport ? `About ${TARGETS[now.newestReport.targetKind] || "something"}, new ${pastDay(now.newestReport.createdAt)}` : now.pendingReports ? "All of them are being checked" : "Nothing to look at" },
+  { href: "/admin/support", icon: LifeBuoy, title: now.openSupport ? counted(now.openSupport, "support request") : "No support requests", text: now.answering ? `${now.answering} ${now.answering === 1 ? "is" : "are"} being answered` : now.openSupport ? "Nobody has answered yet" : "Everyone has an answer" },
+];
 function Overview({ data }: { data: OpsOverview }) {
-  const { totals, last30Days: month } = data;
-  return <div className="jh-rise space-y-6">
-    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-      <StatTile href="/admin/users" icon={Users} label="Accounts" value={totals.users} note={`${month.newUsers} new in the last 30 days`} />
-      <StatTile href="/admin/companies" icon={Building2} label="Companies" value={totals.companies} note="See all companies" />
-      <StatTile href="/admin/jobs" icon={BriefcaseBusiness} label="Jobs" value={totals.jobs} note={`${month.sponsoredJobs} sponsored now`} />
-      <StatTile href="/admin/invoices" icon={Banknote} label="Paid in 30 days" value={dollars(month.paidUsdCents)} note={counted(month.paidInvoices, "invoice")} />
-    </div>
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-      <Panel title="Waiting for you"><TodoList items={todos(data)} done="Nothing to check right now." /></Panel>
-      <Panel title="Applications in the last 30 days"><p className="-mt-3 mb-5 text-sm text-ink-soft">{month.newApplications} in this time, {totals.applications} since the start</p>
-        {month.newApplications ? <TimeBars rows={fillDays(data.applicationsPerDay, data.generatedAt, 30)} label="Applications each day" /> : <Quiet icon={BriefcaseBusiness}>Nobody applied in this time.</Quiet>}</Panel>
-    </div>
-    <p className="text-sm text-ink-soft">Paid amounts are dollar invoices for plans, without refunded ones. Stripe has the final figures.</p>
-  </div>;
+  const { totals, attention, last30Days: month, liveEvent } = data, amount = (count: number) => count.toLocaleString("en-US");
+  return <><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{waiting(data).map(({ href, icon: Icon, title, text }) => <Link key={href} href={href} className="flex flex-col gap-4.5 rounded-2xl border border-line bg-white p-5.5 shadow-sm transition-colors hover:border-line-strong"><Icon aria-hidden="true" strokeWidth={1.8} className="size-6.5 text-brand" /><span className="flex min-w-0 flex-col gap-1"><span className="text-lg leading-snug font-bold text-ink">{title}</span><span className="text-note text-ink-soft">{text}</span></span></Link>)}</div>
+    <Strip items={[["Accounts", amount(totals.users), `${amount(month.newUsers)} new in 30 days`], ["Companies", amount(totals.companies), `${amount(totals.verified)} verified`], ["Open jobs", amount(totals.openJobs), `${amount(totals.sponsored)} promoted`], ["Paid for plans", shortDollars(month.paidUsdCents), "In 30 days, without refunds"]]} />
+    <Columns main={<Panel title="Applications" note="Each point is one day, last 30 days"><DayArea rows={fillDays(data.applicationsPerDay, data.generatedAt, 30)} label="Applications each day" /></Panel>}
+      side={<><Panel title="Last decisions" action={<Link href="/admin/audit" className={`text-sm ${textLink}`}>See all</Link>}>{data.decisions.length ? <Timeline items={data.decisions.map((row) => { const when = shortPast(row.createdAt!); return { title: decisionName(row), when: when.startsWith("Today") ? clockTime(row.createdAt!) : when, text: `${decisionAbout(row)}, by ${row.actor}` }; })} /> : <p className="text-field text-ink-soft">No decisions yet.</p>}</Panel>
+        <Panel title="Running now"><Pairs items={[["Hiring event", liveEvent ? <Link href={`/events/${liveEvent._id}`} className="underline-offset-4 hover:underline">{liveEvent.title}</Link> : "None"], ["Late payments", String(attention.pastDue)], ["Failed Stripe events", String(attention.failedStripeEvents)]]} />
+          {attention.failedStripeEvents > 0 && <Button asChild variant="outline" className="w-full"><Link href="/admin/stripe-events">{attention.failedStripeEvents === 1 ? "See the failed event" : "See the failed events"}</Link></Button>}</Panel></>} /></>;
 }
 export default function AdminOverview() {
-  const { user } = useAuth(), { data, isError, refetch } = useOperationsOverviewQuery(undefined, { refetchOnMountOrArgChange: true });
-  return <div className="space-y-6"><PageHeader title={`Hello, ${user?.name?.split(" ")[0] || "there"}`}>How JobHub is doing, and what needs a decision.</PageHeader>
+  const { data, isError, refetch } = useOperationsOverviewQuery(undefined, { refetchOnMountOrArgChange: true });
+  return <div className="flex flex-col gap-6"><PageHeader title="What needs you today">{fullDay(data?.data.generatedAt || new Date())}</PageHeader>
     {data ? <Overview data={data.data} /> : isError ? <ErrorState title="Could not load the overview" description="Check your connection and try again." onRetry={() => void refetch()} /> : <DashboardLoading />}</div>;
 }

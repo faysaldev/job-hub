@@ -11,5 +11,7 @@ router.get("/recruiter/analytics", requireRoles("recruiter"), controller.recruit
 router.use(requireRoles("admin"));
 router.get("/overview", controller.overview);
 router.get("/records", controller.records);
+router.get("/details/:kind/:id", controller.details);
+router.get("/export", rateLimit(20, 60, "admin-export"), controller.table);
 router.post("/actions", rateLimit(30, 60, "admin-action"), controller.action);
 export default router;

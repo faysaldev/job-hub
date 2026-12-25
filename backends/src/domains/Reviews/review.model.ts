@@ -27,7 +27,7 @@ export interface IReview {
   process?: string;
   questions?: string[];
   reply?: { text: string; by?: Types.ObjectId; at: Date };
-  moderation?: { reason?: string; reviewedBy?: Types.ObjectId; reviewedAt?: Date };
+  moderation?: { reason?: string; reviewedBy?: Types.ObjectId; reviewedAt?: Date; /** Staff ended it: the author cannot send it again. */ closed?: boolean };
   publishedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -54,7 +54,7 @@ const reviewSchema = new Schema<IReview>({
   reply: { type: new Schema({ text: { type: String, trim: true, required: true, maxlength: 2000 },
     by: { type: Schema.Types.ObjectId, ref: "User" }, at: { type: Date, required: true } }, { _id: false }) },
   moderation: { type: new Schema({ reason: { type: String, maxlength: 1000 }, reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
-    reviewedAt: Date }, { _id: false }) },
+    reviewedAt: Date, closed: Boolean }, { _id: false }) },
   publishedAt: Date,
 }, { timestamps: true, versionKey: false });
 // One review and one interview experience per person and company; both can be edited.

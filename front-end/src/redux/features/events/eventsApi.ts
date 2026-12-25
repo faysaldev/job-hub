@@ -6,8 +6,8 @@ export interface BoothInput { headline: string; description: string; jobIds: str
 export interface Booth { _id: string; headline: string; description?: string; mine: boolean; /** People with its chat open now. */ here: number; company: { _id: string; companyName?: string; companyLogo?: string };
   jobs: Array<{ _id: string; title: string; location?: string; locationType?: string; type?: string; salaryMin?: number; salaryMax?: number; salaryPeriod?: string; salaryCurrency?: string }> }
 export interface EventDetails extends EventBase { registered: boolean; canOpenBooth: boolean; myBooth: (BoothInput & { _id: string; closed: boolean }) | null; booths: Booth[] }
-export interface ManagedEvent extends EventBase { status: "draft" | "published" | "cancelled"; booths: number; registrations: number }
-export interface EventInput { title: string; description: string; startsAt: string; endsAt: string }
+export interface ManagedEvent extends EventBase { status: "draft" | "published" | "cancelled"; booths: number; registrations: number; maxBooths?: number; timeZone?: string; tellCompanies?: boolean }
+export interface EventInput { title: string; description: string; startsAt: string; endsAt: string; maxBooths?: number | null; timeZone?: string; tellCompanies?: boolean }
 export interface ChatMessage { _id: string; boothId: string; name: string; staff: boolean; text: string; createdAt: string; mine?: boolean }
 export interface ChatPage { phase: EventPhase; canModerate: boolean; canWrite: boolean; hasMore: boolean; messages: ChatMessage[] }
 
@@ -24,7 +24,7 @@ const eventsApi = baseApi.injectEndpoints({ endpoints: (builder) => ({
   removeBoothMessage: builder.mutation<unknown, string>({ query: (id) => ({ url: `/events/messages/${id}`, method: "DELETE" }), invalidatesTags: ["operations"] }),
   getManagedEvents: builder.query<ManagedEvent[], void>({ query: () => "/events/manage", transformResponse: (response: { data: { events: ManagedEvent[] } }) => response.data.events, providesTags: ["events"] }),
   saveEvent: builder.mutation<unknown, { id?: string; body: EventInput }>({ query: ({ id, body }) => ({ url: id ? `/events/${id}` : "/events", method: id ? "PUT" : "POST", body }), invalidatesTags: ["events"] }),
-  setEventStatus: builder.mutation<unknown, { id: string; status: "published" | "cancelled" }>({ query: ({ id, status }) => ({ url: `/events/${id}`, method: "PATCH", body: { status } }), invalidatesTags: ["events"] }),
+  setEventStatus: builder.mutation<unknown, { id: string; status: "published" | "cancelled" | "ended" }>({ query: ({ id, status }) => ({ url: `/events/${id}`, method: "PATCH", body: { status } }), invalidatesTags: ["events"] }),
 }) });
 export const { useGetEventsQuery, useGetEventQuery, useJoinEventMutation, useSaveBoothMutation, useCloseBoothMutation, useLazyGetBoothMessagesQuery, usePostBoothMessageMutation, useRemoveBoothMessageMutation,
   useGetManagedEventsQuery, useSaveEventMutation, useSetEventStatusMutation } = eventsApi;

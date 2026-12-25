@@ -103,5 +103,5 @@ export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: strin
     { href: "/admin/reviews", label: "Reviews", icon: Star },
     { href: "/admin/reports", label: "Reports", icon: Flag },
     { href: "/admin/support", label: "Support", icon: LifeBuoy },
-  ], search: { path: "/admin/users", param: "q", label: "Search accounts" } },
+  ], search: { path: "/admin/search", param: "q", label: "Search accounts, companies, jobs" } },
 };

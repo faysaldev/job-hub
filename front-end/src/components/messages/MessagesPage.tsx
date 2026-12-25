@@ -46,7 +46,7 @@ export default function MessagesPage({ role }: { role: "seeker" | "recruiter" })
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Messages" />
-      <div className={cn("grid h-[calc(100dvh-14.5rem)] min-h-120 overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:min-h-160 lg:grid-cols-[300px_minmax(0,1fr)]", (about || applicant) && "xl:grid-cols-[300px_minmax(0,1fr)_270px]")}>
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] h-[calc(100dvh-14.5rem)] min-h-120 overflow-hidden rounded-2xl border border-line bg-white shadow-sm lg:min-h-160 lg:grid-cols-[300px_minmax(0,1fr)]", (about || applicant) && "xl:grid-cols-[300px_minmax(0,1fr)_270px]")}>
         <aside aria-label="Conversations" className={cn("flex min-h-0 flex-col lg:border-r lg:border-line", chat.openId && "max-lg:hidden")}>
           <div className="relative p-4"><Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-7.5 size-4.5 -translate-y-1/2 text-gray-400" />
             <Input type="search" className="pl-11" placeholder="Search by name" aria-label="Search conversations by name" value={chat.search} onChange={(event) => chat.setSearch(event.target.value)} /></div>

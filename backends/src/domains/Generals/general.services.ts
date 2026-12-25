@@ -7,6 +7,8 @@ import Notification from "../Notifications/notifications.model";
 import SavedJob from "../SavedJobs/savedjob.model";
 import Application from "../Applications/application.model";
 import { getRecruiterDashboardStats, getSeekerDashboardStats, recruiterMenuCounts, seekerMenuCounts } from "./general.dashboards";
+import { notifyAdmins } from "../Operations/operations.notice";
+import { adminMenuCounts } from "../Operations/operations.records";
 import Contact, { IContact } from "./contact.model";
 
 const getHeaderStats = async (userId: string, role?: string) => {
@@ -17,7 +19,7 @@ const getHeaderStats = async (userId: string, role?: string) => {
       isDeleted: false,
     }),
     SavedJob.countDocuments({ userId }),
-    role === "seeker" ? seekerMenuCounts(userId) : role === "recruiter" ? recruiterMenuCounts(userId) : undefined,
+    role === "seeker" ? seekerMenuCounts(userId) : role === "recruiter" ? recruiterMenuCounts(userId) : role === "admin" ? adminMenuCounts() : undefined,
   ]);
 
   return {
@@ -130,7 +132,9 @@ const getSavedJobIds = async (userId: string) => {
 
 const submitContactForm = async (contactData: Partial<IContact>) => {
   const contact = new Contact(contactData);
-  return await contact.save();
+  const saved = await contact.save();
+  void notifyAdmins(`New support request: ${saved.subject}`, "/admin/support", `support:${saved._id}`);
+  return saved;
 };
 
 export default {

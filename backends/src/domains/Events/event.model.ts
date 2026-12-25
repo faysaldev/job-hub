@@ -1,5 +1,6 @@
 import mongoose, { Schema, Types } from "mongoose";
-export interface IHiringEvent { _id: Types.ObjectId; title: string; description: string; startsAt: Date; endsAt: Date; status: "draft" | "published" | "cancelled"; createdBy: Types.ObjectId; createdAt: Date; updatedAt: Date }
+export interface IHiringEvent { _id: Types.ObjectId; title: string; description: string; startsAt: Date; endsAt: Date; status: "draft" | "published" | "cancelled"; createdBy: Types.ObjectId; createdAt: Date; updatedAt: Date;
+  /** Without one, there is room for every company. */ maxBooths?: number; /** Where the event is planned; everyone else sees their own time. */ timeZone?: string; tellCompanies?: boolean }
 /** A closed booth stays on record: it was counted against the month's plan, and may open again. */
 export interface IEventBooth { _id: Types.ObjectId; eventId: Types.ObjectId; companyId: Types.ObjectId; headline: string; description?: string; jobIds: Types.ObjectId[]; closed: boolean; openedBy: Types.ObjectId; reminded?: string[]; createdAt: Date }
 export interface IEventRegistration { _id: Types.ObjectId; eventId: Types.ObjectId; userId: Types.ObjectId; reminded?: string[]; createdAt: Date }
@@ -8,7 +9,7 @@ const id = (ref: string) => ({ type: Schema.Types.ObjectId, ref, required: true 
 const reminded = { type: [String], default: undefined, select: false };
 
 const eventSchema = new Schema<IHiringEvent>({ title: { type: String, required: true, maxlength: 140 }, description: { type: String, required: true, maxlength: 5000 },
-  startsAt: { type: Date, required: true }, endsAt: { type: Date, required: true }, status: { type: String, enum: ["draft", "published", "cancelled"], default: "draft" }, createdBy: id("User") }, { timestamps: true });
+  startsAt: { type: Date, required: true }, endsAt: { type: Date, required: true }, status: { type: String, enum: ["draft", "published", "cancelled"], default: "draft" }, maxBooths: { type: Number, min: 1, max: 200 }, timeZone: { type: String, maxlength: 60 }, tellCompanies: Boolean, createdBy: id("User") }, { timestamps: true });
 eventSchema.index({ status: 1, startsAt: 1 });
 const boothSchema = new Schema<IEventBooth>({ eventId: id("HiringEvent"), companyId: id("Company"), headline: { type: String, required: true, maxlength: 140 }, description: { type: String, maxlength: 2000 },
   jobIds: [{ type: Schema.Types.ObjectId, ref: "Job" }], closed: { type: Boolean, default: false }, openedBy: id("User"), reminded }, { timestamps: true });

@@ -1,3 +1,4 @@
+import { notifyAdmins } from "../Operations/operations.notice";
 import { Response } from "express";
 import { ProtectedRequest } from "../../types/protected-request";
 import { asyncHandler } from "../../lib/errorsHandle";
@@ -108,6 +109,7 @@ const requestVerification = asyncHandler(async (req: ProtectedRequest, res: Resp
   const updated = await Company.findByIdAndUpdate(company._id,
     { $set: { "verification.status": "pending", "verification.requestedAt": new Date() },
       $unset: { "verification.reason": "", "verification.reviewedAt": "", "verification.reviewedBy": "" } }, { returnDocument: "after" });
+  void notifyAdmins(`${company.companyName} asks for the badge`, "/admin/companies", `verify:${company._id}:${updated?.verification?.requestedAt?.getTime()}`);
   ok(res, { verification: updated?.verification }, "Verification requested");
 });
 const reviewVerification = asyncHandler(async (req: ProtectedRequest, res: Response) => {

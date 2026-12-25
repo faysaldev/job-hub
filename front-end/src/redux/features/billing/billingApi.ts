@@ -3,7 +3,7 @@ import { baseApi } from "@/src/redux/baseApi/baseApi";
 export interface PlanLimits { activeJobs: number; teamSeats: number; monthlyCredits: number; suggestedCandidates?: number; skillTests?: number; talentOffers?: number; eventBooths?: number }
 export interface BillingPlan {
   _id?: string; key: string; version: number; name: string; description: string;
-  priceCents: number|null; currency: "usd"; limits: PlanLimits; features: string[];
+  priceCents: number|null; currency: "usd"; limits: PlanLimits; features: string[]; /** For administrators: how many companies have this version now. */ companies?: number;
   published?: boolean; isCurrent?: boolean; enterprise?: boolean;
 }
 export interface BillingDashboard {

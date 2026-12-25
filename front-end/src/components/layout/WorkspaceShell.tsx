@@ -35,7 +35,8 @@ export default function WorkspaceShell({ role, children }: { role: "recruiter" |
       <span className="min-w-0"><span className="block truncate text-sm font-bold text-ink">{company.name}</span><span className="block truncate text-note text-ink-soft">{company.plan} plan</span></span></Link>}
     {role === "recruiter" && <Button asChild className="mb-4.5 w-full"><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
     <SideMenu groups={groups} dark={dark} counts={{ "/job/saved": stats?.savedJobsCount, "/job-seeker/applications": stats?.menu?.applications, "/job-seeker/interviews": stats?.menu?.interviews, "/job-seeker/messages": stats?.menu?.messages, "/job-seeker/offers": stats?.menu?.offers,
-      "/recruiter/applicants": stats?.menu?.applicants, "/recruiter/interview-schedule": stats?.menu?.interviews, "/recruiter/messages": stats?.menu?.messages }} onNavigate={() => setOpen(false)} /></>;
+      "/recruiter/applicants": stats?.menu?.applicants, "/recruiter/interview-schedule": stats?.menu?.interviews, "/recruiter/messages": stats?.menu?.messages,
+      "/admin/companies": stats?.menu?.companies, "/admin/reviews": stats?.menu?.reviews, "/admin/reports": stats?.menu?.reports, "/admin/support": stats?.menu?.support }} onNavigate={() => setOpen(false)} /></>;
   return (
     <div className="jobhub-workspace flex min-h-screen bg-canvas">
       <a href="#main-content" className="skip-to-content">Skip to main content</a>

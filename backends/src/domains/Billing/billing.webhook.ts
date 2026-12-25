@@ -9,6 +9,7 @@ import JobPromotion from "./billing.promotion.model";
 import PaymentReversal from "./billing.reversal.model";
 import Application from "../Applications/application.model";
 import { fulfillPromotionCheckout, snapshot } from "./billing.service";
+import { notifyAdmins } from "../Operations/operations.notice";
 import { AppError } from "../../lib/errors";
 import { assertId } from "../../lib/query";
 
@@ -288,6 +289,12 @@ const reversePayment = async (paymentIntentId: string, reason: "refund" | "dispu
   }
 };
 
+/** Whose event it is, for the list of administrators. Never decides anything about a payment. */
+const companyOf = async (event: Stripe.Event) => {
+  const item = event.data.object as any, named = item?.metadata?.company_id, customer = event.type.startsWith("customer.") && item?.object === "customer" ? item.id : stripeId(item?.customer);
+  if (named && mongoose.isValidObjectId(named)) return id(named);
+  return customer ? (await BillingAccount.findOne({ stripeCustomerId: customer }).select("companyId").lean())?.companyId : undefined;
+};
 export const processStripeEvent = async (event: Stripe.Event) => {
   const now = new Date();
   const leaseUntil = new Date(Date.now() + 5 * 60_000);
@@ -304,6 +311,8 @@ export const processStripeEvent = async (event: Stripe.Event) => {
       { $set: { status: "processing", lockedUntil: leaseUntil, lastError: "" }, $inc: { attempts: 1 } }, { returnDocument: "after" });
     if (!claimed) throw new AppError("Stripe event locked, retry delivery", 503);
   }
+  const companyId = await companyOf(event).catch(() => undefined);
+  if (companyId) await EventRecord.updateOne({ _id: event.id }, { $set: { companyId } });
   try {
     if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type))
       await handleCheckout(event.data.object as Stripe.Checkout.Session);
@@ -341,6 +350,7 @@ export const processStripeEvent = async (event: Stripe.Event) => {
     await EventRecord.updateOne({ _id: event.id, status: "processing" },
       { $set: { status: "failed", lastError: error instanceof Error ? error.message.slice(0, 500) : "Unknown event error" },
         $unset: { lockedUntil: "" } });
+    void notifyAdmins(`A Stripe event failed: ${event.type}`, "/admin/stripe-events", `stripe:${event.id}`);
     throw error;
   }
 };

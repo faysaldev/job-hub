@@ -8,10 +8,16 @@ import Interview from "../Interviews/interviews.model";
 import Job from "../Jobs/job.model";
 import { jobOwnerFilter } from "../Jobs/job.lifecycle";
 import { createNotification } from "../Notifications/notifications.service";
+import { notifyAdmins } from "../Operations/operations.notice";
 import User from "../User/user.model";
 import Review, { IReview, ReviewKind, SCORES } from "./review.model";
 import type { ListReviews, ReviewInput } from "./review.validation";
 
+/** Tells staff that a review is ready to be read. Nothing about the author. */
+const waits = async (id: Types.ObjectId, companyId: Types.ObjectId, at: Date) => {
+  const company = await Company.findById(companyId).select("companyName").lean().catch(() => null);
+  await notifyAdmins(`A new review waits: ${company?.companyName || "a company"}`, "/admin/reviews", `review:${id}:${at.getTime()}`);
+};
 const publicCompany = async (id: string) => {
   const company = await Company.findById(assertId(id, "company ID")).select("companyName userId").lean();
   if (!company || !(await User.exists({ _id: company.userId, ...activeOwnerFilter }))) throw new AppError("Company not found", 404);
@@ -65,7 +71,8 @@ export const myReviews = async (userId: string) => Review.find({ authorId: userI
 export const createReview = async (userId: string, { companyId, ...input }: ReviewInput & { companyId: string }) => {
   const company = await publicCompany(companyId);
   try {
-    const { _id } = await Review.create({ ...input, companyId: company._id, authorId: userId });
+    const { _id, createdAt } = await Review.create({ ...input, companyId: company._id, authorId: userId });
+    void waits(_id, company._id, createdAt);
     return await Review.findById(_id).lean();
   } catch (error) {
     if ((error as { code?: number }).code === 11000)
@@ -77,12 +84,16 @@ export const createReview = async (userId: string, { companyId, ...input }: Revi
 
 /** An edited review is checked again before it is shown. The employer answered the old text, so their reply goes. */
 export const updateReview = async (userId: string, id: string, { kind, ...input }: ReviewInput) => {
-  const updated = await Review.findOneAndUpdate({ _id: assertId(id, "review ID"), authorId: userId, kind },
+  const updated = await Review.findOneAndUpdate({ _id: assertId(id, "review ID"), authorId: userId, kind, "moderation.closed": { $ne: true } },
     { $set: { ...input, status: "pending" }, $unset: { reply: "", moderation: "", publishedAt: "",
       ...(kind === "review" && !("scores" in input && input.scores) ? { scores: "" } : {}) } },
     { returnDocument: "after", runValidators: true }).lean();
-  if (!updated) throw new AppError("Review not found", 404);
+  if (!updated) {
+    if (await Review.exists({ _id: id, authorId: userId, "moderation.closed": true })) throw new AppError("This review was closed by our team and cannot be sent again", 409);
+    throw new AppError("Review not found", 404);
+  }
   await refreshCompanyRating(updated.companyId);
+  void waits(updated._id, updated.companyId, updated.updatedAt);
   return updated;
 };
 export const deleteReview = async (userId: string, id: string) => {
@@ -118,7 +129,7 @@ export const authorEvidence = async (rows: { companyId: unknown; authorId: unkno
 }));
 
 /** After staff publish or reject a review: tell the author, and tell the employer without naming anyone. */
-export const notifyReviewDecision = async (id: string, decision: "published" | "rejected", reason: string) => {
+export const notifyReviewDecision = async (id: string, decision: "published" | "rejected" | "closed", reason: string) => {
   const review = await Review.findById(id).select("+authorId companyId kind").lean();
   const company = review && await Company.findById(review.companyId).select("companyName userId").lean();
   if (!review || !company) return;
@@ -126,7 +137,7 @@ export const notifyReviewDecision = async (id: string, decision: "published" | "
   const notices = [createNotification({ title: `Your ${what} of ${name} was ${decision === "published" ? "published" : "not published"}`,
     link: "/job-seeker/reviews", sender: review.authorId, receiver: review.authorId,
     email: { body: decision === "published" ? `Your ${what} of ${name} is now visible. Your name is not shown.` :
-      `Your ${what} of ${name} was not published.\n\nReason: ${reason}\n\nYou can edit it and send it again.` } })];
+      `Your ${what} of ${name} was not published.\n\nReason: ${reason}${decision === "closed" ? "" : "\n\nYou can edit it and send it again."}` } })];
   // The employer is its own sender here: a sender's name and photo are shown with every notice.
   if (decision === "published") notices.push(createNotification({ title: `New ${what} of ${name}`, link: "/recruiter/reviews",
     sender: company.userId, receiver: company.userId, dedupeKey: `review:${id}:${review.kind}`,

@@ -39,12 +39,12 @@ export const Tags = ({ items, variant = "secondary", label, max = 99 }: { items?
 export const Ticks = ({ items, className }: { items: ReactNode[]; className?: string }) =>
   <ul className={cn("flex flex-col gap-2.5 text-field leading-normal text-ink", className)}>{items.map((item, index) => <li key={index} className="flex gap-2.5"><Check aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-brand" /><span className="min-w-0 wrap-break-word">{item}</span></li>)}</ul>;
 
-type Pair = [string, ReactNode];
+type Pair = [name: string, value: ReactNode, note?: ReactNode];
 export const Pairs = ({ items }: { items: Pair[] }) => <dl className="flex flex-col gap-2.5 text-sm">{items.filter(([, value]) => value).map(([name, value]) => <div key={name} className="flex justify-between gap-4"><dt className="text-ink-soft">{name}</dt><dd className="min-w-0 text-right font-bold wrap-break-word text-ink">{value}</dd></div>)}</dl>;
 
 /** Figures share one card with lines between them, instead of a box each. */
-export const Strip = ({ items }: { items: Pair[] }) => <dl className="overflow-hidden rounded-2xl border border-line bg-line shadow-sm"><div className="-mr-px -mb-px grid grid-cols-2 gap-px sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">{items.filter(([, value]) => value).map(([name, value]) =>
-  <div key={name} className="flex flex-col gap-1 bg-white max-sm:last:odd:col-span-2 px-4 py-4 sm:px-6 sm:py-5"><dt className="text-note text-ink-soft">{name}</dt><dd className={`font-bold tracking-[-.02em] text-ink ${String(value).length > 7 ? "text-lg sm:text-window" : "text-2xl sm:text-3xl"}`}>{value}</dd></div>)}</div></dl>;
+export const Strip = ({ items }: { items: Pair[] }) => <dl className="overflow-hidden rounded-2xl border border-line bg-line shadow-sm"><div className="-mr-px -mb-px grid grid-cols-2 gap-px sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">{items.filter(([, value]) => value).map(([name, value, note]) =>
+  <div key={name} className="flex flex-col gap-1 bg-white max-sm:last:odd:col-span-2 px-4 py-4 sm:px-6 sm:py-5"><dt className="text-note text-ink-soft">{name}</dt><dd className={`font-bold tracking-[-.02em] text-ink ${String(value).length > 7 ? "text-lg sm:text-window" : "text-2xl sm:text-3xl"}`}>{value}</dd>{note && <dd className="text-note text-ink-soft">{note}</dd>}</div>)}</div></dl>;
 
 /** Amounts side by side as bars. The figure stands beside each one. */
 export const Bars = ({ items, max, marks }: { items: Array<{ name: string; value: number; text?: string }>; max: number; marks?: string }) => <dl aria-label={marks} className="flex flex-col gap-3 text-sm">{items.map(({ name, value, text }) =>

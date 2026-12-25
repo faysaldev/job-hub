@@ -24,22 +24,28 @@ test("the normal look is the one in the theme, on the page and in the API", asyn
   for (const name of Object.keys(BACKGROUNDS)) assert.ok(api.includes(`"${name}"`), name);
 });
 test("administrators are only offered decisions that change something", async () => {
-  const { decisionsFor, actionFor, ADMIN_SECTIONS, titleOf, noteOf, statusOf, isAdminSection } = await import("../src/lib/adminRecords.ts");
+  const { decisionsFor, actionFor, ADMIN_SECTIONS, stateOf, groupOf, decisionName, decisionAbout, isAdminSection } = await import("../src/lib/adminRecords.ts");
   const offered = (kind, row) => decisionsFor(kind, { _id: "1", ...row }).map(({ value }) => value);
   assert.deepEqual(offered("users", { role: "seeker" }), ["suspend"]);
   assert.deepEqual(offered("users", { role: "seeker", suspendedAt: "2026-01-01" }), ["restore"]);
   assert.deepEqual(offered("users", { role: "admin" }), []);
   assert.deepEqual(offered("jobs", { status: "published" }), ["blocked"]);
+  assert.deepEqual(offered("jobs", { state: "reported" }), ["blocked", "left"], "only a reported job can be left online");
   assert.deepEqual(offered("jobs", { status: "published", moderation: { status: "blocked" } }), ["restored"]);
+  assert.deepEqual(offered("companies", { verification: { status: "pending" } }), ["verified", "rejected"]);
   assert.deepEqual(offered("companies", { verification: { status: "verified" } }), []);
   assert.deepEqual(offered("reports", { status: "resolved" }), []);
-  assert.deepEqual(offered("reviews", { status: "published" }), ["rejected"]);
-  assert.deepEqual(offered("reviews", { status: "pending", reply: { text: "x" } }), ["published", "rejected", "remove-reply"]);
-  assert.deepEqual(offered("support", {}), ["resolved", "in_progress"]);
-  assert.deepEqual(offered("stripe-events", { status: "processed" }), []);
+  assert.deepEqual(offered("reviews", { status: "published" }), ["rejected", "closed"]);
+  assert.deepEqual(offered("reviews", { status: "rejected", moderation: { closed: true } }), ["published"]);
+  assert.deepEqual(offered("reviews", { status: "pending", reply: { text: "x" } }), ["published", "rejected", "closed", "remove-reply"]);
+  assert.deepEqual(offered("support", {}), ["in_progress", "resolved"]);
+  assert.deepEqual(offered("audit", {}), []);
   assert.deepEqual(actionFor("jobs", "1", "blocked", "Spam job"), { action: "moderate-job", jobId: "1", decision: "blocked", reason: "Spam job" });
   assert.equal(actionFor("audit", "1", "", ""), null);
-  for (const kind of Object.keys(ADMIN_SECTIONS)) for (const text of [titleOf(kind, { _id: "1" }), noteOf(kind, { _id: "1" }), statusOf(kind, { _id: "1" })]) assert.doesNotMatch(text, /undefined|null|NaN/, kind);
+  for (const kind of Object.keys(ADMIN_SECTIONS)) assert.doesNotMatch(stateOf(kind, { _id: "1" }).join(), /undefined|null|NaN/, kind);
+  assert.equal(groupOf("companies", null), "pending"); assert.equal(groupOf("companies", "constructor"), "pending"); assert.equal(groupOf("jobs", "blocked"), "blocked");
+  assert.equal(decisionName({ action: "job.moderation", after: "blocked" }), "Job blocked"); assert.equal(decisionName({ action: "job.moderation", after: "clear" }), "Job put back"); assert.equal(decisionName({ action: "site.appearance", after: "brand #123456" }), "Look changed");
+  assert.equal(decisionAbout({ _id: "1", targetKind: "company" }), "Company that was removed");
   assert.equal(isAdminSection("toString"), false);
 });
 test("every admin list is in the side menu, and every admin page sits in the shared layout", async () => {

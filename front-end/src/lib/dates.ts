@@ -35,3 +35,8 @@ export const comingDay = (value: string | Date, now = Date.now()) => {
 export const dayInput = (later = 0, now = new Date()) => { const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + later); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`; };
 export const beforeDay = (value: string | Date, now = Date.now()) => untilDay(value, now).replace("until", "before").replace("before today", "today").replace("before tomorrow", "by tomorrow");
 export const greeting = (now = new Date()) => now.getHours() < 5 ? "Good evening" : now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening";
+/** With the year, for something from long ago: "3 March 2026". */
+export const longDay = (value: string | Date) => words(value, { day: "numeric", month: "long", year: "numeric" });
+/** For a column of days: "Today", "Yesterday", "20 December", and "March 2025" for another year. */
+export const shortDay = (value: string | Date, now = Date.now()) => { const days = daysBetween(value, now); return days === 0 ? "Today" : days === 1 ? "Yesterday" : new Date(value).getFullYear() === new Date(now).getFullYear() ? dayMonth(value) : monthYear(value); };
+export const monthYear = (value: string | Date) => words(value, { month: "long", year: "numeric" });

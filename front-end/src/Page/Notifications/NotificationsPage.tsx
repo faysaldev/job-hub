@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { BadgeCheck, Bell, BellRing, BriefcaseBusiness, CalendarClock, CheckCheck, ChevronLeft, ChevronRight, Eye, FileCheck, Gift, HandCoins, MessageSquare, Radio, Star, Trash2 } from "lucide-react";
+import { BadgeCheck, Bell, BellRing, BriefcaseBusiness, Building2, CalendarClock, CheckCheck, ChevronLeft, ChevronRight, CircleX, Eye, FileCheck, Flag, Gift, HandCoins, LifeBuoy, MessageSquare, Radio, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TableLoading } from "@/src/components/feedback/LoadingStates";
 import { EmptyState } from "@/src/components/feedback/StateViews";
@@ -180,10 +180,10 @@ const NotificationsPage = () => {
       <PageHeader title="Notifications" action={<Button variant="outline" onClick={handleMarkAllRead} disabled={!unreadCount}><CheckCheck />Mark all as read</Button>} />
       <Tabs value={onlyUnread ? "unread" : "all"} onValueChange={(value) => { setOnlyUnread(value === "unread"); setCurrentPage(1); }}><TabsList aria-label="Which notifications to show"><TabsTrigger value="all">All</TabsTrigger><TabsTrigger value="unread">Not read {unreadCount}</TabsTrigger></TabsList></Tabs>
       {isLoading ? <TableLoading rows={5} /> : !notifications.length ? <EmptyState icon={<Bell size={22} aria-hidden="true" />} title={onlyUnread ? "You have read everything" : "No notifications"} description="We tell you here when something changes." /> :
-        <ul className="flex flex-col rounded-2xl border border-line bg-white p-2 shadow-sm">{notifications.map((n) => { const Icon = iconFor(n), act = actionFor(n), when = shortPast(n.createdAt); return (
+        <ul className="flex flex-col rounded-2xl border border-line bg-white p-2 shadow-sm">{notifications.map((n) => { const Icon = iconFor(n), act = actionFor(n), day = shortPast(n.createdAt), when = day.startsWith("Today") ? day : `${day}, ${clockTime(n.createdAt)}`, [title, about] = /^\/admin/.test(n.link) ? n.title.split(/: (.*)/) : [n.title]; return (
           <li key={n._id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-3.5 sm:p-4", !n.isRead && "bg-brand-50")}>
             <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", n.isRead ? "bg-gray-100 text-ink-soft" : "bg-brand text-white")}><Icon aria-hidden="true" strokeWidth={1.8} className="size-5" /></span>
-            <div className="min-w-0 flex-[1_1_200px] sm:flex-[1_1_300px]"><p className="text-field leading-snug font-bold wrap-break-word text-ink">{n.title}{!n.isRead && <span className="sr-only"> (new)</span>}</p><p className="text-note text-ink-soft">{when.startsWith("Today") ? when : `${when}, ${clockTime(n.createdAt)}`}</p></div>
+            <div className="min-w-0 flex-[1_1_200px] sm:flex-[1_1_300px]"><p className="text-field leading-snug font-bold wrap-break-word text-ink">{title}{!n.isRead && <span className="sr-only"> (new)</span>}</p><p className="text-note text-ink-soft">{about ? `${about}. ${when}` : when}</p></div>
             <div className="flex shrink-0 gap-2">{act ? <Button asChild variant="outline"><Link href={safeNotificationHref(n.link)} onClick={() => handleMarkRead(n)} aria-label={`${act}: ${n.title}`}>{act}</Link></Button> : !n.isRead && <Button variant="outline" onClick={() => handleMarkRead(n)} aria-label={`Mark as read: ${n.title}`}>Got it</Button>}
               <Button variant="outline" size="icon" onClick={() => handleDelete(n)} aria-label={`Delete: ${n.title}`}><Trash2 /></Button></div>
           </li>); })}</ul>}
@@ -194,8 +194,8 @@ const NotificationsPage = () => {
 };
 
 /* What a notice is about shows in its page, and for some only in its words. */
-const iconFor = ({ title, link }: Notif) => /\/messages/.test(link) ? MessageSquare : /\/interviews/.test(link) ? CalendarClock : /\/offers|\/talent/.test(link) ? HandCoins : /offer/i.test(title) ? FileCheck : /\/tests/.test(link) ? BadgeCheck : /\/referrals/.test(link) ? Gift : /\/events/.test(link) ? Radio
+const iconFor = ({ title, link }: Notif) => /^\/admin/.test(link) ? (/reports/.test(link) ? Flag : /stripe/.test(link) ? CircleX : /companies/.test(link) ? Building2 : /support/.test(link) ? LifeBuoy : Star) : /\/messages/.test(link) ? MessageSquare : /\/interviews/.test(link) ? CalendarClock : /\/offers|\/talent/.test(link) ? HandCoins : /offer/i.test(title) ? FileCheck : /\/tests/.test(link) ? BadgeCheck : /\/referrals/.test(link) ? Gift : /\/events/.test(link) ? Radio
   : /reviews/.test(link) ? Star : / read your application|read by/i.test(title) ? Eye : /new job|published/i.test(title) ? BellRing : /job|application|applicants/i.test(`${title} ${link}`) ? BriefcaseBusiness : Bell;
-const actionFor = ({ title, link }: Notif) => !link || safeNotificationHref(link) === "/notifications" ? "" : /choose=/.test(link) || /choose a time/i.test(title) ? "Choose" : /\/messages|\/offer/.test(link) ? "Read" : /new job|published \d/i.test(title) ? "See jobs" : "Open";
+const actionFor = ({ title, link }: Notif) => !link || safeNotificationHref(link) === "/notifications" ? "" : /^\/admin\/companies/.test(link) ? "Check" : /^\/admin\/(reviews|support)/.test(link) ? "Read" : /choose=/.test(link) || /choose a time/i.test(title) ? "Choose" : /\/messages|\/offer/.test(link) ? "Read" : /new job|published \d/i.test(title) ? "See jobs" : "Open";
 
 export default NotificationsPage;

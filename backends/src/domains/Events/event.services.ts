@@ -82,6 +82,7 @@ export const saveBooth = async (eventId: string, actorId: string, input: BoothIn
     // Editing, or opening again after closing, does not use up another booth.
     const existing = await EventBooth.findOneAndUpdate(key, { $set: { ...input, jobIds, closed: false } }, { session, returnDocument: "after", runValidators: true }).lean();
     if (existing) return existing;
+    if (event.maxBooths && await EventBooth.countDocuments({ eventId: event._id, closed: false }).session(session) >= event.maxBooths) throw new AppError("All booths of this event are taken", 409);
     await requireMonthlyAllowance(String(company._id), "eventBooths", await EventBooth.countDocuments({ companyId: company._id, createdAt: { $gte: startOfMonth() } }).session(session));
     const [booth] = await EventBooth.create([{ ...key, ...input, jobIds, openedBy: actorId }], { session });
     return booth.toObject();
@@ -153,22 +154,36 @@ const tellEveryone = async (event: IHiringEvent, title: string, body: string, ke
   for (const receiver of [...people, ...booths]) await createNotification({ title, link: `/events/${event._id}`, sender: receiver, receiver, dedupeKey: `event:${event._id}:${key}:${receiver}`, email: { body } }).catch((error) => console.error("Event notice failed", error));
 };
 const when = (event: IHiringEvent) => `${event.startsAt.toISOString().slice(0, 16).replace("T", ", ")} UTC`;
-export const createEvent = async (actorId: string, input: EventInput) => HiringEvent.create({ ...input, createdBy: actorId });
+/** The number of booths can be left open. */
+const kept = ({ maxBooths, ...input }: EventInput) => ({ $set: { ...input, ...(maxBooths ? { maxBooths } : {}) }, ...(maxBooths ? {} : { $unset: { maxBooths: "" } }) });
+export const createEvent = async (actorId: string, { maxBooths, ...input }: EventInput) => HiringEvent.create({ ...input, ...(maxBooths ? { maxBooths } : {}), createdBy: actorId });
+/** Companies that have an open job now hear about a new event once. Their owner is the sender, as with the other notices. */
+const tellCompanies = async (event: IHiringEvent) => {
+  const owners = await Company.distinct("userId", { $or: [{ userId: { $in: await Job.distinct("author", publicJobFilter()) } }, { _id: { $in: await Job.distinct("companyId", publicJobFilter()) } }] }) as Types.ObjectId[];
+  for (const receiver of owners.slice(0, 5000)) await createNotification({ title: `New hiring event: ${event.title}`, link: `/events/${event._id}`, sender: receiver, receiver, dedupeKey: `event:${event._id}:new:${receiver}` }).catch((error) => console.error("Event notice failed", error));
+};
 export const updateEvent = async (actorId: string, eventId: string, input: EventInput) => {
-  const before = await HiringEvent.findOneAndUpdate({ _id: assertId(eventId, "event ID"), status: { $ne: "cancelled" }, $or: [{ status: "draft" }, { startsAt: { $gt: new Date() } }] }, { $set: input }, { runValidators: true }).lean();
+  const before = await HiringEvent.findOneAndUpdate({ _id: assertId(eventId, "event ID"), status: { $ne: "cancelled" }, $or: [{ status: "draft" }, { startsAt: { $gt: new Date() } }] }, kept(input), { runValidators: true }).lean();
   if (!before) throw new AppError("An event that has started, ended or been cancelled cannot be changed", 409);
-  const event = { ...before, ...input };
+  const event = { ...before, ...input, maxBooths: input.maxBooths || undefined };
   if (before.status === "published") {
     await recordAudit({ actorId, action: "event.update", targetKind: "event", targetId: eventId, before: before.startsAt.toISOString(), after: input.startsAt.toISOString() });
     if (before.startsAt.getTime() !== input.startsAt.getTime()) void tellEveryone(event, `New time for ${event.title}`, `"${event.title}" now starts at ${when(event)}. Open the event to see it in your own time zone.`, `moved:${input.startsAt.getTime()}`).catch((error) => console.error("Event notice failed", error));
   }
   return event;
 };
-export const setEventStatus = async (actorId: string, eventId: string, status: "published" | "cancelled") => {
+export const setEventStatus = async (actorId: string, eventId: string, status: "published" | "cancelled" | "ended") => {
   const now = new Date();
+  if (status === "ended") {
+    const live = await HiringEvent.findOneAndUpdate({ _id: assertId(eventId, "event ID"), status: "published", startsAt: { $lte: now }, endsAt: { $gt: now } }, { $set: { endsAt: now } }).lean();
+    if (!live) throw new AppError("Only an event that is live can be ended", 409);
+    await recordAudit({ actorId, action: "event.ended", targetKind: "event", targetId: eventId, before: "live", after: "ended" });
+    return { _id: live._id, status };
+  }
   const event = await HiringEvent.findOneAndUpdate({ _id: assertId(eventId, "event ID"), ...(status === "published" ? { status: "draft", startsAt: { $gt: now } } : { status: { $in: ["draft", "published"] }, endsAt: { $gt: now } }) }, { $set: { status } }).lean();
   if (!event) throw new AppError(status === "published" ? "Only a draft with a start in the future can be published" : "This event cannot be cancelled any more", 409);
   await recordAudit({ actorId, action: `event.${status}`, targetKind: "event", targetId: eventId, before: event.status, after: status });
+  if (status === "published" && event.tellCompanies) void tellCompanies({ ...event, status }).catch((error) => console.error("Event notice failed", error));
   if (status === "cancelled" && event.status === "published") {
     const booths = await EventBooth.distinct("_id", { eventId: event._id });
     if (booths.length) getIO()?.in(booths.map((id) => boothRoom(String(id)))).socketsLeave(booths.map((id) => boothRoom(String(id))));

@@ -40,9 +40,9 @@ function Reviews() {
     {data.length > 0 && <Panel><Rows className="*:py-5.5 *:first:pt-0 *:last:pb-0">{data.map((row) => { const name = row.companyId?.companyName || "Company", [label, tone] = STATUS[row.status]; return <li key={row._id} className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3"><Who picture={<CompanyLogo name={name} src={row.companyId?.companyLogo} className="size-11.5" />} name={row.companyId ? <Link href={`/company/${row.companyId._id}#reviews`} className="hover:text-brand">{name}</Link> : "This company was removed"}
         note={`${row.kind === "interview" ? `Interview for ${row.role}` : row.employment === "current" ? "You work here now" : "You worked here"}, sent ${pastDay(row.createdAt)}`} /><Badge variant={tone}>{label}</Badge></div>
-      {row.status === "rejected" && <Notice tone="warning">{row.moderation?.reason ? `${row.moderation.reason.replace(/\.$/, "")}. ` : ""}You can change it and send it again.</Notice>}
+      {row.status === "rejected" && <Notice tone="warning">{row.moderation?.reason ? `${row.moderation.reason.replace(/\.$/, "")}. ` : ""}{row.moderation?.closed ? "It was closed and cannot be sent again." : "You can change it and send it again."}</Notice>}
       <ReviewCard own review={row} when="" replyFrom={row.companyId?.companyName} />
-      <div className="flex flex-wrap gap-2">{row.companyId && <Button variant="outline" aria-label={`Edit your text about ${name}`} onClick={() => setWriting({ company: row.companyId!, kind: row.kind })}>Edit</Button>}<Button variant="danger" disabled={removing} aria-label={`Delete your text about ${name}`} onClick={() => void drop(row)}>Delete</Button></div></li>; })}</Rows></Panel>}
+      <div className="flex flex-wrap gap-2">{row.companyId && !row.moderation?.closed && <Button variant="outline" aria-label={`Edit your text about ${name}`} onClick={() => setWriting({ company: row.companyId!, kind: row.kind })}>Edit</Button>}<Button variant="danger" disabled={removing} aria-label={`Delete your text about ${name}`} onClick={() => void drop(row)}>Delete</Button></div></li>; })}</Rows></Panel>}
     {open && <WriteReview company={open.company} kind={open.kind} onClose={close} />}
   </div>;
 }

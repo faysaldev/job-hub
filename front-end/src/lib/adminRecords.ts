@@ -1,104 +1,85 @@
 import type { OpsAction, OpsRecord, RecordKind } from "@/src/redux/features/operations/operationsApi";
 
 type Tone = "secondary" | "success" | "warning" | "destructive" | "brand";
-export interface Decision { value: string; label: string; danger?: boolean; effect: string }
-export interface AdminSection { title: string; about: string; one: string; statuses?: string[]; search?: string; decisions?: Decision[] }
+/** One thing an administrator can decide. `send` is the word on the button. */
+export interface Decision { value: string; label: string; send: string; danger?: boolean; /** Needs a reason, as everything does that takes something away. */ why?: boolean; note: string }
+export interface AdminSection { title: string; about: string; one: string; search?: string; /** The buttons above the list. The first one is where the list opens. */ groups: Array<[value: string, label: string]>; decisions?: Decision[] }
 
 /** The lists of the admin workspace. The address of each is /admin/<key>. */
 export const ADMIN_SECTIONS: Record<RecordKind, AdminSection> = {
-  companies: { title: "Companies", one: "company", about: "Check the companies that asked to be verified.", search: "Company name or website", statuses: ["unverified", "pending", "verified", "rejected"], decisions: [
-    { value: "verified", label: "Verify the company", effect: "The company gets the verified badge." },
-    { value: "rejected", label: "Reject the request", danger: true, effect: "The company does not get the badge. It can ask again." }] },
-  jobs: { title: "Jobs", one: "job", about: "Take a job offline when it breaks the rules, or put it back.", search: "Job title or place", statuses: ["draft", "scheduled", "published", "closed", "blocked"], decisions: [
-    { value: "blocked", label: "Block the job", danger: true, effect: "Nobody can see it or apply until you put it back." },
-    { value: "restored", label: "Put the job back", effect: "It is online again if its last day has not passed." }] },
-  users: { title: "Accounts", one: "account", about: "Everyone who signed up. Administrators cannot be suspended here.", search: "Name or email", statuses: ["seeker", "recruiter", "admin", "suspended"], decisions: [
-    { value: "suspend", label: "Suspend the account", danger: true, effect: "The person is signed out at once, and their jobs go offline." },
-    { value: "restore", label: "Restore the account", effect: "The person can sign in again." }] },
-  reports: { title: "Abuse reports", one: "report", about: "What people told you about jobs, companies, reviews and chats.", statuses: ["open", "reviewing", "resolved", "dismissed"], decisions: [
-    { value: "resolved", label: "Resolve", effect: "The report is closed as handled." },
-    { value: "reviewing", label: "Mark as being checked", effect: "Other administrators see that somebody is on it." },
-    { value: "dismissed", label: "Dismiss", effect: "The report is closed without a change." }] },
-  reviews: { title: "Company reviews", one: "review", about: "A review is public only after you publish it.", search: "Words in the review", statuses: ["pending", "published", "rejected"], decisions: [
-    { value: "published", label: "Publish", effect: "Everyone can read it on the company page." },
-    { value: "rejected", label: "Do not publish", danger: true, effect: "Only the author sees it, with your reason." },
-    { value: "remove-reply", label: "Remove the company's reply", danger: true, effect: "The review stays, and the reply is deleted." }] },
-  support: { title: "Support requests", one: "request", about: "Messages from the contact page. Answer them by email.", search: "Email or subject", statuses: ["open", "in_progress", "resolved"], decisions: [
-    { value: "resolved", label: "Resolve", effect: "The request is closed." },
-    { value: "in_progress", label: "Mark in progress", effect: "Other administrators see that somebody is on it." },
-    { value: "open", label: "Open again", effect: "It goes back to the open requests." }] },
-  subscriptions: { title: "Subscriptions", one: "subscription", about: "The plan of each company, and whether it is paid.", statuses: ["active", "past_due", "unpaid", "canceled", "trialing", "incomplete"] },
-  invoices: { title: "Invoices", one: "invoice", about: "Payments for plans. You can compare each one with Stripe.", decisions: [
-    { value: "reconcile", label: "Compare with Stripe", effect: "This only reads. It changes no payment and no plan." }] },
-  "stripe-events": { title: "Stripe events", one: "event", about: "Messages from Stripe. A failed one can be tried again.", statuses: ["processing", "processed", "failed"], decisions: [
-    { value: "retry", label: "Try again", effect: "The event is read from Stripe again and handled once." }] },
-  audit: { title: "Audit trail", one: "entry", about: "Every decision an administrator made. It cannot be changed." },
+  users: { title: "Accounts", one: "account", about: "Everyone who signed up. Administrators cannot be suspended here.", search: "Name or email", groups: [["all", "All"], ["seeker", "Job seekers"], ["recruiter", "Recruiters"], ["suspended", "Suspended"]], decisions: [
+    { value: "suspend", label: "Suspend the account", send: "Suspend the account", danger: true, note: "The person is signed out at once, and their jobs go offline." },
+    { value: "restore", label: "Let the account in again", send: "Let the account in", note: "The person can sign in again." }] },
+  companies: { title: "Companies", one: "company", about: "Check the companies that asked for the badge.", search: "Company name or website", groups: [["pending", "To check"], ["verified", "Verified"], ["unverified", "Not verified"], ["all", "All"]], decisions: [
+    { value: "verified", label: "Verify the company", send: "Verify", note: "It gets the badge everywhere on JobHub." },
+    { value: "rejected", label: "Turn the request down", send: "Turn it down", danger: true, note: "No badge. The company can ask again." }] },
+  jobs: { title: "Jobs", one: "job", about: "Take a job offline when it breaks the rules, or put it back.", search: "Job title or place", groups: [["online", "Online"], ["draft", "Drafts"], ["closed", "Closed"], ["blocked", "Blocked"], ["all", "All"]], decisions: [
+    { value: "blocked", label: "Block the job", send: "Block this job", danger: true, note: "Nobody can see it or apply until you put it back." },
+    { value: "left", label: "Leave it online", send: "Leave it online", note: "The reports are closed without a change." },
+    { value: "restored", label: "Put the job back", send: "Put it back", note: "It is online again if its last day has not passed." }] },
+  reports: { title: "Abuse reports", one: "report", about: "What people told you about jobs, companies, reviews and chats.", groups: [["open", "Open"], ["reviewing", "Being checked"], ["closed", "Closed"]], decisions: [
+    { value: "resolved", label: "Handled", send: "It is handled", note: "The report is closed as handled." },
+    { value: "reviewing", label: "Being checked", send: "I am checking this", note: "Other administrators see that somebody is on it." },
+    { value: "dismissed", label: "Nothing is wrong", send: "Nothing is wrong", note: "The report is closed without a change." }] },
+  reviews: { title: "Company reviews", one: "review", about: "A review is public only after you publish it. The author stays anonymous.", groups: [["pending", "To read"], ["published", "Published"], ["rejected", "Not published"]], decisions: [
+    { value: "published", label: "Publish", send: "Publish", note: "Everyone can read it on the company page." },
+    { value: "rejected", label: "Ask the author to change it", send: "Send to the author", why: true, note: "They get your reason and can send it again." },
+    { value: "closed", label: "Close it for good", send: "Close the review", danger: true, note: "Only the author sees it, with your reason." },
+    { value: "remove-reply", label: "Remove the company's reply", send: "Remove the reply", danger: true, note: "The review stays, and the reply is deleted." }] },
+  support: { title: "Support requests", one: "request", about: "Messages from the contact page. Answer them by email.", groups: [["open", "Open"], ["in_progress", "In progress"], ["resolved", "Done"]], decisions: [
+    { value: "in_progress", label: "In progress", send: "Mark in progress", note: "Other administrators see that somebody is on it." },
+    { value: "resolved", label: "Done", send: "Done", note: "The request is closed." },
+    { value: "open", label: "Open", send: "Open again", note: "It goes back to the open requests." }] },
+  subscriptions: { title: "Subscriptions", one: "subscription", about: "The plan of each company, and whether it is paid.", search: "Company name", groups: [["active", "Active"], ["late", "Payment late"], ["ended", "Ended"]] },
+  invoices: { title: "Invoices", one: "invoice", about: "Payments for plans. You can compare each one with Stripe.", groups: [["all", "All"]] },
+  "stripe-events": { title: "Stripe events", one: "event", about: "Messages from Stripe. A failed one can be tried again.", groups: [["all", "All"], ["failed", "Failed"], ["processing", "Being handled"], ["processed", "Handled"]] },
+  audit: { title: "Audit trail", one: "decision", about: "Every decision an administrator made. It cannot be changed.", search: "Person, company or job", groups: [["all", "All"], ["accounts", "Accounts"], ["jobs", "Jobs"], ["reviews", "Reviews"], ["money", "Money"]] },
 };
 export const isAdminSection = (value: string): value is RecordKind => Object.hasOwn(ADMIN_SECTIONS, value);
+/** The group in the address, or the one where the list opens. */
+export const groupOf = (kind: RecordKind, asked: string | null) => { const { groups } = ADMIN_SECTIONS[kind]; return groups.find(([value]) => value === asked)?.[0] ?? groups[0][0]; };
 
-const words = (value: unknown) => typeof value === "string" ? value.replace(/[_-]/g, " ") : "";
-export const sentence = (value: unknown) => { const text = words(value); return text && text[0].toUpperCase() + text.slice(1); };
-const NAMES: Record<string, string> = { past_due: "Payment late", pending: "Waiting for a check", in_progress: "In progress", reviewing: "Being checked", seeker: "Job seeker", admin: "Administrator", unverified: "Not verified" };
-export const statusName = (value: string) => NAMES[value] || sentence(value) || "Unknown";
-const TONES: Record<string, Tone> = { verified: "success", paid: "success", published: "success", active: "success", resolved: "success", processed: "success", pending: "warning", open: "warning", past_due: "warning", reviewing: "brand", in_progress: "brand", scheduled: "brand", trialing: "brand",
-  rejected: "destructive", blocked: "destructive", suspended: "destructive", unpaid: "destructive", failed: "destructive" };
-export const statusTone = (value: string): Tone => TONES[value] || "secondary";
+export const sentence = (value?: string) => { const text = (value || "").replace(/[_.-]/g, " ").trim(); return text && text[0].toUpperCase() + text.slice(1); };
 export const dollars = (cents = 0, currency = "usd") => new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
-const companyOf = (row: OpsRecord) => (typeof row.companyId === "object" ? row.companyId?.companyName : "") || "";
+/** For round amounts: "$59" and "$2,418", but "$19.50". */
+export const shortDollars = (cents = 0, currency = "usd") => dollars(cents, currency).replace(/\.00$/, "");
+export const hostName = (website?: string) => (website || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, "");
 
-export const statusOf = (kind: RecordKind, row: OpsRecord): string => {
+const STATES: Record<string, [string, Tone]> = {
+  "users:active": ["Active", "success"], "users:reported": ["Reported", "warning"], "users:suspended": ["Suspended", "destructive"],
+  "companies:pending": ["To check", "warning"], "companies:verified": ["Verified", "success"], "companies:unverified": ["Not verified", "secondary"], "companies:rejected": ["Turned down", "secondary"],
+  "jobs:online": ["Online", "success"], "jobs:reported": ["Reported", "warning"], "jobs:promoted": ["Promoted", "brand"], "jobs:draft": ["Draft", "secondary"], "jobs:scheduled": ["Planned", "brand"], "jobs:closed": ["Closed", "secondary"], "jobs:blocked": ["Blocked", "destructive"],
+  "reports:open": ["Open", "warning"], "reports:reviewing": ["Being checked", "brand"], "reports:resolved": ["Closed as handled", "secondary"], "reports:dismissed": ["Closed without a change", "secondary"],
+  "reviews:pending": ["To read", "warning"], "reviews:published": ["Published", "success"], "reviews:rejected": ["Not published", "secondary"],
+  "support:open": ["Open", "warning"], "support:in_progress": ["In progress", "brand"], "support:resolved": ["Done", "success"],
+  "subscriptions:active": ["Paid", "success"], "subscriptions:trialing": ["Trying it", "brand"], "subscriptions:past_due": ["Payment late", "warning"], "subscriptions:unpaid": ["Not paid", "destructive"], "subscriptions:canceled": ["Ended", "secondary"], "subscriptions:incomplete_expired": ["Ended", "secondary"], "subscriptions:paused": ["Paused", "secondary"],
+  "invoices:paid": ["Paid", "success"], "invoices:returned": ["Given back", "secondary"],
+  "stripe-events:processed": ["Handled", "success"], "stripe-events:processing": ["Being handled", "brand"], "stripe-events:failed": ["Failed", "destructive"],
+};
+const stateKey = (kind: RecordKind, row: OpsRecord): string => {
+  if (kind === "users") return row.suspendedAt ? "suspended" : row.reported ? "reported" : "active";
   if (kind === "companies") return row.verification?.status || "unverified";
-  if (kind === "jobs") return row.moderation?.status === "blocked" ? "blocked" : row.status || "published";
-  if (kind === "users") return row.suspendedAt ? "suspended" : row.role || "";
+  if (kind === "jobs") return row.moderation?.status === "blocked" ? "blocked" : row.state || (row.status === "published" ? "online" : row.status || "draft");
   if (kind === "subscriptions") return row.stripeStatus || "";
-  if (kind === "support") return row.status || "open";
-  if (kind === "invoices") return row.reversedAt ? "refunded" : "paid";
-  return row.status || "";
+  if (kind === "invoices") return row.reversedAt ? "returned" : "paid";
+  return row.status || (kind === "support" || kind === "reports" ? "open" : "");
 };
-/** The two lines that describe a row in the list. */
-export const titleOf = (kind: RecordKind, row: OpsRecord): string => {
-  switch (kind) {
-    case "companies": return row.companyName || "Company without a name";
-    case "jobs": return row.title || "Job without a title";
-    case "users": return row.name || row.email || "Account";
-    case "reports": return `${sentence(row.category)}: ${words(row.targetKind)}`;
-    case "reviews": return `${row.kind === "interview" ? `${row.role || "Job"} interview` : row.title || "Review"} at ${companyOf(row) || "a company"}`;
-    case "support": return row.subject || "Support request";
-    case "subscriptions": return companyOf(row) || "Company";
-    case "invoices": return `${dollars(row.amountPaidCents, row.currency)} from ${companyOf(row) || "a company"}`;
-    case "stripe-events": return row.type || row._id;
-    case "audit": return `${sentence(row.action?.replace(/\./g, " "))}${row.after ? `: ${words(row.after)}` : ""}`;
-  }
-};
-export const noteOf = (kind: RecordKind, row: OpsRecord): string => {
-  switch (kind) {
-    case "companies": return row.website || "No website given";
-    case "jobs": return `Posted by ${row.author?.name || "a recruiter"}`;
-    case "users": return row.email || "";
-    case "reports": return row.description || "";
-    case "reviews": return (row.kind === "interview" ? row.process : row.pros) || "";
-    case "support": return `${row.fullName || "Sender"}, ${row.email || "no email"}`;
-    case "subscriptions": return row.snapshot?.name ? `${row.snapshot.name} plan` : "Plan not known";
-    case "invoices": return row.stripeInvoiceId || "";
-    case "stripe-events": return row.lastError || row._id;
-    case "audit": return row.reason || `No reason given for this ${words(row.targetKind)}`;
-  }
-};
+/** How a record stands, in one or two words, and the colour for it. */
+export const stateOf = (kind: RecordKind, row: OpsRecord): [string, Tone] => STATES[`${kind}:${stateKey(kind, row)}`] || [sentence(stateKey(kind, row)) || "Not known", "secondary"];
+export const ROLES: Record<string, string> = { seeker: "Job seeker", recruiter: "Recruiter", admin: "Administrator" };
+export const WRONG: Record<string, string> = { fraud: "Looks like fraud", harassment: "Rude or threatening", misleading: "Misleading information", spam: "Spam", other: "Something else" };
+export const TARGETS: Record<string, string> = { job: "a job post", company: "a company", user: "a person", review: "a review", "event-message": "a chat" };
+
 /** Only decisions that would change something, so that none of them ends in an error. */
 export const decisionsFor = (kind: RecordKind, row: OpsRecord): Decision[] => {
-  const all = ADMIN_SECTIONS[kind].decisions || [], now = statusOf(kind, row);
+  const all = ADMIN_SECTIONS[kind].decisions || [], now = stateKey(kind, row);
   if (kind === "companies") return now === "pending" ? all : [];
-  if (kind === "jobs") return all.filter(({ value }) => value === (now === "blocked" ? "restored" : "blocked"));
-  if (kind === "users") return now === "admin" || row.role === "admin" ? [] : all.filter(({ value }) => value === (now === "suspended" ? "restore" : "suspend"));
+  if (kind === "jobs") return all.filter(({ value }) => now === "blocked" ? value === "restored" : value === "blocked" || (value === "left" && now === "reported"));
+  if (kind === "users") return row.role === "admin" ? [] : all.filter(({ value }) => value === (now === "suspended" ? "restore" : "suspend"));
   if (kind === "reports") return now === "open" || now === "reviewing" ? all.filter(({ value }) => value !== now) : [];
-  if (kind === "reviews") return all.filter(({ value }) => value === "remove-reply" ? !!row.reply : value !== now);
-  if (kind === "support") return all.filter(({ value }) => value !== now);
-  if (kind === "stripe-events") return now === "failed" ? all : [];
-  return all;
+  if (kind === "reviews") return all.filter(({ value }) => value === "remove-reply" ? !!row.reply : value === "closed" ? !row.moderation?.closed : value !== now);
+  return all.filter(({ value }) => value !== now);
 };
-export const needsReason = (decision?: Decision) => !!decision?.danger;
-export const takesReason = (kind: RecordKind) => kind !== "invoices" && kind !== "stripe-events";
-
 export const actionFor = (kind: RecordKind, id: string, decision: string, reason: string): OpsAction | null => {
   const rest = { decision, reason } as never as { decision: never; reason: string };
   switch (kind) {
@@ -108,17 +89,19 @@ export const actionFor = (kind: RecordKind, id: string, decision: string, reason
     case "reports": return { action: "review-report", reportId: id, ...rest };
     case "reviews": return { action: "moderate-review", reviewId: id, ...rest };
     case "support": return { action: "support", contactId: id, ...rest };
-    case "invoices": return { action: "reconcile-invoice", invoiceId: id };
-    case "stripe-events": return { action: "retry-stripe-event", eventId: id };
     default: return null;
   }
 };
-/** The public page of a record, when it has one. */
-export const pageOf = (kind: RecordKind, row: OpsRecord): { href: string; label: string } | null => {
-  if (kind === "companies") return { href: `/company/${row._id}`, label: "Open the company page" };
-  if (kind === "jobs" && statusOf(kind, row) === "published") return { href: `/job/${row._id}`, label: "Open the job" };
-  if (kind === "reports" && row.targetKind === "job") return { href: `/job/${row.targetId}`, label: "Open the job" };
-  if (kind === "reports" && row.targetKind === "company") return { href: `/company/${row.targetId}`, label: "Open the company page" };
-  if (kind === "reports" && row.chatMessage) return { href: `/events/${row.chatMessage.eventId}`, label: "Open the event" };
-  return null;
+
+const DONE: Record<string, string> = {
+  "company.verification:verified": "Company verified", "company.verification:rejected": "Badge turned down", "job.moderation:blocked": "Job blocked", "job.moderation:left online": "Job left online",
+  "user.access:suspended": "Account suspended", "user.access:active": "Account let in again", "user.delete": "Account deleted",
+  "report.review:reviewing": "Report being checked", "report.review:resolved": "Report handled", "report.review:dismissed": "Report closed",
+  "review.moderation:published": "Review published", "review.moderation:rejected": "Review sent back", "review.moderation:closed": "Review closed", "review.moderation:remove-reply": "Company reply removed",
+  "support.status:open": "Request opened again", "support.status:in_progress": "Request in progress", "support.status:resolved": "Request done", "stripe.retry": "Stripe event tried again", "site.appearance": "Look changed",
+  "plan.create": "Plan made", "plan.copy": "Plan copied", "plan.edit": "Plan changed", "plan.publish": "Plan on sale", "plan.hide": "Plan taken off sale",
+  "event.update": "Event moved", "event.published": "Event published", "event.cancelled": "Event cancelled", "event.ended": "Event ended early", "event.message-removed": "Chat message removed",
 };
+/** "job.moderation" that ended in "blocked" is "Job blocked". */
+export const decisionName = ({ action = "", after = "" }: Pick<OpsRecord, "action" | "after">) => DONE[`${action}:${after}`] || (action === "job.moderation" ? "Job put back" : DONE[action]) || sentence(`${action} ${after}`.slice(0, 80)) || "Decision";
+export const decisionAbout = (row: OpsRecord) => row.about || (row.action === "site.appearance" ? "Colours and shapes" : `${sentence(row.targetKind) || "Record"} that was removed`);

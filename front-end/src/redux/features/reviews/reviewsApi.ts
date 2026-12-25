@@ -11,7 +11,7 @@ interface Content {
 export interface PublicReview extends Content { _id: string; kind: ReviewKind; month: string; reply?: { text: string; at: string } }
 export interface MyReview extends Content {
   _id: string; kind: ReviewKind; status: "pending" | "published" | "rejected"; createdAt: string; reply?: { text: string; at: string };
-  moderation?: { reason?: string }; companyId: { _id: string; companyName?: string; companyLogo?: string } | null;
+  moderation?: { reason?: string; closed?: boolean }; companyId: { _id: string; companyName?: string; companyLogo?: string } | null;
 }
 export type ReviewDraft = Content & { kind: ReviewKind };
 export interface ReviewSummary {

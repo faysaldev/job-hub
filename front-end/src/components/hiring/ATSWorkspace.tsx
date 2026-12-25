@@ -37,7 +37,7 @@ const Note = ({ text, tone = "plain" }: { text?: string; tone?: NoteTone }) => t
 
 function Move({ row, onOpen }: { row: ATSApplication; onOpen: (open: Open) => void }) {
   const { targets, move, busy } = useMoveApplicant(row), name = row.applicant?.name || "Candidate";
-  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="sm" disabled={busy} aria-label={`Move ${name}`}>Move</Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+  return <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="sm" disabled={busy} aria-label={`Move ${name}${row.job_id?.title ? `, ${row.job_id.title}` : ""}`}>Move</Button></DropdownMenuTrigger><DropdownMenuContent align="end">
     {targets.map((stage) => <DropdownMenuItem key={stage} variant={stage === "rejected" ? "destructive" : undefined} onSelect={() => { if (stage === "offer" || stage === "rejected") onOpen({ step: stage === "offer" ? "offer" : "reject", row }); else void move(stage); }}>{stage === "offer" && row.canChangeOffer ? "Change the offer" : PLACES[stage]}</DropdownMenuItem>)}
     {["applied", "under_review", "shortlisted", "interview"].includes(row.status) && <DropdownMenuItem onSelect={() => onOpen({ step: "plan", row })}>Plan an interview</DropdownMenuItem>}
     {!targets.length && <DropdownMenuItem asChild><Link href={`/recruiter/applicants/${row._id}`}>Open</Link></DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>;

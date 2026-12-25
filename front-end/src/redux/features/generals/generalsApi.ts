@@ -43,7 +43,7 @@ export interface HeaderStats {
   unreadNotificationsCount: number;
   savedJobsCount: number;
   /** What is still open, for the numbers in the side menu. Which ones depends on the kind of account. */
-  menu?: { interviews: number; messages: number; applications?: number; offers?: number; applicants?: number; company?: { name: string; logo?: string; plan: string } };
+  menu?: { interviews?: number; messages?: number; companies?: number; reviews?: number; reports?: number; support?: number; applications?: number; offers?: number; applicants?: number; company?: { name: string; logo?: string; plan: string } };
 }
 
 export interface CategoryStat {
@@ -120,7 +120,7 @@ export const generalsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: ApiResponse<HeaderStats>) => response.data,
-      providesTags: ["notifications", "savedJobs", "applications", "interviews", "talent"],
+      providesTags: ["notifications", "savedJobs", "applications", "interviews", "talent", "operations"],
     }),
 
     // Homepage data in one read instead of top-jobs + category-stats.

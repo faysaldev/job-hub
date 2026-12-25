@@ -3,7 +3,6 @@ import { getUsage } from "../Billing/billing.entitlements";
 import mongoose, { ClientSession, Types } from "mongoose";
 import Stripe from "stripe";
 import { AppError } from "../../lib/errors";
-import { escapeRegex } from "../../lib/query";
 import Company from "../Company/company.model";
 import { companyForActor } from "../Company/company.access";
 import Job from "../Jobs/job.model";
@@ -12,21 +11,21 @@ import User from "../User/user.model";
 import AuthSession from "../Auth/auth.session.model";
 import Application from "../Applications/application.model";
 import Interview from "../Interviews/interviews.model";
-import BillingAccount from "../Billing/billing.account.model";
 import BillingInvoice from "../Billing/billing.invoice.model";
 import StripeEvent from "../Billing/billing.webhook.model";
 import JobPromotion from "../Billing/billing.promotion.model";
 import { processStripeEvent } from "../Billing/billing.webhook";
 import { EventMessage } from "../Events/event.model";
 import Review from "../Reviews/review.model";
-import { authorEvidence, notifyReviewDecision, refreshCompanyRating } from "../Reviews/review.services";
+import { notifyReviewDecision, refreshCompanyRating } from "../Reviews/review.services";
 import Contact from "../Generals/contact.model";
 import Audit from "./operations.audit.model";
 import Report from "./operations.report.model";
-import type { AdminAction, RecordsQuery } from "./operations.validation";
+import { notifyAdmins } from "./operations.notice";
+import { namesOf } from "./operations.records";
+import type { AdminAction } from "./operations.validation";
 
 const id = (value: string) => new Types.ObjectId(value);
-const monthAgo = () => new Date(Date.now() - 30 * 86400_000);
 const companyJobs = (company: { _id: Types.ObjectId; userId: Types.ObjectId }) => ({
   $or: [{ companyId: company._id }, { author: company.userId }], isDeleted: { $ne: true },
 });
@@ -83,153 +82,13 @@ export async function submitReport(actorId: string, body: {
     targetId: id(body.targetId), status: { $in: ["open", "reviewing"] } });
   if (previous) throw new AppError("You already have a pending report for this item", 409);
   const record = await Report.create({ ...body, reporterId: id(actorId), targetId: id(body.targetId) });
+  // One notice for each item and day, however many people report it.
+  void namesOf([body]).then((names) => notifyAdmins(`New abuse report${names.size ? `: ${[...names.values()][0]}` : ""}`, "/admin/reports", `report:${body.targetId}:${new Date().toISOString().slice(0, 10)}`)).catch((error) => console.error("Report notice failed", error));
   return { _id: record._id, status: record.status };
 }
-
-export async function adminOverview() {
-  const date = monthAgo();
-  const [users, companies, jobs, applications, pendingVerification, pendingReports, openSupport,
-    failedStripeEvents, pastDue, sponsoredJobs, newUsers, newApplications, trend, paidInvoices, pendingReviews] = await Promise.all([
-    User.countDocuments({ isDeleted: { $ne: true } }), Company.countDocuments(),
-    Job.countDocuments({ isDeleted: { $ne: true } }), Application.countDocuments(),
-    Company.countDocuments({ "verification.status": "pending" }),
-    Report.countDocuments({ status: { $in: ["open", "reviewing"] } }),
-    Contact.countDocuments({ status: { $in: [null, "open", "in_progress"] } }),
-    StripeEvent.countDocuments({ status: "failed" }),
-    BillingAccount.countDocuments({ stripeStatus: { $in: ["past_due", "unpaid"] } }),
-    JobPromotion.countDocuments({ status: "active", endsAt: { $gt: new Date() } }),
-    User.countDocuments({ createdAt: { $gte: date }, isDeleted: { $ne: true } }),
-    Application.countDocuments({ createdAt: { $gte: date } }),
-    Application.aggregate([{ $match: { createdAt: { $gte: date } } },
-      { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, value: { $sum: 1 } } },
-      { $sort: { _id: 1 } }]),
-    BillingInvoice.aggregate([{ $match: { paidAt: { $gte: date }, reversedAt: { $exists: false } } },
-      { $group: { _id: null, usdCents: { $sum: { $cond: [{ $eq: ["$currency", "usd"] }, "$amountPaidCents", 0] } },
-        invoices: { $sum: 1 } } }]),
-    Review.countDocuments({ status: "pending" }),
-  ]);
-  return { generatedAt: new Date().toISOString(), totals: { users, companies, jobs, applications },
-    attention: { pendingVerification, pendingReports, pendingReviews, openSupport, failedStripeEvents, pastDue },
-    last30Days: { newUsers, newApplications, paidUsdCents: paidInvoices[0]?.usdCents || 0,
-      paidInvoices: paidInvoices[0]?.invoices || 0, sponsoredJobs },
-    applicationsPerDay: trend.map((x: { _id: string; value: number }) => ({ day: x._id, count: x.value })) };
-}
-
-/** No client-selected collections, sort operators, or unbounded result sets. */
-export async function adminRecords(query: RecordsQuery) {
-  const skip = (query.page - 1) * query.limit;
-  const like = query.search ? new RegExp(escapeRegex(query.search, 80), "i") : null;
-  const filters: Record<string, unknown> = {};
-  const requireStatus = (values: string[], field: string) => {
-    if (query.status) {
-      if (!values.includes(query.status)) throw new AppError("Invalid status filter", 400);
-      filters[field] = query.status;
-    }
-  };
-  let rows: unknown[]; let total: number;
-  switch (query.kind) {
-    case "companies": {
-      requireStatus(["unverified", "pending", "verified", "rejected"], "verification.status");
-      if (like) filters.$or = [{ companyName: like }, { website: like }];
-      [rows, total] = await Promise.all([
-        Company.find(filters).select("companyName website companyLocation careersSlug userId verification createdAt")
-          .populate("userId", "name email role").sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        Company.countDocuments(filters),
-      ]); break;
-    }
-    case "jobs": {
-      requireStatus(["draft", "scheduled", "published", "closed", "blocked"],
-        query.status === "blocked" ? "moderation.status" : "status");
-      if (like) filters.$or = [{ title: like }, { location: like }];
-      filters.isDeleted = { $ne: true };
-      [rows, total] = await Promise.all([
-        Job.find(filters).select("title status moderation author companyId isActive applicationDeadline sponsoredUntil createdAt")
-          .populate("author", "name email").sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        Job.countDocuments(filters),
-      ]); break;
-    }
-    case "users": {
-      requireStatus(["seeker", "recruiter", "admin", "suspended"],
-        query.status === "suspended" ? "suspensionState" : "role");
-      if (query.status === "suspended") { delete filters.suspensionState; filters.suspendedAt = { $exists: true }; }
-      if (like) filters.$or = [{ email: like }, { name: like }];
-      filters.isDeleted = { $ne: true };
-      [rows, total] = await Promise.all([
-        User.find(filters).select("name email image role isEmailVerified suspendedAt suspensionReason createdAt")
-          .sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        User.countDocuments(filters),
-      ]); break;
-    }
-    case "reports": {
-      requireStatus(["open", "reviewing", "resolved", "dismissed"], "status");
-      const [reports, count] = await Promise.all([
-        Report.find(filters).select("reporterId targetKind targetId category description status resolutionNote createdAt reviewedAt")
-          .sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        Report.countDocuments(filters),
-      ]);
-      // A chat message has no page of its own, so its text is shown with the report.
-      const ids = reports.flatMap((row) => row.targetKind === "event-message" ? [row.targetId] : []);
-      const messages = new Map((ids.length ? await EventMessage.find({ _id: { $in: ids } }).select("text name eventId hiddenBy").lean() : []).map((message) => [String(message._id), message]));
-      total = count;
-      rows = reports.map((row) => { const message = messages.get(String(row.targetId)); return message ? { ...row, chatMessage: { text: message.text, name: message.name, eventId: message.eventId, removed: !!message.hiddenBy } } : row; });
-      break;
-    }
-    case "reviews": {
-      requireStatus(["pending", "published", "rejected"], "status");
-      if (like) filters.$or = [{ title: like }, { role: like }, { pros: like }, { cons: like }, { process: like }];
-      const [reviews, count] = await Promise.all([
-        Review.find(filters).select("+authorId").populate("companyId", "companyName").sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        Review.countDocuments(filters),
-      ]);
-      const evidence = await authorEvidence(reviews.map((row) => ({ companyId: (row.companyId as any)?._id, authorId: row.authorId })));
-      // Staff judge the text and what JobHub knows about the author, not the person's name.
-      rows = reviews.map(({ authorId: _author, ...row }, index) => ({ ...row, evidence: evidence[index] })); total = count; break;
-    }
-    case "support": {
-      requireStatus(["open", "in_progress", "resolved"], "status");
-      if (!query.status) delete filters.status;
-      else if (query.status === "open") { delete filters.status; filters.$or = [{ status: "open" }, { status: { $exists: false } }]; }
-      if (like) filters.$and = [{ $or: [{ email: like }, { subject: like }] }];
-      [rows, total] = await Promise.all([
-        Contact.find(filters).select("fullName email department subject message status resolutionNote createdAt")
-          .sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        Contact.countDocuments(filters),
-      ]); break;
-    }
-    case "subscriptions": {
-      requireStatus(["active", "past_due", "unpaid", "canceled", "trialing", "incomplete"], "stripeStatus");
-      [rows, total] = await Promise.all([
-        BillingAccount.find(filters).select("companyId stripeStatus snapshot paidThrough cancelAtPeriodEnd createdAt")
-          .populate("companyId", "companyName").sort({ updatedAt: -1 }).skip(skip).limit(query.limit).lean(),
-        BillingAccount.countDocuments(filters),
-      ]); break;
-    }
-    case "invoices": {
-      [rows, total] = await Promise.all([
-        BillingInvoice.find({}).select("companyId stripeInvoiceId amountPaidCents currency reversedAt paidAt planKey planVersion periodEnd")
-          .populate("companyId", "companyName").sort({ paidAt: -1 }).skip(skip).limit(query.limit).lean(),
-        BillingInvoice.countDocuments(),
-      ]); break;
-    }
-    case "stripe-events": {
-      requireStatus(["processing", "processed", "failed"], "status");
-      [rows, total] = await Promise.all([
-        StripeEvent.find(filters).select("type status attempts lastError createdAt processedAt")
-          .sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        StripeEvent.countDocuments(filters),
-      ]); break;
-    }
-    case "audit": {
-      [rows, total] = await Promise.all([
-        Audit.find({}).select("actorId action targetKind targetId before after reason requestId createdAt")
-          .sort({ createdAt: -1 }).skip(skip).limit(query.limit).lean(),
-        Audit.countDocuments(),
-      ]); break;
-    }
-  }
-  return { kind: query.kind, records: rows!, pagination: { total: total!, page: query.page,
-    limit: query.limit, totalPages: Math.ceil(total! / query.limit) } };
-}
+/** Open reports about something end with the decision about it. */
+const closeReports = async (targetKind: string, targetId: string, status: "resolved" | "dismissed", actorId: string, note: string, session: ClientSession) =>
+  (await Report.updateMany({ targetKind, targetId: id(targetId), status: { $in: ["open", "reviewing"] } } as object, { $set: { status, resolutionNote: note, reviewerId: id(actorId), reviewedAt: new Date() } }, { session, runValidators: true })).modifiedCount;
 
 const reached = (stage: string, from: string[]) => ({ $cond: [{ $or: [{ $in: ["$status", from] }, { $in: [stage, { $ifNull: ["$stageHistory.to", []] }] }] }, 1, 0] });
 export async function recruiterAnalytics(actorId: string, window: unknown = 30) {
@@ -296,6 +155,11 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
     if (action.action === "moderate-job") {
       const old = await Job.findOne({ _id: id(action.jobId), isDeleted: { $ne: true } }).session(session);
       if (!old) throw new AppError("Job not found", 404);
+      if (action.decision === "left") {
+        if (!await closeReports("job", action.jobId, "dismissed", actorId, action.reason, session)) throw new AppError("This job has no open reports", 409);
+        await recordAudit({ actorId, action: "job.moderation", targetKind: "job", targetId: action.jobId, before: "reported", after: "left online", reason: action.reason, requestId }, session);
+        return { jobId: old._id, moderation: old.moderation, isActive: old.isActive };
+      }
       if (action.decision === "blocked" && action.reason.trim().length < 5) throw new AppError("Explain why the job was blocked", 400);
       const active = action.decision === "restored" && (old.status === "published" || !old.status) &&
         !!old.applicationDeadline && old.applicationDeadline > stamp;
@@ -309,6 +173,7 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
       if (!updated) throw new AppError("Job changed; refresh and retry", 409);
       await recordAudit({ actorId, action: "job.moderation", targetKind: "job", targetId: action.jobId,
         before: old.moderation?.status || "clear", after: next, reason: action.reason, requestId }, session);
+      if (next === "blocked") await closeReports("job", action.jobId, "resolved", actorId, action.reason, session);
       return { jobId: updated._id, moderation: updated.moderation, isActive: updated.isActive };
     }
     if (action.action === "user-access") {
@@ -325,6 +190,7 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
       await jobService.setOwnerUnavailable(action.userId, action.decision === "suspend", session);
       await recordAudit({ actorId, action: "user.access", targetKind: "user", targetId: action.userId,
         before, after: action.decision === "suspend" ? "suspended" : "active", reason: action.reason, requestId }, session);
+      if (action.decision === "suspend") await closeReports("user", action.userId, "resolved", actorId, action.reason, session);
       return { userId: target._id, status: action.decision === "suspend" ? "suspended" : "active" };
     }
     if (action.action === "review-report") {
@@ -334,6 +200,8 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
         { $set: { status: action.decision, resolutionNote: action.reason, reviewerId: id(actorId), reviewedAt: stamp } },
         { returnDocument: "after", runValidators: true, session });
       if (!next) throw new AppError("Report changed; refresh and retry", 409);
+      // Others may have reported the same thing: one decision answers them all.
+      await Report.updateMany({ targetKind: before.targetKind, targetId: before.targetId, status: { $in: ["open", "reviewing"] } }, { $set: { status: action.decision, resolutionNote: action.reason, reviewerId: id(actorId), reviewedAt: stamp } }, { session, runValidators: true });
       await recordAudit({ actorId, action: "report.review", targetKind: "report", targetId: action.reportId,
         before: before.status, after: action.decision, reason: action.reason, requestId }, session);
       return { reportId: next._id, status: next.status };
@@ -342,18 +210,19 @@ export async function adminAction(actorId: string, action: AdminAction, requestI
       const review = await Review.findById(id(action.reviewId)).session(session);
       if (!review) throw new AppError("Review not found", 404);
       if (action.decision !== "published" && action.reason.trim().length < 5) throw new AppError("Explain the decision", 400);
-      if (action.decision === "remove-reply" ? !review.reply : review.status === action.decision)
+      if (action.decision === "remove-reply" ? !review.reply : action.decision === "closed" ? review.moderation?.closed : review.status === action.decision && !(review.moderation?.closed && action.decision === "rejected"))
         throw new AppError("This decision was already applied; refresh and retry", 409);
       const before = action.decision === "remove-reply" ? "reply" : review.status;
       // Matching on the update time: an author's edit made meanwhile must be read before it is published.
       const next = await Review.findOneAndUpdate({ _id: review._id, updatedAt: review.updatedAt }, action.decision === "remove-reply" ?
-        { $unset: { reply: "" } } : { $set: { status: action.decision, moderation: { reason: action.reason, reviewedBy: id(actorId), reviewedAt: stamp },
-          ...(action.decision === "published" ? { publishedAt: stamp } : {}) }, ...(action.decision === "rejected" ? { $unset: { publishedAt: "" } } : {}) },
+        { $unset: { reply: "" } } : { $set: { status: action.decision === "published" ? "published" : "rejected", moderation: { reason: action.reason, reviewedBy: id(actorId), reviewedAt: stamp, ...(action.decision === "closed" ? { closed: true } : {}) },
+          ...(action.decision === "published" ? { publishedAt: stamp } : {}) }, ...(action.decision === "published" ? {} : { $unset: { publishedAt: "" } }) },
         { returnDocument: "after", runValidators: true, session });
       if (!next) throw new AppError("Review changed; refresh and retry", 409);
       await refreshCompanyRating(review.companyId, session);
       await recordAudit({ actorId, action: "review.moderation", targetKind: "review", targetId: action.reviewId, before, after: action.decision,
         reason: action.reason, requestId }, session);
+      if (action.decision === "rejected" || action.decision === "closed") await closeReports("review", action.reviewId, "resolved", actorId, action.reason, session);
       return { reviewId: next._id, status: next.status };
     }
     if (action.action === "support") {

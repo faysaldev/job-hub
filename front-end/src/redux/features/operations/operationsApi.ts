@@ -4,36 +4,43 @@ import { baseApi } from "@/src/redux/baseApi/baseApi";
 export type RecordKind = "companies"|"jobs"|"users"|"reports"|"reviews"|"support"|"subscriptions"|"invoices"|"stripe-events"|"audit";
 export interface OpsOverview {
   generatedAt: string;
-  totals: { users: number; companies: number; jobs: number; applications: number };
-  attention: { pendingVerification: number; pendingReports: number; pendingReviews: number; openSupport: number; failedStripeEvents: number; pastDue: number };
-  last30Days: { newUsers: number; newApplications: number; paidUsdCents: number; paidInvoices: number; sponsoredJobs: number };
+  totals: { users: number; companies: number; verified: number; openJobs: number; sponsored: number; applications: number };
+  attention: { pendingVerification: number; asking: string[]; pendingReports: number; newestReport?: { targetKind: string; createdAt: string }; pendingReviews: number; oldestReview?: string; openSupport: number; answering: number; failedStripeEvents: number; pastDue: number };
+  last30Days: { newUsers: number; newApplications: number; paidUsdCents: number; paidInvoices: number };
   applicationsPerDay: { day: string; count: number }[];
+  decisions: OpsRecord[]; liveEvent: { _id: string; title: string } | null;
 }
+type CompanyRef = { _id: string; companyName?: string; companyLogo?: string; industries?: string };
 export interface OpsRecord {
-  _id: string; companyName?: string; name?: string; email?: string; website?: string; title?: string; subject?: string;
-  status?: string; role?: string; isActive?: boolean; suspendedAt?: string;
-  verification?: { status?: string; reason?: string }; moderation?: { status?: string; reason?: string };
-  companyId?: { companyName?: string } | string; author?: { name?: string; email?: string };
-  targetKind?: string; targetId?: string; category?: string; description?: string;
-  lastError?: string; action?: string; reason?: string; createdAt?: string; paidAt?: string;
-  stripeInvoiceId?: string; amountPaidCents?: number; currency?: string;
-  stripeStatus?: string; planKey?: string; snapshot?: { name?: string };
-  /** Reviews: what JobHub knows about the author and this company. */
-  kind?: "review"|"interview"; evidence?: "hired"|"interviewed"|"applied"|"none"; rating?: number; pros?: string; cons?: string; process?: string; questions?: string[]; reply?: { text: string };
-  /** Reports about an event chat. */
-  chatMessage?: { text: string; name: string; eventId: string; removed: boolean };
-  actorId?: string; reviewerId?: string; message?: string; fullName?: string; resolutionNote?: string; suspensionReason?: string;
-  department?: string; type?: string; before?: string; after?: string; attempts?: number; reversedAt?: string; planVersion?: number;
-  paidThrough?: string; cancelAtPeriodEnd?: boolean; applicationDeadline?: string; companyLocation?: string;
+  _id: string; createdAt?: string; status?: string; reason?: string;
+  /* Accounts */ name?: string; email?: string; image?: string; role?: string; suspendedAt?: string; suspensionReason?: string; /** Something of this account was reported and nobody has decided yet. */ reported?: boolean;
+  /* Companies */ companyName?: string; companyLogo?: string; industries?: string; website?: string; companyLocation?: string; verification?: { status?: string; reason?: string; requestedAt?: string };
+  /* Jobs */ title?: string; state?: string; location?: string; locationType?: string; company?: { companyName?: string }; author?: { name?: string }; moderation?: { status?: string; reason?: string; closed?: boolean }; publishedAt?: string;
+  /* Everything that belongs to a company */ companyId?: CompanyRef | null;
+  /* Reviews, with what JobHub knows about the author and what a first look at the words found */ kind?: "review" | "interview"; employment?: "current" | "former"; evidence?: "hired" | "interviewed" | "applied" | "none"; check?: { names: boolean; rude: boolean };
+  rating?: number; pros?: string; cons?: string; process?: string; questions?: string[]; reply?: { text: string };
+  /* Reports, one for each thing that was reported */ targetKind?: string; targetId?: string; category?: string; categories?: string[]; description?: string; texts?: string[]; count?: number; reviewer?: string; reviewedAt?: string; resolutionNote?: string;
+  target?: { name?: string; status?: string; note?: string; date?: string; text?: string; logo?: string; ownerId?: string; blocked?: boolean }; chatMessage?: { text: string; name: string; eventId: string; removed: boolean };
+  /* Support */ fullName?: string; subject?: string; department?: string; message?: string; account?: { _id: string; name?: string; image?: string; role: string; createdAt?: string };
+  /* Money */ stripeInvoiceId?: string; amountPaidCents?: number; currency?: string; paidAt?: string; reversedAt?: string; planKey?: string; planVersion?: number;
+  stripeStatus?: string; snapshot?: { name?: string; priceCents?: number; currency?: string }; paidThrough?: string; cancelAtPeriodEnd?: boolean; scheduledPlan?: { name?: string };
+  type?: string; attempts?: number; lastError?: string; updatedAt?: string; processedAt?: string;
+  /* Audit trail */ action?: string; before?: string; after?: string; actor?: string; about?: string;
 }
-export interface OpsRecords { kind: RecordKind; records: OpsRecord[];
+export interface OpsRecords { kind: RecordKind; records: OpsRecord[]; counts: Record<string, number>;
+  extra?: { beingChecked?: OpsRecord[]; lately?: OpsRecord[]; paidCents?: number; paid?: number; returnedCents?: number; returned?: number; failed?: OpsRecord[] };
   pagination: { page: number; limit: number; total: number; totalPages: number }; }
+export interface JobFacts { _id: string; title: string; description: string; state: string; postedAt: string; location?: string; author?: { _id: string; name?: string; image?: string }; company?: { _id: string; name?: string; logo?: string; verified: boolean }; reports: number; categories: string[]; moderation?: { status?: string; reason?: string } }
+export interface CompanyFacts { _id: string; name: string; logo?: string; industries?: string; website?: string; location?: string; verification?: OpsRecord["verification"]; createdAt?: string; owner?: { _id: string; name?: string; email: string }; emailFits: boolean; openJobs: number; reports: number; plan: string }
+export interface AccountFacts { _id: string; name?: string; email: string; image?: string; role: string; isEmailVerified?: boolean; suspendedAt?: string; suspensionReason?: string; createdAt: string; company: { _id: string; name?: string; verification: string } | null; plan?: string;
+  jobs: Array<{ _id: string; title: string; state: string; createdAt: string }>; jobCount: number; openJobs: number; applicants: number; applications: number; reports: { count: number; newest?: string; targetKind?: string; about?: string }; decisions: OpsRecord[]; lastJobAt?: string }
+type FactsOf = { users: AccountFacts; companies: CompanyFacts; jobs: JobFacts };
 export type OpsAction =
   | { action: "verify-company"; companyId: string; decision: "verified"|"rejected"; reason: string }
-  | { action: "moderate-job"; jobId: string; decision: "blocked"|"restored"; reason: string }
+  | { action: "moderate-job"; jobId: string; decision: "blocked"|"restored"|"left"; reason: string }
   | { action: "user-access"; userId: string; decision: "suspend"|"restore"; reason: string }
   | { action: "review-report"; reportId: string; decision: "reviewing"|"resolved"|"dismissed"; reason: string }
-  | { action: "moderate-review"; reviewId: string; decision: "published"|"rejected"|"remove-reply"; reason: string }
+  | { action: "moderate-review"; reviewId: string; decision: "published"|"rejected"|"closed"|"remove-reply"; reason: string }
   | { action: "support"; contactId: string; decision: "open"|"in_progress"|"resolved"; reason: string }
   | { action: "reconcile-invoice"; invoiceId: string }
   | { action: "retry-stripe-event"; eventId: string };
@@ -58,6 +65,10 @@ const api = baseApi.injectEndpoints({ endpoints: builder => ({
   operationsRecords: builder.query<{ data: OpsRecords }, { kind: RecordKind; page: number; limit?: number; status?: string; search?: string }>({
     query: args => ({ url: "/operations/records", params: args }), providesTags: ["operations"],
   }),
+  accountFacts: builder.query<FactsOf["users"], string>({ query: (id) => `/operations/details/users/${id}`, transformResponse: (answer: { data: FactsOf["users"] }) => answer.data, providesTags: ["operations"] }),
+  companyFacts: builder.query<FactsOf["companies"], string>({ query: (id) => `/operations/details/companies/${id}`, transformResponse: (answer: { data: FactsOf["companies"] }) => answer.data, providesTags: ["operations"] }),
+  jobFacts: builder.query<FactsOf["jobs"], string>({ query: (id) => `/operations/details/jobs/${id}`, transformResponse: (answer: { data: FactsOf["jobs"] }) => answer.data, providesTags: ["operations"] }),
+  exportTable: builder.mutation<string, { kind: "invoices" | "audit"; status?: string; search?: string }>({ query: (params) => ({ url: "/operations/export", params, responseHandler: "text" }) }),
   operationsAction: builder.mutation<{ data: Record<string, unknown> }, OpsAction>({
     query: body => ({ url: "/operations/actions", method: "POST", body }),
     invalidatesTags: ["operations", "jobs", "billing", "company", "reviews"],
@@ -73,5 +84,5 @@ const api = baseApi.injectEndpoints({ endpoints: builder => ({
     query: body => ({ url: "/operations/reports", method: "POST", body }),
   }),
 }) });
-export const { useOperationsOverviewQuery, useOperationsRecordsQuery, useOperationsActionMutation,
+export const { useOperationsOverviewQuery, useOperationsRecordsQuery, useOperationsActionMutation, useAccountFactsQuery, useCompanyFactsQuery, useJobFactsQuery, useExportTableMutation,
   useRecruiterAnalyticsQuery, useSubmitAbuseReportMutation, useAppearanceQuery, useSaveAppearanceMutation } = api;
