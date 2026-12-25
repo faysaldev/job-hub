@@ -2,15 +2,20 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import type { PaidJob } from "@/src/lib/jobPresentation";
 import { useSocket } from "@/src/hooks/useSocket";
+import { generalsApi } from "@/src/redux/features/generals/generalsApi";
+import { useAppDispatch } from "@/src/redux/hooks";
 
-export interface Conversation { _id: string; participants: Array<{ _id: string; name: string; image?: string }>; role?: string; status?: string; updatedAt: string; lastMessage?: string; lastMessageSenderId?: string; unreadCount?: number }
+export interface Conversation { _id: string; participants: Array<{ _id: string; name: string; image?: string }>; role?: string; status?: string; updatedAt: string; lastMessage?: string; lastMessageSenderId?: string; unreadCount?: number;
+  /** What the chat is about. Only candidates get it. */
+  about?: { company?: { _id: string; companyName?: string; companyLogo?: string } | null; job?: (PaidJob & { _id: string; title: string; locationType?: string }) | null; application?: { _id: string; status: string; isWithdrawn?: boolean; viewedAt?: string; createdAt: string } | null } }
 export interface Message { _id: string; conversationId: string; senderId: string; receiverId: string; content: string; attachments?: Array<{ assetId: string; name: string }>; isRead: boolean; createdAt: string }
 interface Page { currentPage: number; hasNext: boolean }
 
 /** Everything between the message screen and the live connection. The open conversation lives in the address. */
 export function useChat(userId: string, box: RefObject<HTMLDivElement | null>) {
-  const socket = useSocket(), router = useRouter(), openId = useSearchParams().get("conversation");
+  const dispatch = useAppDispatch(), socket = useSocket(), router = useRouter(), openId = useSearchParams().get("conversation");
   const [list, setList] = useState<Conversation[] | null>(null), [known, setKnown] = useState<Record<string, Conversation>>({}), [search, setSearch] = useState("");
   const [thread, setThread] = useState<{ id: string; messages: Message[]; page: Page } | null>(null), [loadingMore, setLoadingMore] = useState(false);
   const heightBefore = useRef<number | null>(null);
@@ -57,8 +62,13 @@ export function useChat(userId: string, box: RefObject<HTMLDivElement | null>) {
   const messages = current?.messages;
   useEffect(() => {
     if (!socket || !openId || !messages) return;
-    for (const item of messages) if (!item.isRead && item.receiverId === userId) socket.emit("message:read", { messageId: item._id, conversationId: openId });
-  }, [messages, socket, openId, userId]);
+    const unread = messages.filter((item) => !item.isRead && item.receiverId === userId);
+    for (const item of unread) socket.emit("message:read", { messageId: item._id, conversationId: openId });
+    if (!unread.length) return;
+    // The number in the side menu follows once these are stored as read.
+    const timer = setTimeout(() => void dispatch(generalsApi.endpoints.getHeaderStats.initiate(undefined, { forceRefetch: true, subscribe: false })), 800);
+    return () => clearTimeout(timer);
+  }, [messages, socket, openId, userId, dispatch]);
 
   // Newest at the bottom; when older ones are added on top, the reader stays at the same message.
   const newest = messages?.[messages.length - 1]?._id, oldest = messages?.[0]?._id;

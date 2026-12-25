@@ -4,6 +4,7 @@ import Job, { IJob } from "./job.model";
 import redis from "../../config/redis";
 import { escapeRegex, assertId } from "../../lib/query";
 import { knownSkillPatterns } from "../../lib/skills";
+import Company from "../Company/company.model";
 import { companyForActor, jobForActor } from "../Company/company.access";
 import { assertPublishableJob } from "./job.validation";
 import { assertCompanyBanner } from "../Asset/asset.services";
@@ -214,8 +215,10 @@ const searchJobs = async (options: SearchJobsParams = {}) => {
   const conditions: Record<string, unknown>[] = [publicJobFilter(now)];
   if (options.searchTerm?.trim()) {
     const regex = { $regex: escapeRegex(options.searchTerm.trim()), $options: "i" };
+    const named = await Company.find({ companyName: regex }).select("_id userId").limit(100).lean();
     conditions.push({ $or: ["title", "category", "subcategory", "description", "requirements", "skills"].map(field => ({ [field]: regex }) as Record<string, unknown>)
-      .concat({ skills: { $in: knownSkillPatterns(options.searchTerm) } }) });
+      .concat({ skills: { $in: knownSkillPatterns(options.searchTerm) } },
+        ...(named.length ? [{ companyId: { $in: named.map(({ _id }) => _id) } }, { companyId: null, author: { $in: named.map(({ userId }) => userId) } }] : [])) });
   }
   const locationType = options.locationType || (/^remote$/i.test(options.location?.trim() || "") ? "remote" : undefined);
   if (options.location?.trim() && !/^remote$/i.test(options.location.trim()))

@@ -34,7 +34,7 @@ const reachable = async (company: ICompany, actorId: string, filter: Record<stri
     User.distinct("blockedUsers", { _id: { $in: team } }),
     TalentOffer.distinct("userId", { companyId: company._id, $or: [{ status: { $in: ["sent", "accepted"] } }, { createdAt: { $gt: new Date(Date.now() - WAIT_DAYS * DAY) } }] }),
   ]);
-  const seekers = await Seeker.find({ $and: [{ "privacy.openToOffers": true, talentId: { $exists: true }, "skills.0": { $exists: true }, userId: { $nin: [...applicants, ...blocked, ...asked] } }, filter] })
+  const seekers = await Seeker.find({ $and: [{ "privacy.openToOffers": true, "privacy.hiddenFrom": { $ne: company._id }, talentId: { $exists: true }, "skills.0": { $exists: true }, userId: { $nin: [...applicants, ...blocked, ...asked] } }, filter] })
     .select(FIELDS).sort({ updatedAt: -1, _id: -1 }).limit(POOL).lean<Pooled[]>();
   const people = new Map((await User.find({ _id: { $in: seekers.map((row) => row.userId) }, ...activeSeeker, blockedUsers: { $nin: team } }).select("name").lean()).map((user) => [String(user._id), user.name || ""]));
   return seekers.filter((row) => people.has(String(row.userId)) && !row.workExperiences?.some((work) => sameEmployer(work.companyName, company.companyName)))
@@ -109,7 +109,7 @@ export const companyOffers = async (actorId: string) => {
 };
 export const myOffers = async (userId: string) => {
   const offers = await TalentOffer.find({ userId, status: { $ne: "withdrawn" } }).select("-sentBy -seekerId -userId -seen").sort({ createdAt: -1 }).limit(200)
-    .populate("companyId", "companyName companyLogo reviewStats").populate("jobId", "title").lean();
+    .populate("companyId", "companyName companyLogo reviewStats").populate("jobId", "title type location locationType").lean();
   return offers.map((offer) => ({ ...offer, status: offer.status === "sent" && offer.expiresAt <= new Date() ? "expired" : offer.status }));
 };
 export const answerOffer = async (userId: string, offerId: string, answer: "accept" | "decline") => {

@@ -55,10 +55,12 @@ export const getUserNotifications = async (
   userId: string | Types.ObjectId,
   page: number = 1,
   limit: number = 10,
-  includeDeleted: boolean = false
+  includeDeleted: boolean = false,
+  unreadOnly = false
 ): Promise<{
   notifications: INotification[];
   total: number;
+  unread: number;
   page: number;
   limit: number;
   totalPages: number;
@@ -70,6 +72,7 @@ export const getUserNotifications = async (
     if (!includeDeleted) {
       query.isDeleted = { $ne: true }; // Use $ne to check for not true or undefined
     }
+    if (unreadOnly) query.isRead = false;
 
     const notifications = await Notification.find(query)
       .populate("sender", "name image")
@@ -77,11 +80,13 @@ export const getUserNotifications = async (
       .skip(skip)
       .limit(limit);
 
-    const total = await Notification.countDocuments(query);
+    const [total, unread] = await Promise.all([Notification.countDocuments(query),
+      Notification.countDocuments({ receiver: userId, isRead: false, isDeleted: { $ne: true } })]);
 
     return {
       notifications,
       total,
+      unread,
       page,
       limit,
       totalPages: Math.ceil(total / limit),

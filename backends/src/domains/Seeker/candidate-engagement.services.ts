@@ -7,6 +7,7 @@ import { companyForActor } from "../Company/company.access";
 import { AppError } from "../../lib/errors";
 import TalentOffer from "../Talent/talent.model";
 import { assertId } from "../../lib/query";
+import { isHiddenFrom } from "./hidden-companies";
 
 /** A recruiter can only bookmark a visible, searchable candidate. Do not reveal private resumes. */
 const candidateContext = async (candidateId: string, actorId: string) => {
@@ -17,6 +18,7 @@ const candidateContext = async (candidateId: string, actorId: string) => {
   ]);
   if (!seeker || !(await User.exists({ _id: seeker.userId, role: "seeker", isDeleted: { $ne: true },
     isEmailVerified: true, suspendedAt: { $exists: false } }))) throw new AppError("Candidate not available", 404);
+  if (await isHiddenFrom(seeker, { _id: actorId, role: "recruiter" }, company)) throw new AppError("Candidate not available", 404);
   return { company, seeker };
 };
 

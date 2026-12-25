@@ -218,13 +218,13 @@ const setUpSocketIO = (server: Server) => {
         io.to(room(actualId)).emit("message:read", { messageId: data.messageId, isRead: true });
       } catch (error) { onError(socket, error); }
     });
-    socket.on("notifications:get", async (data?: { page?: number; limit?: number }) => {
+    socket.on("notifications:get", async (data?: { page?: number; limit?: number; unread?: boolean }) => {
       try {
         const page = safeBounds(data?.page, 10000, 1);
         const limit = safeBounds(data?.limit, 50, 10);
-        const result = await notifications.getUserNotifications(userId, page, limit);
+        const result = await notifications.getUserNotifications(userId, page, limit, false, data?.unread === true);
         socket.emit("notifications:loaded", { notifications: result.notifications,
-          meta: { total: result.total, page: result.page, limit: result.limit, totalPages: result.totalPages } });
+          meta: { unread: result.unread, total: result.total, page: result.page, limit: result.limit, totalPages: result.totalPages } });
       } catch (error) { onError(socket, error); }
     });
     socket.on("notification:read", async (data?: { notificationId: string }) => {

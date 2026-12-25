@@ -27,4 +27,6 @@ function Badge({ className, variant, asChild = false, ...props }: React.Componen
   return <Comp data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />
 }
 
-export { Badge, badgeVariants }
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>
+
+export { Badge, badgeVariants, type BadgeVariant }

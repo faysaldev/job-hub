@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bell, Download, KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
+import { Columns, Panel, Rows, textLink } from "@/src/components/public/blocks";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/src/components/ui/dialog";
+import { Toggle } from "@/src/components/ui/toggle";
 import PushToggle from "@/src/components/notifications/PushToggle";
 import { saveFile } from "@/src/lib/download";
 import WorkspaceShell from "@/src/components/layout/WorkspaceShell";
@@ -33,6 +36,7 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [closing, setClosing] = useState(false), [deleteError, setDeleteError] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -104,73 +108,45 @@ export default function AccountSettingsPage({ role }: { role: WorkspaceRole }) {
 
   const removeAccount = async (event: React.FormEvent) => {
     event.preventDefault();
-    setError("");
-    if (deleteConfirmation !== "DELETE") { setError("Enter DELETE to confirm account deletion."); return; }
+    setDeleteError("");
+    if (deleteConfirmation !== "DELETE") { setDeleteError("Type DELETE to confirm."); return; }
     try {
       await deleteProfile({ password: deletePassword }).unwrap();
       toast.success("Your account is closed. Your personal data will be erased in 30 days.");
       logout();
     } catch (failure: unknown) {
-      setError(apiErrorMessage(failure, "Unable to delete your account."));
+      setDeleteError(apiErrorMessage(failure, "Your account was not deleted. Please try again."));
     }
   };
 
-  return <WorkspaceShell role={role}>
-    <div className="max-w-3xl space-y-7 pb-12">
-      <PageHeader title="Account settings">Your details, password, emails and data.</PageHeader>
-      {error && <Notice tone="error">{error}</Notice>}
-      {isError && <Notice tone="warning">Account details could not be refreshed. <button type="button" className="underline" onClick={() => refetch()}>Retry</button></Notice>}
-
-      <section className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-7" aria-labelledby="account-details">
-        <div className="mb-5 flex items-center gap-3"><UserRound className="text-brand" size={22}/><div><h2 id="account-details" className="text-lg font-semibold text-ink">Account details</h2><p className="text-sm text-ink-soft">Your name and phone number are editable.</p></div></div>
-        <form onSubmit={saveProfile} className="space-y-4">
-          <Field id="settings-name" label="Full name" error={errors.name}><Input id="settings-name" value={name} onChange={event => setName(event.target.value)} minLength={3} maxLength={100} required aria-invalid={!!errors.name}/></Field>
-          <Field id="settings-email" label="Email address" hint="Email changes require additional verification and are not available for self-service yet."><Input id="settings-email" type="email" value={profile?.email ?? user?.email ?? ""} readOnly disabled/></Field>
-          <Field id="settings-phone" label="Phone number" error={errors.phoneNumber}><Input id="settings-phone" type="tel" value={phoneNumber} onChange={event => setPhoneNumber(event.target.value)} minLength={10} maxLength={24} aria-invalid={!!errors.phoneNumber}/></Field>
-          <Button type="submit" disabled={savingProfile || isFetching}>{savingProfile ? "Saving…" : "Save account details"}</Button>
-        </form>
-      </section>
-
-      <section className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-7" aria-labelledby="password-settings">
-        <div className="mb-5 flex items-center gap-3"><KeyRound className="text-brand" size={22}/><div><h2 id="password-settings" className="text-lg font-semibold text-ink">Password & sessions</h2><p className="text-sm text-ink-soft">Changing your password signs out all your devices.</p></div></div>
-        <form onSubmit={savePassword} className="space-y-4">
-          <Field id="settings-current" label="Current password"><PasswordInput id="settings-current" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required/></Field>
-          <Field id="settings-new" label="New password" hint="8 to 128 characters with at least one letter and number." error={errors.newPassword}><PasswordInput id="settings-new" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} minLength={8} maxLength={128} required/></Field>
-          <Field id="settings-confirm" label="Confirm new password"><PasswordInput id="settings-confirm" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required/></Field>
-          <Button type="submit" disabled={savingPassword}><ShieldCheck size={16}/>{savingPassword ? "Updating…" : "Change password"}</Button>
-        </form>
-      </section>
-
-      <section className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-7" aria-labelledby="preferences">
-        <div className="mb-4 flex items-center gap-3"><Bell className="text-brand" size={22}/><h2 id="preferences" className="text-lg font-semibold text-ink">Emails and notifications</h2></div>
-        <fieldset disabled={savingProfile || isFetching} className="mb-5 space-y-3 text-sm text-ink"><legend className="sr-only">Email preferences</legend>
-          {([["activity", "Email me about applications, interviews and offers"], ...(role === "seeker" ? [["jobAlerts", "Email me new jobs from my saved searches and followed employers"]] : [])] as [keyof EmailPreferences, string][]).map(([key, label]) =>
-            <label key={key} className="flex items-center gap-3"><input type="checkbox" checked={profile?.emailPreferences?.[key] !== false} onChange={event => void saveEmailPreference(key, event.target.checked)}/>{label}</label>)}
-        </fieldset>
-        <div className="mb-5"><PushToggle /></div>
-        <div className="space-y-3 text-sm"><Link href="/notifications" className="block font-medium text-ink underline-offset-2 hover:underline">View account notifications</Link>
-          {role === "seeker" ? <><Link href="/job-seeker/privacy" className="block font-medium text-ink underline-offset-2 hover:underline">Manage profile visibility and recruiter contacts</Link><Link href="/job-seeker/search-alerts" className="block font-medium text-ink underline-offset-2 hover:underline">Manage job alert preferences</Link></> : <><Link href="/recruiter/company" className="block font-medium text-ink underline-offset-2 hover:underline">Edit your company profile</Link><Link href="/recruiter/team" className="block font-medium text-ink underline-offset-2 hover:underline">Manage team access</Link></>}</div>
-      </section>
-
-      {blocked.length > 0 && <section className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-7" aria-labelledby="blocked-people">
-        <h2 id="blocked-people" className="mb-3 text-lg font-semibold text-ink">Blocked people</h2>
-        <ul className="divide-y divide-gray-100">{blocked.map(person => <li key={person._id} className="flex items-center justify-between py-2 text-sm text-ink">{person.name}
-          <Button type="button" variant="outline" disabled={unblocking} onClick={() => void unblock(person._id)}>Unblock</Button></li>)}</ul>
-      </section>}
-
-      <section className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-7" aria-labelledby="your-data">
-        <div className="mb-4 flex items-center gap-3"><Download className="text-brand" size={22}/><div><h2 id="your-data" className="text-lg font-semibold text-ink">Your data</h2><p className="text-sm text-ink-soft">A file with your account, profile, applications, messages and settings.</p></div></div>
-        <Button type="button" variant="outline" disabled={exporting} onClick={() => void downloadData()}>{exporting ? "Preparing…" : "Download my data"}</Button>
-      </section>
-
-      <section className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm sm:p-7" aria-labelledby="remove-account">
-        <div className="mb-4 flex items-center gap-3"><Trash2 className="text-red-700" size={22}/><div><h2 id="remove-account" className="text-lg font-semibold text-red-800">Delete account</h2><p className="text-sm text-ink-soft">Closes your account and signs you out everywhere immediately. After 30 days your personal data, files and messages are permanently erased. Employers keep the outcome of past applications, and payment records are kept where the law requires it.</p></div></div>
-        <form onSubmit={removeAccount} className="space-y-4">
-          <Field id="settings-delete-password" label="Confirm your password"><PasswordInput id="settings-delete-password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} required/></Field>
-          <Field id="settings-delete-confirm" label="Type DELETE to confirm"><Input id="settings-delete-confirm" value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} required/></Field>
-          <Button type="submit" variant="destructive" disabled={deleting || deleteConfirmation !== "DELETE"}>{deleting ? "Deleting…" : "Delete my account"}</Button>
-        </form>
-      </section>
-    </div>
-  </WorkspaceShell>;
+  const waiting = savingProfile || isFetching, switches = ([["activity", role === "seeker" ? "Applications, interviews and offers" : "New applicants and interviews"], ...(role === "seeker" ? [["jobAlerts", "New jobs from saved searches"]] : [])] as Array<[keyof EmailPreferences, string]>);
+  return <WorkspaceShell role={role}><div className="flex flex-col gap-6">
+    <PageHeader title="Settings">Your details, password, emails and data.</PageHeader>
+    {error && <Notice tone="error">{error}</Notice>}
+    {isError && <Notice tone="warning">Your details could not be refreshed. <button type="button" className="cursor-pointer font-bold underline" onClick={() => refetch()}>Try again</button></Notice>}
+    <Columns main={<>
+      <Panel title="Your details"><form onSubmit={saveProfile} className="flex flex-col gap-4"><div className="grid gap-4 sm:grid-cols-2">
+        <Field id="settings-name" label="Full name" error={errors.name}><Input id="settings-name" autoComplete="name" value={name} onChange={event => setName(event.target.value)} minLength={3} maxLength={100} required aria-invalid={!!errors.name}/></Field>
+        <Field id="settings-phone" label="Phone number" error={errors.phoneNumber}><Input id="settings-phone" type="tel" autoComplete="tel" value={phoneNumber} onChange={event => setPhoneNumber(event.target.value)} minLength={10} maxLength={24} aria-invalid={!!errors.phoneNumber}/></Field></div>
+        <Field id="settings-email" label="Email" hint={<>The email cannot be changed here yet. <Link href="/contact" className={textLink}>Write to us</Link> if you need another one.</>}><Input id="settings-email" type="email" value={profile?.email ?? user?.email ?? ""} readOnly disabled/></Field>
+        <Button type="submit" className="self-start" disabled={isFetching} loading={savingProfile}>Save details</Button></form></Panel>
+      <Panel title="Password" note="A new password signs you out on every device."><form onSubmit={savePassword} className="flex flex-col gap-4">
+        <Field id="settings-current" label="Password now"><PasswordInput id="settings-current" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required/></Field>
+        <div className="grid gap-4 sm:grid-cols-2"><Field id="settings-new" label="New password" hint="At least 8 characters, with a letter and a number" error={errors.newPassword}><PasswordInput id="settings-new" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} minLength={8} maxLength={128} required/></Field>
+          <Field id="settings-confirm" label="New password again"><PasswordInput id="settings-confirm" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required/></Field></div>
+        <Button type="submit" className="self-start" loading={savingPassword}>Change password</Button></form></Panel>
+      {blocked.length > 0 && <Panel title="Blocked people" note="They cannot write to you."><Rows className="*:py-3 *:first:pt-1 *:last:pb-0">{blocked.map(person => <li key={person._id} className="flex items-center justify-between gap-3 text-field font-medium text-ink">{person.name}
+        <Button type="button" variant="outline" disabled={unblocking} aria-label={`Unblock ${person.name}`} onClick={() => void unblock(person._id)}>Unblock</Button></li>)}</Rows></Panel>}
+    </>} side={<>
+      <Panel title="Emails and notices">{switches.map(([key, label]) => <Toggle key={key} label={label} checked={profile?.emailPreferences?.[key] !== false} disabled={waiting} onChange={on => void saveEmailPreference(key, on)} />)}<PushToggle /></Panel>
+      <Panel title="Your data"><p className="text-sm leading-relaxed text-ink-soft">A file with your account, profile, applications and messages.</p><Button type="button" variant="outline" className="w-full" loading={exporting} onClick={() => void downloadData()}>{!exporting && <Download />}Download my data</Button></Panel>
+      <Panel title="Delete account" className="border-danger/30"><p className="text-sm leading-relaxed text-ink-soft">You are signed out everywhere at once. After 30 days your data is erased. Employers keep the result of past applications.</p><Button type="button" variant="danger" className="w-full" onClick={() => setClosing(true)}><Trash2 />Delete my account</Button></Panel>
+    </>} />
+    <Dialog open={closing} onOpenChange={(open) => { setClosing(open); setDeletePassword(""); setDeleteConfirmation(""); setDeleteError(""); }}><DialogContent className="sm:max-w-md"><form onSubmit={removeAccount} className="grid gap-5">
+      <DialogHeader><DialogTitle>Delete your account?</DialogTitle><DialogDescription className="leading-6">You are signed out everywhere at once. After 30 days your personal data, files and messages are erased for good. Payment records stay where the law asks for it.</DialogDescription></DialogHeader>
+      {deleteError && <Notice tone="error">{deleteError}</Notice>}
+      <Field id="settings-delete-password" label="Your password"><PasswordInput id="settings-delete-password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} required/></Field>
+      <Field id="settings-delete-confirm" label="Type DELETE"><Input id="settings-delete-confirm" autoComplete="off" value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} required/></Field>
+      <DialogFooter className="gap-2.5"><Button type="button" variant="outline" onClick={() => setClosing(false)}>Keep my account</Button><Button type="submit" variant="destructive" loading={deleting} disabled={deleteConfirmation !== "DELETE"}>Delete my account</Button></DialogFooter></form></DialogContent></Dialog>
+  </div></WorkspaceShell>;
 }

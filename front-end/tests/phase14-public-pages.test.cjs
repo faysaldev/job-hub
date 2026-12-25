@@ -29,7 +29,7 @@ test("optional storage is used only after it is allowed", async () => {
 });
 test("the cookie policy names everything the site stores", () => {
   const files = fs.readdirSync(path.join(root, "src"), { recursive: true }).filter((file) => /\.tsx?$/.test(file) && /(local|session)Storage\.setItem/.test(read(`src/${file}`))).sort();
-  assert.deepEqual(files, ["components/skill-tests/TakeTest.tsx", "lib/consent.ts", "lib/jobDraft.ts", "lib/referral.ts"], "add new storage to app/cookie-policy/page.tsx, then here");
+  assert.deepEqual(files, ["components/skill-tests/TakeTest.tsx", "lib/consent.ts", "lib/getReady.ts", "lib/jobDraft.ts", "lib/referral.ts"], "add new storage to app/cookie-policy/page.tsx, then here");
 });
 test("every footer and sitemap address is a real page", async () => {
   const { FOOTER_LINKS, LEGAL_LINKS, SITE_LINKS } = await import("../src/lib/siteLinks.ts"), known = pages();

@@ -4,7 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import JobSeekerLayout from "@/src/components/JobSeeker/JobSeekerLayout";
-import { ListState, ui, PageHeader } from "@/src/components/layout/workspaceUi";
+import { BadgeCheck, RotateCcw, Timer } from "lucide-react";
+import { cn } from "@/lib/utils";
+import Logo from "@/src/components/common/Logo";
+import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
+import { ListState, PageHeader } from "@/src/components/layout/workspaceUi";
+import { Panel } from "@/src/components/public/blocks";
+import { RadioCards } from "@/src/components/ui/radio-cards";
+import { useRequireAccount } from "@/src/hooks/useRequireAccount";
+import { dayMonth } from "@/src/lib/dates";
 import { apiErrorMessage } from "@/src/lib/apiErrors";
 import { clock, clockOffset, secondsLeft } from "@/src/lib/skillTest";
 import { useGetAttemptQuery, useSubmitTestMutation, type TestAttempt } from "@/src/redux/features/skillTests/skillTestsApi";
@@ -20,6 +28,8 @@ function Running({ attempt, onDone }: { attempt: TestAttempt; onDone: (result: T
   const [answers, setAnswers] = useState(() => savedAnswers(attempt._id, questions.length));
   const [offset] = useState(() => clockOffset(attempt.now));
   const [left, setLeft] = useState(() => secondsLeft(attempt.dueAt!, offset));
+  // After a reload, go on with the first question that has no answer.
+  const [step, setStep] = useState(() => Math.max(0, answers.indexOf(null)));
   const [submit, { isLoading }] = useSubmitTestMutation();
   const sending = useRef(false);
   const choose = (question: number, option: number) => setAnswers((current) => {
@@ -40,30 +50,44 @@ function Running({ attempt, onDone }: { attempt: TestAttempt; onDone: (result: T
   // One automatic try when the time is up; the button stays for a lost connection.
   const autoSent = useRef(false);
   useEffect(() => { if (left > 0 || autoSent.current) return; autoSent.current = true; pendingConfirm()?.answer(false); void send(); }, [left, send]);
-  const missing = answers.filter((answer) => answer === null).length;
+  const missing = answers.filter((answer) => answer === null).length, last = questions.length - 1;
   const finish = async () => {
     if (left > 0 && missing && !await confirmAction({ title: "Finish without answering everything?", description: `${missing} ${missing === 1 ? "question has" : "questions have"} no answer.`, confirmLabel: "Finish test" })) return;
     void send();
   };
-  return <form onSubmit={(event) => { event.preventDefault(); void finish(); }} className="space-y-5">
-    <div className="sticky top-16 z-10 flex items-center justify-between rounded-2xl border border-line bg-white shadow-sm px-5 py-3 shadow-sm"><span className="text-sm text-ink-soft">{questions.length - missing} of {questions.length} answered</span>
-      <span role="timer" className={`text-lg font-semibold tabular-nums ${left < 60 ? "text-red-700" : "text-ink"}`}>{clock(left)}<span className="sr-only"> left</span></span></div>
+  const go = (to: number) => { setStep(to); window.scrollTo({ top: 0 }); };
+  const question = questions[step];
+  return <div className="jobhub-workspace flex min-h-screen flex-col bg-canvas">
+    <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line bg-white px-4 py-3.5 lg:px-9"><div className="flex items-center gap-4"><span className="max-sm:hidden"><Logo href="/job-seeker/tests" /></span><p className="text-base font-bold text-ink">{attempt.title}</p></div>
+      <div className="flex items-center gap-3"><Timer aria-hidden="true" className="size-5 text-brand" /><span role="timer" className={cn("text-xl font-bold tabular-nums", left < 60 ? "text-danger" : "text-ink")}>{clock(left)}<span className="sr-only"> left</span></span><Button variant="outline" loading={isLoading} onClick={() => void finish()}>Finish now</Button></div></header>
     <p className="sr-only" aria-live="assertive">{left === 60 ? "One minute left" : left === 0 ? "Time is up" : ""}</p>
-    {questions.map((question, index) => <fieldset key={index} className={ui.card} disabled={left === 0}><legend className="sr-only">Question {index + 1}</legend><p className="whitespace-pre-wrap font-medium text-ink">{index + 1}. {question.text}</p>
-      <div className="mt-3 space-y-2">{question.options.map((option, choice) => <label key={choice} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${answers[index] === choice ? "border-ink bg-brand-50" : "border-line hover:bg-gray-50"}`}>
-        <input type="radio" name={`question-${index}`} className="mt-0.5" checked={answers[index] === choice} onChange={() => choose(index, choice)} />{option}</label>)}</div></fieldset>)}
-    <Button disabled={isLoading}>{isLoading ? "Sending answers…" : "Finish test"}</Button></form>;
+    <main id="main-content" className="mx-auto flex w-full max-w-190 flex-1 flex-col gap-7 px-4 py-8 sm:py-12"><h1 className="sr-only">{attempt.title} test</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-field font-bold text-ink">Question {step + 1} of {questions.length}</p><p className="text-note text-ink-soft">Your answers are saved as you go</p></div>
+      <progress value={step + 1} max={questions.length} aria-label="Questions" className="jh-progress" />
+      <Panel as="div" className="p-5 sm:p-8"><RadioCards key={step} name={`question-${step}`} disabled={left === 0} legend={<span className="block pb-2 text-prose leading-[1.35] font-bold tracking-[-.015em] whitespace-pre-wrap text-ink sm:text-2xl sm:leading-[1.35]">{question?.text}</span>} value={answers[step] === null ? "" : String(answers[step])}
+        options={(question?.options || []).map((option, index) => ({ value: String(index), label: option }))} onChange={(value) => choose(step, Number(value))} /></Panel>
+      <div className="flex items-center justify-between gap-3"><Button variant="outline" disabled={!step} onClick={() => go(step - 1)}>Back</Button>{step < last ? <Button onClick={() => go(step + 1)}>Next question</Button> : <Button loading={isLoading} onClick={() => void finish()}>Finish test</Button>}</div>
+    </main></div>;
+}
+function Result({ attempt }: { attempt: TestAttempt }) {
+  const count = attempt.questionCount || 0, right = Math.round(((attempt.score || 0) / 100) * count), passed = attempt.status === "submitted" && attempt.passed, share = attempt.companyName || "The employer";
+  const [title, text] = attempt.status === "invited" ? ["Not started yet", "Start this test from the list of skill tests."]
+    : attempt.status === "expired" ? ["The time ran out", "Your answers did not arrive in time, so this test has no result."]
+    : [passed ? "You passed" : "Not this time", `${attempt.forCompany ? `${share} sees your result. ` : passed ? "The badge is on your profile now. " : ""}You had ${count ? `${right} of ${count} answers` : `${attempt.score}%`} right.${passed ? "" : ` ${attempt.passPercent}% was needed.`}${attempt.forCompany ? "" : ` Only you see this number.${!passed && attempt.retakeAt ? ` You can try again from ${dayMonth(attempt.retakeAt)}.` : ""}`}`];
+  const Icon = passed ? BadgeCheck : attempt.status === "submitted" ? RotateCcw : Timer;
+  return <section role="status" className="flex flex-col items-center gap-4.5 rounded-[calc(20px*var(--jh-corner))] border border-line bg-white px-5 py-14 text-center shadow-sm"><span className="grid size-23 place-items-center rounded-full bg-brand-100 text-brand"><Icon aria-hidden="true" strokeWidth={1.8} className="size-10" /></span>
+    <h2 className="text-section leading-[1.3] font-bold tracking-[-.015em] text-ink">{title}</h2><p className="max-w-120 text-prose leading-relaxed text-ink-soft">{text}</p>
+    <div className="flex flex-wrap justify-center gap-2.5">{passed && !attempt.forCompany && <Button asChild><Link href="/job-seeker/profile">See my profile</Link></Button>}<Button asChild variant={passed && !attempt.forCompany ? "outline" : "default"}><Link href="/job-seeker/tests">{attempt.status === "invited" ? "Open skill tests" : "Take another test"}</Link></Button></div></section>;
 }
 export default function TakeTest({ id }: { id: string }) {
+  const allowed = useRequireAccount("seeker");
+  return allowed ? <Test id={id} /> : <WorkspaceLoading />;
+}
+function Test({ id }: { id: string }) {
   const { data, isLoading, isError, refetch } = useGetAttemptQuery(id, { refetchOnMountOrArgChange: true });
   const [result, setResult] = useState<TestAttempt>();
   const attempt = result || data;
-  return <JobSeekerLayout><div className="max-w-3xl space-y-6 pb-12">
-    <PageHeader title={attempt?.title || "Skill test"} action={attempt?.status !== "active" && <Button asChild variant="outline"><Link href="/job-seeker/tests">All skill tests</Link></Button>} />
-    <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="this test" />
-    {attempt?.status === "active" && attempt.dueAt && <Running key={attempt._id} attempt={attempt} onDone={setResult} />}
-    {attempt && attempt.status !== "active" && <section className={ui.card} role="status">{attempt.status === "invited" ? <p className="text-sm text-ink">You have not started this test. Start it from the list of skill tests.</p> : attempt.status === "expired" ? <p className="text-sm text-ink">The time ran out before your answers arrived, so this test has no score.</p> : <>
-      <h2 className={ui.h2}>{attempt.passed ? "You passed" : "Not passed this time"}</h2><p className="mt-2 text-sm text-ink">You scored {attempt.score}%. {attempt.passPercent}% was needed.
-        {attempt.forCompany ? ` Your result has been shared with ${attempt.companyName || "the employer"}.` : attempt.passed ? ` Your ${attempt.skill} badge is now on your profile.` : attempt.retakeAt ? ` You can try again from ${new Date(attempt.retakeAt).toLocaleDateString()}. Nobody else sees this result.` : ""}</p></>}</section>}
-  </div></JobSeekerLayout>;
+  // A test fills the screen: no menu that leads away while the time runs.
+  if (attempt?.status === "active" && attempt.dueAt) return <Running key={attempt._id} attempt={attempt} onDone={setResult} />;
+  return <JobSeekerLayout><div className="flex flex-col gap-6"><PageHeader title={attempt?.title || "Skill test"} /><ListState loading={isLoading} error={isError} retry={() => void refetch()} what="this test" />{attempt && <Result attempt={attempt} />}</div></JobSeekerLayout>;
 }

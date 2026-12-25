@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Toggle } from "@/src/components/ui/toggle";
 import { currentSubscription, needsHomeScreen, pushSupported, subscribe, subscriptionBody } from "@/src/lib/push";
 import { useLazyGetPushKeyQuery, useRemovePushMutation, useSavePushMutation } from "@/src/redux/features/notifications/pushApi";
 
@@ -26,18 +27,16 @@ export default function PushToggle() {
         if (permission !== "granted") { setState(permission === "denied" ? "blocked" : "off"); return; }
         const subscription = await subscribe(await getKey().unwrap());
         await save(subscriptionBody(subscription)).unwrap();
-        setState("on"); toast.success("Notifications are on for this device");
+        setState("on"); toast.success("Notices are on for this device");
       } else {
         const subscription = await currentSubscription();
         if (subscription) { await remove(subscription.endpoint).unwrap(); await subscription.unsubscribe(); }
-        setState("off"); toast.success("Notifications are off for this device");
+        setState("off"); toast.success("Notices are off for this device");
       }
     } catch { toast.error("This device's notifications could not be changed. Please try again."); }
     finally { setBusy(false); }
   };
-  const help = state === "unsupported" ? (needsHomeScreen() ? "On iPhone and iPad, add JobHub to your Home Screen first, then open it from there." : "This browser cannot show notifications.") :
-    state === "blocked" ? "Notifications are blocked. Allow them for JobHub in your browser's site settings, then reload this page." : "Shown even when JobHub is closed. Applies to this device only.";
-  return <div className="text-sm text-ink"><label className="flex items-center gap-3"><input type="checkbox" className="size-4" checked={state === "on"} aria-describedby="push-help"
-    disabled={busy || !["on", "off"].includes(state)} onChange={(event) => void change(event.target.checked)} />Notify me on this device</label>
-    <p id="push-help" className="ml-7 mt-1 text-xs text-ink-soft">{help}</p></div>;
+  const help = state === "unsupported" ? (needsHomeScreen() ? "On iPhone and iPad, add JobHub to your Home Screen first, then open it from there." : "This browser cannot show notices.") :
+    state === "blocked" ? "Blocked in your browser. Allow them for JobHub in its site settings, then reload this page." : state === "on" ? "Shown even when JobHub is closed" : "Your browser will ask you first";
+  return <Toggle label="Notices on this device" note={help} checked={state === "on"} disabled={busy || !["on", "off"].includes(state)} onChange={(on) => void change(on)} />;
 }

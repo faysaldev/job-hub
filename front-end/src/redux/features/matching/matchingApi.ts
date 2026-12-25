@@ -22,7 +22,7 @@ export interface SalaryFilters { q?: string; category?: string; subcategory?: st
 
 const data = <T,>(response: { data: T }) => response.data;
 const matchingApi = baseApi.injectEndpoints({ endpoints: (builder) => ({
-  getRecommendedJobs: builder.query<{ needsSkills: boolean; jobs: RecommendedJob[]; pagination: Paging }, { page?: number; limit?: number }>({
+  getRecommendedJobs: builder.query<{ needsSkills: boolean; jobs: RecommendedJob[]; pagination: Paging }, { page?: number; limit?: number; sort?: "newest" }>({
     query: (params) => ({ url: "/job-seekers/recommended-jobs", params }), transformResponse: data,
     providesTags: ["jobSeekerProfile", "jobs", "applications"],
   }),

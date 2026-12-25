@@ -59,7 +59,7 @@ export const getSeeker = asyncHandler(async (req: Request, res: Response) => {
 
 export const getAllSeekers = asyncHandler(
   async (req: Request, res: Response) => {
-    const seekers = await getAllSeekersService(req.query);
+    const seekers = await getAllSeekersService(req.query, (req as ProtectedRequest).user);
 
     res.status(httpStatus.OK).json(
       response({
@@ -104,7 +104,7 @@ export const updateSeeker = asyncHandler(
 export const getSeekerById = asyncHandler(
   async (req: Request, res: Response) => {
     const { id } = req.params;
-    const seeker = await getSeekerService(id);
+    const seeker = await getSeekerService(id, (req as ProtectedRequest).user);
 
     if (!seeker) {
       throw new AppError("Seeker profile not found", httpStatus.NOT_FOUND);

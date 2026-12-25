@@ -12,7 +12,7 @@ import { useAuth } from "@/src/hooks/useAuth";
 import { useGetCompanyReviewsQuery, useGetMyReviewsQuery, type ReviewKind } from "@/src/redux/features/reviews/reviewsApi";
 import { DIFFICULTY_LABELS, monthLabel } from "./reviewLabels";
 import ReviewCard from "./ReviewCard";
-import ReviewForm from "./ReviewForm";
+import WriteReview from "./ReviewForm";
 
 export default function CompanyReviews({ companyId, companyName, kind, onKind }: { companyId: string; companyName: string; kind: ReviewKind; onKind: (kind: ReviewKind) => void }) {
   const { isJobSeeker, isAuthenticated, sessionChecked } = useAuth();
@@ -25,9 +25,9 @@ export default function CompanyReviews({ companyId, companyName, kind, onKind }:
   useEffect(() => { setPage(1); setWriting(false); }, [kind]);
   const reviews = data?.summary.reviews, interviews = data?.summary.interviews, about = kind === "review";
   const other = about ? interviews?.count : reviews?.count;
-  return <Panel id="reviews" className="scroll-mt-24" title={about ? "What people say" : "How interviews went"} action={isJobSeeker ? !writing && <Button type="button" variant="outline" onClick={() => setWriting(true)}>{existing ? "Edit yours" : about ? "Write a review" : "Share an interview"}</Button> :
+  return <Panel id="reviews" className="scroll-mt-24" title={about ? "What people say" : "How interviews went"} action={isJobSeeker ? <Button type="button" variant="outline" onClick={() => setWriting(true)}>{existing ? "Edit yours" : about ? "Write a review" : "Share an interview"}</Button> :
     !isAuthenticated && <Link className={buttonVariants({ variant: "outline" })} href={signInPath(`/company/${companyId}`)}>{about ? "Write a review" : "Share an interview"}</Link>}>
-    {writing && <ReviewForm key={`${kind}-${existing?._id}`} kind={kind} companyId={companyId} companyName={companyName} existing={existing} onDone={() => setWriting(false)} />}
+    {writing && <WriteReview kind={kind} company={{ _id: companyId, companyName }} onClose={() => setWriting(false)} />}
     <ListState loading={isLoading} error={isError} retry={() => void refetch()} what="reviews" />
     {data && <>
       {!about && !!interviews?.count && <p className="rounded-xl bg-gray-100 px-4 py-3.5 text-sm text-ink"><strong>{interviews.positivePercent}%</strong> had a good interview. Usual difficulty: <strong>{DIFFICULTY_LABELS[Math.round(interviews.difficulty || 3) - 1].toLowerCase()}</strong>.</p>}

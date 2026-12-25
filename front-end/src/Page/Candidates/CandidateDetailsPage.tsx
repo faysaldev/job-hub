@@ -25,7 +25,7 @@ export default function CandidateDetailsPage() {
   const params = useParams();
   const router = useRouter();
   const candidateId = params?.id as string;
-  const { isRecruiter, sessionChecked } = useAuth();
+  const { isRecruiter, sessionChecked, user } = useAuth();
   const { data: engagement, isError: engagementError } = useGetCandidateEngagementQuery(candidateId,
     { skip: !candidateId || !sessionChecked || !isRecruiter });
   const [updateEngagement, { isLoading: managing }] = useUpdateCandidateEngagementMutation();
@@ -54,6 +54,7 @@ export default function CandidateDetailsPage() {
 
   const links = [...SOCIAL_CONFIG.map((s) => ({ ...s, link: seeker.socialProfiles?.[s.key] })), { key: "portfolio", icon: Globe, label: "Portfolio", link: seeker.portfolio }].filter((s) => web(s.link));
   const start = seeker.availability && (seeker.availability === "immediately" ? "Can start now" : `Can start in ${seeker.availability.replace("-", " ")}`);
+  const own = !!user && String(seeker.userId?._id) === String(user._id);
   const name = seeker.userId?.name || "Name not shown", title = "font-bold wrap-break-word text-ink", note = "text-note text-ink-soft", text = "text-field whitespace-pre-line text-ink-soft";
   return (
     <div className="bg-canvas">
@@ -80,7 +81,7 @@ export default function CandidateDetailsPage() {
         {seeker.badges?.length > 0 && <Panel title="Badges"><ul className="space-y-3.5">{seeker.badges.map((badge: { skill: string; earnedAt?: string }) => <li key={badge.skill} className="flex items-center gap-3"><span className="grid size-11.5 shrink-0 place-items-center rounded-full bg-brand-100 text-brand"><BadgeCheck aria-hidden="true" className="size-6" strokeWidth={1.8} /></span><div className="min-w-0"><p className="text-field font-bold text-ink">{badge.skill}</p><p className={note}>Passed on JobHub{badge.earnedAt && ` in ${monthOf(badge.earnedAt)}`}</p></div></li>)}</ul></Panel>}
         {(seeker.experienceLevel || seeker.jobType) && <Panel title="Work details"><Pairs items={[["Level", LEVELS[seeker.experienceLevel]], ["Wants", PLACES[seeker.jobType]]]} /></Panel>}
         {links.length > 0 && <Panel title="Links"><ul>{links.map(({ key, icon: Icon, label, link }) => <li key={key}><a href={link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 text-field font-medium text-ink hover:text-brand"><Icon aria-hidden="true" className="size-4.5" />{label}<ExternalLink aria-hidden="true" className="ml-auto size-4 text-ink-soft" /></a></li>)}</ul></Panel>}
-        <p className="flex gap-2.5 rounded-xl bg-brand-100 px-4 py-3.5 text-sm leading-normal font-medium text-brand-700"><Lock aria-hidden="true" className="size-4.75 shrink-0" />{isRecruiter && engagementError ? "Join or create a company to save and message candidates." : isRecruiter && engagement?.canMessage ? "Your talent list is shared with your team. Applications to your jobs are kept separately." : `Email and phone show after ${name.split(" ")[0]} applies to one of your jobs.`}</p>
+        <p className="flex gap-2.5 rounded-xl bg-brand-100 px-4 py-3.5 text-sm leading-normal font-medium text-brand-700"><Lock aria-hidden="true" className="size-4.75 shrink-0" />{own ? seeker.privacy?.profileVisibility === "public" ? "This is your profile as others see it." : "This is your profile as employers would see it. It is private now, so only you can open this page." : isRecruiter && engagementError ? "Join or create a company to save and message candidates." : isRecruiter && engagement?.canMessage ? "Your talent list is shared with your team. Applications to your jobs are kept separately." : `Email and phone show after ${name.split(" ")[0]} applies to one of your jobs.`}</p>
       </>} /></div>
     </div>
   );

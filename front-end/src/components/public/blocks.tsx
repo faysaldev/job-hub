@@ -44,7 +44,7 @@ export const Pairs = ({ items }: { items: Pair[] }) => <dl className="flex flex-
 
 /** Figures share one card with lines between them, instead of a box each. */
 export const Strip = ({ items }: { items: Pair[] }) => <dl className="overflow-hidden rounded-2xl border border-line bg-line shadow-sm"><div className="-mr-px -mb-px grid grid-cols-2 gap-px sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">{items.filter(([, value]) => value).map(([name, value]) =>
-  <div key={name} className="flex flex-col gap-1 bg-white px-4 py-4 sm:px-6 sm:py-5"><dt className="text-note text-ink-soft">{name}</dt><dd className={`font-bold tracking-[-.02em] text-ink ${String(value).length > 7 ? "text-lg sm:text-window" : "text-2xl sm:text-3xl"}`}>{value}</dd></div>)}</div></dl>;
+  <div key={name} className="flex flex-col gap-1 bg-white max-sm:last:odd:col-span-2 px-4 py-4 sm:px-6 sm:py-5"><dt className="text-note text-ink-soft">{name}</dt><dd className={`font-bold tracking-[-.02em] text-ink ${String(value).length > 7 ? "text-lg sm:text-window" : "text-2xl sm:text-3xl"}`}>{value}</dd></div>)}</div></dl>;
 
 /** Amounts side by side as bars. The figure stands beside each one. */
 export const Bars = ({ items, max, marks }: { items: Array<{ name: string; value: number; text?: string }>; max: number; marks?: string }) => <dl aria-label={marks} className="flex flex-col gap-3 text-sm">{items.map(({ name, value, text }) =>
@@ -52,6 +52,6 @@ export const Bars = ({ items, max, marks }: { items: Array<{ name: string; value
 
 /** A picture with a name and one line below it. */
 export const Who = ({ picture, name, note, small, className }: { picture: ReactNode; name: ReactNode; note?: ReactNode; small?: boolean; className?: string }) =>
-  <div className={cn("flex min-w-0 items-center gap-3", className)}>{picture}<div className="min-w-0 flex-1"><p className={`truncate leading-normal font-bold text-ink ${small ? "text-sm" : "text-field"}`}>{name}</p>{note && <p className="truncate text-note text-ink-soft">{note}</p>}</div></div>;
+  <div className={cn("flex min-w-0 items-center gap-3", className)}>{picture}<div className="min-w-0 flex-1"><p className={`leading-normal wrap-break-word sm:truncate font-bold text-ink ${small ? "text-sm" : "text-field"}`}>{name}</p>{note && <p className="text-note wrap-break-word text-ink-soft sm:truncate">{note}</p>}</div></div>;
 
 export const textLink = "font-bold text-brand-700 underline-offset-4 hover:underline";

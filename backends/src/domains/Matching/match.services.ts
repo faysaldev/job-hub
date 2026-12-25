@@ -46,7 +46,10 @@ export const recommendedJobs = async (userId: string, query: Record<string, unkn
   const jobs = await Job.find({ ...publicJobFilter(), ...anySkill(seeker.skills), _id: { $nin: applied },
     author: { $nin: avoid }, createdBy: { $nin: avoid } })
     .select(JOB_FIELDS).sort({ publishedAt: -1, _id: -1 }).limit(POOL).lean<IJob[]>();
-  const { rows, pagination } = pageOf(ranked(jobs.map((job) => ({ job, match: matchScore(job, seeker) }))), query);
+  const fitting = ranked(jobs.map((job) => ({ job, match: matchScore(job, seeker) })));
+  // The jobs were read newest first, so this only has to undo the ranking.
+  if (query.sort === "newest") { const place = new Map(jobs.map((job, index) => [job, index])); fitting.sort((a, b) => place.get(a.job)! - place.get(b.job)!); }
+  const { rows, pagination } = pageOf(fitting, query);
   const shown = await Job.populate(rows.map((row) => row.job), { path: "company", select: "companyName companyLogo" });
   return { needsSkills: false, pagination,
     jobs: shown.map((job, index) => {
@@ -74,7 +77,7 @@ export const suggestedCandidates = async (jobId: string, actorId: string, query:
     Application.distinct("applicant", { job_id: job._id }),
     User.distinct("blockedUsers", { _id: { $in: team } }),
   ]);
-  const seekers = await Seeker.find({ "privacy.profileVisibility": "public", "privacy.searchable": true, ...anySkill(job.skills),
+  const seekers = await Seeker.find({ "privacy.profileVisibility": "public", "privacy.searchable": true, "privacy.hiddenFrom": { $ne: company._id }, ...anySkill(job.skills),
     userId: { $nin: [...applicants, ...blockedByTeam] } })
     .select(PUBLIC_SEEKER_FIELDS).sort({ updatedAt: -1, _id: -1 }).limit(POOL).lean<ISeeker[]>();
   const people = new Map((await User.find({ _id: { $in: seekers.map((row) => row.userId) }, ...activeSeeker, blockedUsers: { $nin: team } })

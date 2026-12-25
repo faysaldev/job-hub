@@ -58,7 +58,7 @@ const none = { applied: 0, inProgress: 0, hired: 0, closed: 0 };
 /** Numbers only: the referrer never learns which person is at which stage. */
 export const myReferrals = async (userId: string) => {
   const links = await ReferralLink.find({ referrerId: userId }).sort({ createdAt: -1 }).limit(200)
-    .populate({ path: "jobId", select: "title status isDeleted applicationDeadline", populate: { path: "company", select: "companyName" } }).lean();
+    .populate({ path: "jobId", select: "title status isDeleted applicationDeadline author companyId", populate: { path: "company", select: "companyName" } }).lean();
   const counts = new Map((await outcomes({ "referral.referrerId": new Types.ObjectId(userId) }, "$referral.linkId")).map(({ _id, ...row }) => [String(_id), row]));
   const open = new Set((await Job.distinct("_id", { _id: { $in: links.flatMap((link) => link.jobId ? [(link.jobId as unknown as { _id: Types.ObjectId })._id] : []) }, ...publicJobFilter() })).map(String));
   return links.map((link) => {

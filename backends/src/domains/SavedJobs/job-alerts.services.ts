@@ -1,6 +1,6 @@
 import Job from "../Jobs/job.model";
 import { knownSkillPatterns } from "../../lib/skills";
-import SavedSearch from "./savedsearch.model";
+import SavedSearch, { type ISavedSearch } from "./savedsearch.model";
 import { createNotification } from "../Notifications/notifications.service";
 import { escapeRegex } from "../../lib/query";
 import User from "../User/user.model";
@@ -10,6 +10,18 @@ import { publicJobFilter } from "../Jobs/job.lifecycle";
 export const jobLines = (jobs: { title?: string; location?: string }[]) =>
   jobs.map((job) => `- ${job.title}${job.location ? ` (${job.location})` : ""}`).join("\n");
 
+/** Open jobs that fit a saved search and were published after `since`. */
+export const searchFilter = (filters: Partial<ISavedSearch["filters"]> | undefined, since: Date, now = new Date()) => {
+  const match: Record<string, any> = { ...publicJobFilter(now), publishedAt: { $gt: since, $lte: now } };
+  if (filters?.q) match.$or = ["title", "description", "skills"].map((k) => ({
+    [k]: new RegExp(escapeRegex(filters.q), "i") }) as Record<string, unknown>)
+    .concat({ skills: { $in: knownSkillPatterns(filters.q) } });
+  if (filters?.location) match.location = new RegExp(escapeRegex(filters.location), "i");
+  if (filters?.category) match.category = filters.category;
+  if (filters?.type) match.type = filters.type;
+  if (filters?.locationType) match.locationType = filters.locationType;
+  return match;
+};
 /** Scheduled, resumable in-app and email alerts; never triggered from a public HTTP request. */
 export const runJobAlerts = async () => {
   let processed = 0, notifications = 0;
@@ -24,15 +36,7 @@ export const runJobAlerts = async () => {
     if (!claimed) continue;
     processed++;
     const since = search.lastCheckedAt || new Date(now.getTime() - interval);
-    const match: Record<string, any> = { ...publicJobFilter(now),
-      publishedAt: { $gt: since, $lte: now } };
-    if (search.filters?.q) match.$or = ["title", "description", "skills"].map((k) => ({
-      [k]: new RegExp(escapeRegex(search.filters.q), "i") }) as Record<string, unknown>)
-      .concat({ skills: { $in: knownSkillPatterns(search.filters.q) } });
-    if (search.filters?.location) match.location = new RegExp(escapeRegex(search.filters.location), "i");
-    if (search.filters?.category) match.category = search.filters.category;
-    if (search.filters?.type) match.type = search.filters.type;
-    if (search.filters?.locationType) match.locationType = search.filters.locationType;
+    const match = searchFilter(search.filters, since, now);
     try {
       const [jobs, user] = await Promise.all([Job.find(match).select("_id title author location").sort({ publishedAt: -1 }).limit(10).lean(),
         User.findOne({ _id: search.userId, role: "seeker", isDeleted: { $ne: true }, isEmailVerified: true }).select("_id").lean()]);

@@ -5,7 +5,7 @@ export interface SkillTestSummary { _id: string; title: string; skill: string; d
 export interface TestQuestionInput { text: string; options: string[]; correct: number }
 export interface SkillTestInput { title: string; skill: string; description?: string; questions: TestQuestionInput[]; questionsPerAttempt?: number; timeLimitMinutes: number; passPercent: number }
 export interface TestAttempt { _id: string; testId: string; title: string; skill: string; status: "invited" | "active" | "submitted" | "expired"; timeLimitMinutes: number; passPercent: number;
-  forCompany: boolean; companyName?: string; expiresAt?: string; startedAt?: string; dueAt?: string; submittedAt?: string; score?: number; passed?: boolean; createdAt: string; retakeAt?: string;
+  forCompany: boolean; questionCount?: number; companyName?: string; expiresAt?: string; startedAt?: string; dueAt?: string; submittedAt?: string; score?: number; passed?: boolean; createdAt: string; retakeAt?: string;
   /** The server's clock: the time left must not depend on this device's. */ now?: string; questions?: Array<{ text: string; options: string[] }> }
 export interface Badge { skill: string; testId: string; score?: number; earnedAt: string }
 export interface SendResult { results: Array<{ id: string; ok: boolean; error?: string }>; succeeded: number; failed: number }

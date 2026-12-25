@@ -9,6 +9,8 @@ import { companyForActor } from "../Company/company.access";
 import TalentOffer from "../Talent/talent.model";
 import Seeker from "../Seeker/seeker.model";
 import Message from "../Messages/message.model";
+import Company from "../Company/company.model";
+import CompanyMember from "../Company/company.member.model";
 
 /** Has this company moved an application from the candidate past "applied"? */
 const SCREENED = ["under_review", "shortlisted", "interview", "offer", "hired"] as const;
@@ -112,6 +114,27 @@ const deleteConversationService = async (id: string, userId: string) => {
 };
 /** Candidates share their email by applying; a recruiter's address is never shown to candidates. */
 const publicParticipant = ({ role, email, ...person }: any) => role === "seeker" ? { ...person, email } : person;
+/** For a candidate: which job and company each chat is about, and their application for it. */
+const aboutJobs = async (userId: string, conversations: Array<{ _id: Types.ObjectId; job_id?: Types.ObjectId; participants: unknown[] }>) => {
+  const other = (conv: { participants: unknown[] }) => (conv.participants as Array<{ _id: Types.ObjectId; role?: string } | null>).find((p) => p && String(p._id) !== userId);
+  const chats = conversations.filter((conv) => other(conv)?.role === "recruiter");
+  if (!chats.length) return new Map<string, object>();
+  const jobIds = chats.flatMap((conv) => conv.job_id ? [conv.job_id] : []), people = chats.map((conv) => other(conv)!._id);
+  const [jobs, applications, own, members] = await Promise.all([
+    Job.find({ _id: { $in: jobIds } }).select("title author companyId locationType salaryMin salaryMax salaryPeriod salaryCurrency").populate("company", "companyName companyLogo").lean(),
+    Application.find({ applicant: userId, job_id: { $in: jobIds } }).select("job_id status isWithdrawn viewedAt").lean(),
+    Company.find({ userId: { $in: people } }).select("userId companyName companyLogo").lean(),
+    CompanyMember.find({ userId: { $in: people }, status: "active" }).select("userId companyId").populate("companyId", "companyName companyLogo").lean(),
+  ]);
+  const jobById = new Map(jobs.map((job) => [String(job._id), job as typeof job & { company?: object }])), applied = new Map(applications.map((row) => [String(row.job_id), row]));
+  const companyOf = new Map<string, unknown>([...members.map((row) => [String(row.userId), row.companyId] as const), ...own.map(({ userId: owner, ...row }) => [String(owner), row] as const)]);
+  return new Map(chats.map((conv) => {
+    const job = jobById.get(String(conv.job_id)), application = applied.get(String(conv.job_id));
+    const { company, author: _author, companyId: _companyId, ...visible } = job || {} as NonNullable<typeof job>;
+    return [String(conv._id), { company: company || companyOf.get(String(other(conv)!._id)), ...(job ? { job: visible } : {}),
+      ...(application ? { application: { _id: application._id, status: application.status, isWithdrawn: application.isWithdrawn, viewedAt: application.viewedAt } } : {}) }];
+  }));
+};
 const getUserConversationsService = async (userId: string, limit = 100) => {
   assertId(userId, "user ID");
   const conversations = await Conversation.find({ participants: userId, hiddenFor: { $ne: userId } })
@@ -122,11 +145,12 @@ const getUserConversationsService = async (userId: string, limit = 100) => {
     { $group: { _id: "$conversationId", count: { $sum: 1 } } },
   ]);
   const counts = new Map(unread.map((row) => [String(row._id), row.count as number]));
+  const about = await aboutJobs(userId, conversations);
   return conversations.map((conv) => {
     const last = conv.lastMessage as any;
     return { ...conv, participants: conv.participants.filter((p: any) => p?._id && String(p._id) !== userId).map(publicParticipant),
       lastMessage: last ? (last.content || "Sent an attachment").slice(0, 120) : undefined,
-      lastMessageAt: last?.createdAt, lastMessageSenderId: last?.senderId, unreadCount: counts.get(String(conv._id)) || 0 };
+      lastMessageAt: last?.createdAt, lastMessageSenderId: last?.senderId, unreadCount: counts.get(String(conv._id)) || 0, about: about.get(String(conv._id)) };
   });
 };
 const findConversationByTwoUsers = (id1: string, id2: string) =>

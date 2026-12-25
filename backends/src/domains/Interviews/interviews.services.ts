@@ -78,7 +78,8 @@ const getInterviewsForUser = async (actor: string, role: "interviewer" | "interv
     }
   }
   const interviews = await Interview.find(query).populate("application_id", "status job_id applicant")
-    .populate("job_id", "title").sort({ date: -1, start_time: -1 }).limit(300).lean();
+    .populate(role === "interviewee" ? { path: "job_id", select: "title author companyId", populate: { path: "company", select: "companyName companyLogo" } } : { path: "job_id", select: "title" })
+    .sort({ date: -1, start_time: -1 }).limit(300).lean();
   // The cap keeps the newest 300; clients still receive them in calendar order.
   interviews.reverse();
   // Scorecards are private hiring feedback; never expose them to candidates.

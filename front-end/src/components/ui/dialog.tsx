@@ -88,6 +88,11 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** The bar at the bottom of a longer window. It stays in view while the window scrolls. For a window with 28 px (`sm:p-7`) around it. */
+function DialogBar({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="dialog-bar" className={cn("sticky -bottom-6 -mx-6 -mb-6 flex flex-wrap justify-between gap-2.5 border-t border-line bg-gray-50 px-6 py-4.5 sm:-bottom-7 sm:-mx-7 sm:-mb-7 sm:px-7", className)} {...props} />
+}
+
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -130,6 +135,7 @@ function DialogDescription({
 export {
   Dialog,
   DialogClose,
+  DialogBar,
   DialogContent,
   DialogDescription,
   DialogFooter,

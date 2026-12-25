@@ -2,7 +2,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const r=path.resolve(__dirname,'../src');const read=f=>fs.readFileSync(path.join(r,f),'utf8');
 test('Applicant sees server quote and can re-enter existing checkout',()=>{
   const apply=read('components/jobs/ApplyJobModal.tsx');
-  const applied=read('components/JobSeeker/AppliedJobs.tsx');
+  const applied=read('components/applications/HighlightButton.tsx');
   assert.match(apply,/useGetBoostOfferQuery/);
   assert.match(apply,/boostOffer\.priceCents \/ 100/);
   assert.match(apply,/boostSelected && !canBoost/);

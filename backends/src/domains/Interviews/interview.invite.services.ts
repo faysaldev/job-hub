@@ -69,7 +69,7 @@ export const createInvite = async (input: InviteInput, actor: string) => {
     try { await appService.updateApplicationStatus(String(application._id), actor, "interview"); }
     catch (error) { await Invite.deleteOne({ _id: invite._id }); throw error; }
   }
-  await createNotification({ title: `Choose a time for your ${job.title} interview`, link: "/job-seeker/interviews", sender: actor, receiver: application.applicant,
+  await createNotification({ title: `${company.companyName || "The hiring team"} offers ${slots.length} interview ${slots.length === 1 ? "time" : "times"} for ${job.title}`, link: `/job-seeker/interviews?choose=${application._id}`, sender: actor, receiver: application.applicant,
     email: { body: `${company.companyName || "The hiring team"} would like to interview you for "${job.title}".\n\nChoose the time that suits you best: ` +
       `${slots.length} ${slots.length === 1 ? "time is" : "times are"} open.${input.note ? `\n\n${input.note}` : ""}` } })
     .catch((error) => console.error("Interview invite notice failed", error));

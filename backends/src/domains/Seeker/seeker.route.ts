@@ -7,7 +7,7 @@ import {
   updateSeeker,
   getActivities,
 } from "./seeker.controller";
-import { authMiddleware, requireRoles } from "../../middlewares/auth.middleware";
+import { authMiddleware, optionalAuth, requireRoles } from "../../middlewares/auth.middleware";
 import validate from "../../middlewares/validation.middleware";
 import seekerValidation, { parseResumeValidation } from "./seeker.validation";
 import { asyncHandler } from "../../lib/errorsHandle";
@@ -38,7 +38,7 @@ router.post("/resume/parse", authMiddleware, requireRoles("seeker"), rateLimit(2
   asyncHandler(async (req: ProtectedRequest, res) => {
     res.json(response({ message: "Resume read", status: "OK", statusCode: 200, data: await suggestFromResume(req.user!._id, req.body.resume) }));
   }));
-router.get("/all", getAllSeekers); // Get all seekers
+router.get("/all", optionalAuth, getAllSeekers); // Get all seekers
 // Two compact actions for the company talent list. ATS stage actions stay on /applications/:id.
 router.get("/:id/engagement", authMiddleware, requireRoles("recruiter"), asyncHandler(async (req: ProtectedRequest, res) => {
   const data = await engagement.getCandidateEngagement(req.params.id, req.user!._id);
@@ -50,7 +50,7 @@ router.patch("/:id/engagement", authMiddleware, requireRoles("recruiter"), valid
   const data = await engagement.updateCandidateEngagement(req.params.id, req.user!._id, req.body.action);
   res.json(response({ message: "Candidate engagement updated", status: "OK", statusCode: 200, data }));
 }));
-router.get("/:id", getSeekerById); // Get seeker by ID
+router.get("/:id", optionalAuth, getSeekerById); // Get seeker by ID
 router.put(
   "/",
   authMiddleware,

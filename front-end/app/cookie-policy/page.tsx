@@ -9,6 +9,7 @@ const needed = [
   ["Sign in cookie", "Keeps you signed in. Pages cannot read it.", "30 days, or until you close the browser if you did not choose to stay signed in"],
   ["Account details", "Your name, role and picture, so that pages show your account at once.", "Until you sign out"],
   ["Job drafts", "A job you are writing, so that a closed tab does not lose it.", "Until you publish or discard it"],
+  ["Interview list", "What you ticked in the list that helps you get ready for an interview.", "Until you clear your browser"],
   ["Test answers", "Your answers during a skill test, in case the page reloads.", "Until the tab is closed"],
   ["This choice", "Remembers what you chose about cookies.", "Until you clear your browser"],
 ];

@@ -35,7 +35,8 @@ export interface ISeeker extends Document {
   userId: mongoose.Types.ObjectId;
   userLocation?: string;
   privacy?: { profileVisibility: "private" | "public"; searchable: boolean; allowContact: boolean;
-    /** Employers may send an offer to talk, without seeing who this is. */ openToOffers?: boolean };
+    /** Employers may send an offer to talk, without seeing who this is. */ openToOffers?: boolean;
+    /** Companies that never see this profile, unless this person applies to them. Not sent to anyone else. */ hiddenFrom?: mongoose.Types.ObjectId[] };
   /** Names this person to employers while they are anonymous. Never shown together with any other ID. */
   talentId?: string;
   preferences?: { jobTypes?: string[]; locations?: string[]; expectedSalaryMin?: number; expectedSalaryMax?: number;
@@ -103,7 +104,8 @@ const seekerSchema = new mongoose.Schema(
     userLocation: { type: String },
     privacy: { profileVisibility: { type: String, enum: ["private", "public"], default: "private" },
       searchable: { type: Boolean, default: false }, allowContact: { type: Boolean, default: false },
-      openToOffers: { type: Boolean, default: false } },
+      openToOffers: { type: Boolean, default: false },
+      hiddenFrom: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Company" }], default: undefined } },
     talentId: { type: String, select: false },
     preferences: { jobTypes: [{ type: String, enum: ["full-time", "part-time", "contract", "internship", "freelance"] }],
       locations: [{ type: String, maxlength: 120 }], expectedSalaryMin: { type: Number, min: 0 },

@@ -7,7 +7,7 @@ export interface OfferPay { salaryMin: number; salaryMax: number; currency: stri
 export interface TalentPerson { talentId: string; designation?: string; skills: string[]; experienceLevel?: string; totalExperience?: string; userLocation?: string; availability?: string; jobType?: string;
   badges: string[]; expectedPay?: { min: number; max?: number; currency: string }; match?: Match }
 export type OfferStatus = "sent" | "accepted" | "declined" | "expired" | "withdrawn";
-interface Offer extends OfferPay { _id: string; title: string; message: string; status: OfferStatus; createdAt: string; expiresAt: string; jobId?: { _id: string; title?: string } | null }
+interface Offer extends OfferPay { _id: string; title: string; message: string; status: OfferStatus; createdAt: string; expiresAt: string; answeredAt?: string; jobId?: { _id: string; title?: string; type?: string; location?: string; locationType?: string } | null }
 export interface SentOffer extends Offer { seen: { designation?: string; skills: string[] }; person?: { _id?: string; name: string; email?: string; image?: string; profileId?: string } }
 export interface ReceivedOffer extends Offer { companyId: { _id: string; companyName?: string; companyLogo?: string } | null }
 export interface MonthlyPlan { limit: number; used: number }

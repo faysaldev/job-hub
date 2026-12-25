@@ -9,7 +9,7 @@ import generalService from "./general.services";
 const getHeaderStats = asyncHandler(
   async (req: ProtectedRequest, res: Response) => {
     const userId = req.user?._id;
-    const stats = await generalService.getHeaderStats(userId as string);
+    const stats = await generalService.getHeaderStats(userId as string, req.user?.role);
 
     res.status(httpStatus.OK).json(
       response({

@@ -30,6 +30,8 @@ const createApplication = asyncHandler(async (req: ProtectedRequest, res: Respon
 });
 const getUserApplications = asyncHandler(async (req: ProtectedRequest, res: Response) =>
   success(res, "Applications retrieved", await service.getApplicationsByApplicant(req.user!._id)));
+const getOwnApplication = asyncHandler(async (req: ProtectedRequest, res: Response) =>
+  success(res, "Application retrieved", await service.getOwnApplication(req.params.applicationId, req.user!._id)));
 const getRecruiterApplications = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const { applications, pagination } = await service.getRecruiterApplications(req.user!._id, req.query, req.user!.role === "admin");
   // `data` stays a plain list for existing clients; paging details sit beside it.
@@ -53,4 +55,4 @@ const bulk = asyncHandler(async (req: ProtectedRequest, res: Response) => {
   const outcome = await bulkAction(req.user!._id, req.body);
   success(res, `${outcome.succeeded} of ${outcome.results.length} applications updated`, outcome);
 });
-export default { bulk, createApplication, getUserApplications, getRecruiterApplications, updateApplicationStatus, updateATS, deleteApplication };
+export default { getOwnApplication, bulk, createApplication, getUserApplications, getRecruiterApplications, updateApplicationStatus, updateATS, deleteApplication };

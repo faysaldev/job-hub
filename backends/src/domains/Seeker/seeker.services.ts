@@ -8,6 +8,8 @@ import { assertOwnedResume } from "../Asset/asset.services";
 import { AppError } from "../../lib/errors";
 import { isWebLink } from "../../lib/links";
 import { profileStrength } from "./profile-strength";
+import { companyOfViewer, isHiddenFrom, notHiddenFrom, type Viewer } from "./hidden-companies";
+import Company from "../Company/company.model";
 
 const assertSalaryRange = (preferences?: ISeeker["preferences"]) => {
   const { expectedSalaryMin: min, expectedSalaryMax: max } = preferences || {};
@@ -32,16 +34,19 @@ export const createSeekerService = async (
   return await seeker.save();
 };
 
-export const getSeekerService = async (id: string): Promise<ISeeker | null> => {
+export const getSeekerService = async (id: string, viewer?: Viewer): Promise<ISeeker | null> => {
   assertId(id);
-  // Public candidate pages do not reveal email, phone or resume URLs.
-  const seeker = await Seeker.findOne({ _id: id, "privacy.profileVisibility": "public" })
+  // Public candidate pages do not reveal email, phone or resume URLs. The owner may look at a private one, too.
+  const seeker = await Seeker.findOne({ _id: id, $or: [{ "privacy.profileVisibility": "public" }, ...(viewer ? [{ userId: viewer._id }] : [])] })
     .select("-resume -profileStrength -preferences -badges.score -privacy.openToOffers")
     .populate({ path: "userId", select: "name image role",
       match: { isDeleted: { $ne: true }, suspendedAt: { $exists: false }, isEmailVerified: true, role: "seeker" } });
   if (!seeker?.userId) return null;
+  const owner = String(seeker.userId._id);
+  if (viewer?._id !== owner && await isHiddenFrom({ userId: seeker.userId._id, privacy: seeker.privacy }, viewer, await companyOfViewer(viewer))) return null;
   // Profiles saved before links were validated may still hold unsafe ones.
   const profile = seeker.toObject();
+  delete profile.privacy?.hiddenFrom;
   if (!isWebLink(profile.portfolio)) delete profile.portfolio;
   for (const project of profile.recentProjects || []) if (!isWebLink(project.live_url)) delete project.live_url;
   for (const site of ["linkedin", "github", "twitter"] as const)
@@ -55,15 +60,15 @@ export const getSeekerByUserIdService = async (
   const seeker = await Seeker.findOne({ userId: new Types.ObjectId(userId) }).populate(
     "userId",
     "name email image role phoneNumber",
-  );
+  ).populate("privacy.hiddenFrom", "companyName companyLogo companyLocation");
   if (seeker) seeker.profileStrength = profileStrength(seeker, (seeker.userId as unknown as { image?: string })?.image);
   return seeker;
 };
 
 /** Stable count + page over only active, verified candidate accounts. */
-export const getAllSeekersService = async (query: any = {}) => {
+export const getAllSeekersService = async (query: any = {}, viewer?: Viewer) => {
   const { search, skills, location, experienceLevel, jobType, availability, totalExperience } = query;
-  const filters: any = { "privacy.profileVisibility": "public", "privacy.searchable": true };
+  const filters: any = { "privacy.profileVisibility": "public", "privacy.searchable": true, ...notHiddenFrom(viewer, await companyOfViewer(viewer)) };
   if (skills) {
     const names = Array.isArray(skills) ? skills : String(skills).split(",");
     const wanted = names.slice(0, 20).map((item: unknown) => String(item).trim()).filter(Boolean);
@@ -129,6 +134,8 @@ export const updateSeekerByUserIdService = async (
     const saved = await Seeker.findOne({ userId: new Types.ObjectId(userId) }).select("preferences").lean();
     assertSalaryRange({ ...saved?.preferences, ...preferences });
   }
+  if (privacy?.hiddenFrom?.length && await Company.countDocuments({ _id: { $in: privacy.hiddenFrom } }) !== privacy.hiddenFrom.length)
+    throw new AppError("One of these companies is no longer on JobHub. Reload the page and try again", 409);
   // Set nested settings one by one: a client that sends a single switch must not reset the others.
   const changes: Record<string, unknown> = { ...fields };
   const removeResume = !!fields.resume && !hasResume(fields.resume);

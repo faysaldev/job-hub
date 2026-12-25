@@ -80,7 +80,7 @@ export const setTestStatus = async (actor: Actor, id: string, status: ISkillTest
 
 /** What the person taking the test may see: never the right answers, and the questions only while it runs. */
 const ownView = (attempt: ITestAttempt) => ({ _id: attempt._id, testId: attempt.testId, title: attempt.title, skill: attempt.skill, status: attempt.status,
-  timeLimitMinutes: attempt.timeLimitMinutes, passPercent: attempt.passPercent, forCompany: !!attempt.companyId, expiresAt: attempt.expiresAt, startedAt: attempt.startedAt,
+  timeLimitMinutes: attempt.timeLimitMinutes, passPercent: attempt.passPercent, questionCount: attempt.questions?.length, forCompany: !!attempt.companyId, expiresAt: attempt.expiresAt, startedAt: attempt.startedAt,
   dueAt: attempt.dueAt, submittedAt: attempt.submittedAt, score: attempt.score, passed: attempt.passed, createdAt: attempt.createdAt,
   ...(attempt.status === "active" ? { now: new Date(), questions: attempt.questions.map(({ text, options }) => ({ text, options })) } : {}) });
 

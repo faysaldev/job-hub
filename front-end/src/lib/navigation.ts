@@ -37,7 +37,7 @@ export const WORKSPACES: Record<"seeker" | "recruiter" | "admin", { title: strin
     { href: "/job-seeker/applications", label: "Applied", icon: FileText },
     { href: "/job-seeker/messages", label: "Chats", icon: MessageSquare },
     { href: "/job-seeker/profile", label: "Profile", icon: UserRound },
-  ], search: { path: "/job", param: "s", label: "Search jobs" } },
+  ], search: { path: "/job", param: "s", label: "Search jobs, companies" } },
   recruiter: { title: "Recruiting", label: "Recruiter", groups: [
     { title: "Hiring", links: [
       { href: "/recruiter", label: "Overview", icon: LayoutDashboard },

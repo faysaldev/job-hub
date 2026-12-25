@@ -42,6 +42,8 @@ export interface DiscoveryPayload {
 export interface HeaderStats {
   unreadNotificationsCount: number;
   savedJobsCount: number;
+  /** What is still open, for the side menu of a candidate. */
+  menu?: { applications: number; interviews: number; messages: number; offers: number };
 }
 
 export interface CategoryStat {
@@ -63,9 +65,12 @@ export interface SeekerDashboardStats {
   resumeLink: string;
   applications: { total: number; thisWeek: number; hired: number; stages: StageCount[]; perWeek: DayCount[] };
   /** Only interviews that are still ahead. */
-  interviews: { total: number; next: Array<NextInterview & { job_id?: DashboardJob | null }> };
+  interviews: { total: number; next: Array<NextInterview & { application_id?: string; endAt?: string; interviewer?: { name?: string } | null; job_id?: DashboardJob | null }> };
   waiting: { interviewTimes: number; jobOffers: number; talkOffers: number; tests: number; messages: number };
-  recent: Array<{ _id: string; status: string; viewedAt?: string; createdAt: string; updatedAt: string; job_id?: DashboardJob | null }>;
+  recent: Array<{ _id: string; status: string; viewedAt?: string; createdAt: string; updatedAt: string; job_id?: DashboardJob | null; offer?: { status?: string; expiresAt?: string }; interviewAt?: string; chooseTime?: boolean }>;
+  waitingFor: Array<{ kind: "job-offer" | "interview-time" | "talk-offer" | "test"; id: string; company: string; title?: string; until?: string }>;
+  /** Saved jobs that can still be applied to, for less than two weeks. */
+  closing: Array<DashboardJob & { applicationDeadline: string }>;
 }
 
 export interface ContactFormData {
@@ -109,7 +114,7 @@ export const generalsApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: (response: ApiResponse<HeaderStats>) => response.data,
-      providesTags: ["notifications", "savedJobs"],
+      providesTags: ["notifications", "savedJobs", "applications", "interviews", "talent"],
     }),
 
     // Homepage data in one read instead of top-jobs + category-stats.

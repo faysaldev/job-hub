@@ -7,6 +7,7 @@ import InterviewInvite from "../Interviews/interview.invite.model";
 import Interview from "../Interviews/interviews.model";
 import Job from "../Jobs/job.model";
 import Message from "../Messages/message.model";
+import SavedJob from "../SavedJobs/savedjob.model";
 import Seeker, { ISeeker } from "../Seeker/seeker.model";
 import { TestAttempt } from "../SkillTests/skill-test.model";
 import TalentOffer from "../Talent/talent.model";
@@ -21,6 +22,14 @@ const live = { isWithdrawn: { $ne: true } };
 const upcoming = (now: Date): Match => ({ status: "scheduled", $or: [
   { endAt: { $gte: now } }, { endAt: { $exists: false }, startAt: { $gte: now } },
   { endAt: { $exists: false }, startAt: { $exists: false }, date: { $gte: new Date(now.getTime() - DAY) } }] });
+/** The numbers in a candidate's side menu: what is still open. */
+export const seekerMenuCounts = async (userId: string) => {
+  const now = new Date(), me = new Types.ObjectId(userId);
+  const [applications, interviews, messages, offers] = await Promise.all([
+    Application.countDocuments({ applicant: me, ...live, status: { $ne: "rejected" } }), Interview.countDocuments({ interviewee: me, ...upcoming(now) }),
+    unreadMessages(userId), TalentOffer.countDocuments({ userId: me, status: "sent", expiresAt: { $gt: now } })]);
+  return { applications, interviews, messages, offers };
+};
 const unreadMessages = (userId: string) => Message.countDocuments({ receiverId: userId, isRead: false });
 const stages = async (match: Match) =>
   (await Application.aggregate<{ _id: string; count: number }>([{ $match: match }, { $group: { _id: "$status", count: { $sum: 1 } } }]))
@@ -45,29 +54,50 @@ const profileGaps = (seeker: Partial<ISeeker> | null, image?: string | null) => 
 
 export const getSeekerDashboardStats = async (userId: string) => {
   const now = new Date(), me = new Types.ObjectId(userId), mine = { applicant: me, ...live };
-  const [seeker, account, byStage, perWeek, thisWeek, interviewCount, interviews, interviewTimes, jobOffers, talkOffers, tests, messages, recent] = await Promise.all([
+  const withCompany = { path: "job_id", select: "title company author companyId", populate: { path: "company", select: "companyName companyLogo" } };
+  const [seeker, account, byStage, perWeek, thisWeek, interviewCount, interviews, interviewTimes, jobOffers, talkOffers, tests, messages, latest, saved, applied] = await Promise.all([
     Seeker.findOne({ userId }).lean(), User.findById(userId).select("image").lean(),
     stages(mine), overTime(mine, now, 8, 7),
     Application.countDocuments({ ...mine, createdAt: { $gte: new Date(now.getTime() - 7 * DAY) } }),
     Interview.countDocuments({ interviewee: me, ...upcoming(now) }),
-    Interview.find({ interviewee: me, ...upcoming(now) }).sort({ startAt: 1, date: 1 }).limit(3).select("job_id date start_time timeZone startAt endAt type meet_link")
-      .populate({ path: "job_id", select: "title company author", populate: { path: "company", select: "companyName companyLogo" } }).lean(),
-    InterviewInvite.countDocuments({ interviewee: me, status: "open", expiresAt: { $gt: now } }),
-    Application.countDocuments({ ...mine, status: "offer", "offer.status": "sent", "offer.expiresAt": { $gt: now } }),
-    TalentOffer.countDocuments({ userId: me, status: "sent", expiresAt: { $gt: now } }),
-    TestAttempt.countDocuments({ userId: me, status: "invited", $or: [{ expiresAt: { $gt: now } }, { expiresAt: { $exists: false } }] }),
+    Interview.find({ interviewee: me, ...upcoming(now) }).sort({ startAt: 1, date: 1 }).limit(3).select("application_id job_id interviewer date start_time timeZone startAt endAt type meet_link")
+      .populate("interviewer", "name").populate(withCompany).lean(),
+    InterviewInvite.find({ interviewee: me, status: "open", expiresAt: { $gt: now } }).sort({ expiresAt: 1 }).select("application_id expiresAt job_id companyId").populate("job_id", "title").populate("companyId", "companyName").lean(),
+    Application.find({ ...mine, status: "offer", "offer.status": "sent", "offer.expiresAt": { $gt: now } }).sort({ "offer.expiresAt": 1 }).select("offer.expiresAt job_id").populate(withCompany).lean(),
+    TalentOffer.find({ userId: me, status: "sent", expiresAt: { $gt: now } }).sort({ expiresAt: 1 }).select("expiresAt companyId").populate("companyId", "companyName").lean(),
+    TestAttempt.find({ userId: me, status: "invited", $or: [{ expiresAt: { $gt: now } }, { expiresAt: { $exists: false } }] }).sort({ expiresAt: 1 }).select("title expiresAt companyId").populate("companyId", "companyName").lean(),
     unreadMessages(userId),
-    Application.find(mine).sort({ updatedAt: -1 }).limit(4).select("job_id status viewedAt createdAt updatedAt")
-      .populate({ path: "job_id", select: "title company author", populate: { path: "company", select: "companyName companyLogo" } }).lean(),
+    Application.find(mine).sort({ updatedAt: -1 }).limit(12).select("job_id status viewedAt createdAt updatedAt offer.status offer.expiresAt").populate(withCompany).lean(),
+    SavedJob.distinct("jobId", { userId }), Application.distinct("job_id", mine),
   ]);
+  // The ones that are still open come first.
+  const recent = [...latest.filter((row) => row.status !== "rejected"), ...latest.filter((row) => row.status === "rejected")].slice(0, 3);
+  const [closing, meetings] = await Promise.all([
+    Job.find({ $and: [publicJobFilter(now), { _id: { $in: saved, $nin: applied }, applicationDeadline: { $lte: new Date(now.getTime() + 14 * DAY) } }] })
+      .sort({ applicationDeadline: 1 }).limit(3).select("title applicationDeadline author companyId").populate("company", "companyName companyLogo").lean(),
+    Interview.find({ application_id: { $in: recent.map(({ _id }) => _id) }, ...upcoming(now) }).sort({ startAt: -1 }).select("application_id startAt date").lean(),
+  ]);
+  type Named = { companyName?: string } | null;
+  const nameOf = (company: unknown) => (company as Named)?.companyName || "An employer";
+  const jobOf = (job: unknown) => job as { title?: string; company?: Named } | null;
+  const next = new Map(meetings.map((row) => [String(row.application_id), row.startAt || row.date]));
+  const askedFor = new Set(interviewTimes.map((row) => String(row.application_id)));
   return {
     profileStrength: profileStrength(seeker as Partial<ISeeker> | null, account?.image),
     profileGaps: profileGaps(seeker as Partial<ISeeker> | null, account?.image),
     resumeLink: seeker?.resume?.resumeLink || "",
     applications: { total: byStage.reduce((sum, { count }) => sum + count, 0), thisWeek, hired: byStage.find(({ stage }) => stage === "hired")?.count || 0, stages: byStage, perWeek },
     interviews: { total: interviewCount, next: interviews },
-    waiting: { interviewTimes, jobOffers, talkOffers, tests, messages },
-    recent,
+    waiting: { interviewTimes: interviewTimes.length, jobOffers: jobOffers.length, talkOffers: talkOffers.length, tests: tests.length, messages },
+    /** The same, by name and with the last day to answer. */
+    waitingFor: [
+      ...jobOffers.map((row) => ({ kind: "job-offer", id: row._id, company: nameOf(jobOf(row.job_id)?.company), title: jobOf(row.job_id)?.title, until: row.offer?.expiresAt })),
+      ...interviewTimes.map((row) => ({ kind: "interview-time", id: row.application_id, company: nameOf(row.companyId), title: jobOf(row.job_id)?.title, until: row.expiresAt })),
+      ...talkOffers.map((row) => ({ kind: "talk-offer", id: row._id, company: nameOf(row.companyId), until: row.expiresAt })),
+      ...tests.map((row) => ({ kind: "test", id: row._id, company: nameOf(row.companyId), title: row.title, until: row.expiresAt })),
+    ].slice(0, 6),
+    recent: recent.map((row) => ({ ...row, interviewAt: next.get(String(row._id)), chooseTime: askedFor.has(String(row._id)) })),
+    closing,
   };
 };
 

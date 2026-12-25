@@ -1,6 +1,8 @@
 import { baseApi } from "@/src/redux/baseApi/baseApi";
 import { Application, ApplicationStatus } from "@/src/types";
 
+import type { StoryApplication } from "@/src/lib/applicationStory";
+import type { PaidJob } from "@/src/lib/jobPresentation";
 import type { ATSApplication } from "@/src/redux/features/hiring/hiringApi";
 export type ATSAction =
  | { action: "stage"; status: "under_review" | "shortlisted" | "interview" | "hired" | "rejected"; note?: string }
@@ -8,6 +10,17 @@ export type ATSAction =
  | { action: "note"; text: string }
  | { action: "offer"; salary: number; currency: string; expiresAt: string; message?: string }
  | { action: "offer-response"; decision: "accepted" | "declined" };
+export interface AppliedJob extends PaidJob { _id: string; title: string; type?: string; author?: string; location?: string; locationType?: string; status?: string; applicationDeadline?: string; category?: string; subcategory?: string;
+  company?: { _id: string; companyName?: string; companyLogo?: string; companySize?: string } | null }
+/** An application as its sender gets it. */
+export interface OwnApplication extends StoryApplication {
+  _id: string; job_id: AppliedJob | null; resume_url?: string; cover_letter?: string; employer_message?: string; boostPaymentStatus?: "none" | "pending" | "paid" | "refunded"; paid_amount?: number;
+  usualReply?: { medianHours: number } | null; screeningAnswers?: Array<{ questionId: string; question: string; type: string; answer: string | number | boolean }>;
+}
+export interface ApplicationPage extends Omit<OwnApplication, "offer"> {
+  resumeName?: string; resumeSize?: number; conversationId?: string; contactId?: string;
+  offer?: { salary: number; currency: string; message?: string; expiresAt: string; status: "sent" | "accepted" | "declined" | "expired"; sentAt: string; respondedAt?: string; sentBy?: { _id: string; name?: string; image?: string } | null };
+}
 const applicationsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // POST /applications - Apply to a job (Seeker)
@@ -31,13 +44,16 @@ const applicationsApi = baseApi.injectEndpoints({
     }),
 
     // GET /applications - Get user's applications
-    getUserApplications: builder.query<Application[], void>({
+    getUserApplications: builder.query<OwnApplication[], void>({
       query: () => ({
         url: "/applications",
         method: "GET",
       }),
-      transformResponse: (response: { data: Application[] }) => response.data,
+      transformResponse: (response: { data: OwnApplication[] }) => response.data,
       providesTags: ["applications"],
+    }),
+    getOwnApplication: builder.query<ApplicationPage, string>({
+      query: (id) => `/applications/${id}`, transformResponse: (response: { data: ApplicationPage }) => response.data, providesTags: ["applications"],
     }),
 
     // GET /applications/recruiter - Get recruiter's applications
@@ -96,6 +112,7 @@ export const {
   useMarkApplicationViewedMutation,
   useApplyToJobMutation,
   useGetUserApplicationsQuery,
+  useGetOwnApplicationQuery,
   useUpdateApplicationStatusMutation,
   useDeleteApplicationMutation,
   useGetRecruiterApplicationsQuery,

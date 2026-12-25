@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell, Plus, Search, X } from "lucide-react";
 import { Content as MenuPanel } from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
-import AccountMenu, { initials } from "@/src/components/common/AccountMenu";
+import AccountMenu from "@/src/components/common/AccountMenu";
+import Avatar from "@/src/components/common/Avatar";
 import Logo from "@/src/components/common/Logo";
 import { WorkspaceLoading } from "@/src/components/feedback/LoadingStates";
 import SideMenu from "@/src/components/layout/SideMenu";
@@ -30,7 +31,7 @@ export default function WorkspaceShell({ role, children }: { role: "recruiter" |
   const { title, label, groups, tabs, search } = WORKSPACES[role], dark = role === "admin", unread = stats?.unreadNotificationsCount ?? 0;
   const active = activeHref(pathname, tabs.map((tab) => tab.href));
   const menu = <>{role === "recruiter" && <Button asChild className="mb-4.5 w-full"><Link href="/recruiter/create-job"><Plus /> Post a job</Link></Button>}
-    <SideMenu groups={groups} dark={dark} counts={{ "/job/saved": stats?.savedJobsCount }} onNavigate={() => setOpen(false)} /></>;
+    <SideMenu groups={groups} dark={dark} counts={{ "/job/saved": stats?.savedJobsCount, "/job-seeker/applications": stats?.menu?.applications, "/job-seeker/interviews": stats?.menu?.interviews, "/job-seeker/messages": stats?.menu?.messages, "/job-seeker/offers": stats?.menu?.offers }} onNavigate={() => setOpen(false)} /></>;
   return (
     <div className="jobhub-workspace flex min-h-screen bg-canvas">
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
@@ -49,7 +50,7 @@ export default function WorkspaceShell({ role, children }: { role: "recruiter" |
             </Button>
             <span className="max-lg:hidden"><AccountMenu dashboard={homeFor(role)} dashboardLabel="Overview" /></span>
             <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild><button type="button" aria-label="Open the whole menu" className="grid size-11 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700 lg:hidden">{initials(user?.name)}</button></DialogTrigger>
+              <DialogTrigger asChild><button type="button" aria-label="Open the whole menu" className="cursor-pointer rounded-full lg:hidden"><Avatar name={user?.name} src={user?.image || undefined} className="size-11" /></button></DialogTrigger>
               <DialogPortal>
                 <DialogOverlay className="lg:hidden" />
                 <MenuPanel id="jh-workspace-nav" aria-describedby={undefined} className={cn("fixed inset-y-0 right-0 z-[75] w-72 max-w-[86vw] overflow-y-auto px-3.5 py-4 shadow-2xl duration-300 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right lg:hidden", dark ? "bg-ink" : "bg-white")}>

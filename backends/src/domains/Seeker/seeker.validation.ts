@@ -10,6 +10,11 @@ const choice = <const T extends readonly [string, ...string[]]>(values: T) =>
 const designation = z.string().trim().max(120, "Use 120 characters or fewer for your headline").optional();
 const aboutMe = z.string().trim().max(3000, "Use 3000 characters or fewer about yourself").optional();
 
+const privacy = z.object({ profileVisibility: z.enum(["private", "public"]), searchable: z.boolean(),
+  allowContact: z.boolean(), openToOffers: z.boolean(),
+  hiddenFrom: z.array(z.string().regex(/^[a-f0-9]{24}$/i, "Choose a company from the list")).max(50, "You can hide from up to 50 companies")
+    .transform((ids) => [...new Set(ids.map((id) => id.toLowerCase()))]) }).partial().optional();
+
 const workExperienceSchema = z.object({
   position: z.string().optional(),
   durationFrom: z.string().optional(),
@@ -48,8 +53,7 @@ const socialProfilesSchema = z.object({
 
 export const createSeekerValidation = z.object({
   userLocation: z.string().optional(),
-  privacy: z.object({ profileVisibility: z.enum(["private", "public"]), searchable: z.boolean(),
-    allowContact: z.boolean(), openToOffers: z.boolean() }).partial().optional(),
+  privacy,
   preferences: z.object({ jobTypes: z.array(z.enum(["full-time", "part-time", "contract", "internship", "freelance"])).max(5).optional(),
     locations: z.array(z.string().max(120)).max(12).optional(), expectedSalaryMin: z.number().finite().min(0).optional(),
     expectedSalaryMax: z.number().finite().min(0).optional(),
@@ -73,8 +77,7 @@ export const createSeekerValidation = z.object({
 
 export const updateSeekerValidation = z.object({
   userLocation: z.string().optional(),
-  privacy: z.object({ profileVisibility: z.enum(["private", "public"]), searchable: z.boolean(),
-    allowContact: z.boolean(), openToOffers: z.boolean() }).partial().optional(),
+  privacy,
   preferences: z.object({ jobTypes: z.array(z.enum(["full-time", "part-time", "contract", "internship", "freelance"])).max(5).optional(),
     locations: z.array(z.string().max(120)).max(12).optional(), expectedSalaryMin: z.number().finite().min(0).optional(),
     expectedSalaryMax: z.number().finite().min(0).optional(),

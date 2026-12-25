@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import JobSeekerInterviewsPage from "@/src/Page/JobSeeker/InterviewsPage";
 import { Metadata } from "next";
 
@@ -15,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <JobSeekerInterviewsPage />;
+  return <Suspense><JobSeekerInterviewsPage /></Suspense>;
 }

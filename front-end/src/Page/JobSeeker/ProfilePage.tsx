@@ -1,5 +1,5 @@
 "use client";
 import JobSeekerLayout from "@/src/components/JobSeeker/JobSeekerLayout";
-import JobSeekerProfile from "@/src/components/JobSeeker/JobSeekerProfile";
+import ProfileView from "@/src/components/JobSeeker/ProfileView";
 
-export default function SeekerProfilePage() { return <JobSeekerLayout><JobSeekerProfile /></JobSeekerLayout>; }
+export default function SeekerProfilePage() { return <JobSeekerLayout><ProfileView /></JobSeekerLayout>; }

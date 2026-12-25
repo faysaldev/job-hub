@@ -6,22 +6,24 @@ import Job from "../Jobs/job.model";
 import Notification from "../Notifications/notifications.model";
 import SavedJob from "../SavedJobs/savedjob.model";
 import Application from "../Applications/application.model";
-import { getRecruiterDashboardStats, getSeekerDashboardStats } from "./general.dashboards";
+import { getRecruiterDashboardStats, getSeekerDashboardStats, seekerMenuCounts } from "./general.dashboards";
 import Contact, { IContact } from "./contact.model";
 
-const getHeaderStats = async (userId: string) => {
-  const [unreadNotificationsCount, savedJobsCount] = await Promise.all([
+const getHeaderStats = async (userId: string, role?: string) => {
+  const [unreadNotificationsCount, savedJobsCount, menu] = await Promise.all([
     Notification.countDocuments({
       receiver: userId,
       isRead: false,
       isDeleted: false,
     }),
     SavedJob.countDocuments({ userId }),
+    role === "seeker" ? seekerMenuCounts(userId) : undefined,
   ]);
 
   return {
     unreadNotificationsCount,
     savedJobsCount,
+    ...(menu ? { menu } : {}),
   };
 };
 
