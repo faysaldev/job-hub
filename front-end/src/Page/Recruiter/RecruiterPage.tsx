@@ -33,7 +33,7 @@ function OpenJobs({ jobs, total }: { jobs: Data["jobs"]; total: number }) {
 function NewApplicants({ rows }: { rows: Data["applicants"]["newest"] }) {
   return <Panel title="New applicants" action={rows.length ? seeAll("/recruiter/applicants") : undefined}>{rows.length ? <Rows className="*:py-3.5">{rows.map((row) => { const name = row.applicant?.name || "Closed account"; return (
     <li key={row._id} className="flex flex-wrap items-center gap-x-2.5 gap-y-3"><Who className="flex-[1_1_220px]" picture={<Avatar name={name} src={row.applicant?.image} className="size-10.5" />} name={name} note={`${row.job_id?.title || "Removed job"}, ${pastDay(row.createdAt).replace(/^on /, "")}`} />
-      {row.match && <Badge variant="brand">{row.match.score}% fit</Badge>}<Button asChild variant="outline"><Link href={`/recruiter/applicants/${row._id}`} aria-label={`Read the application of ${name}`}>Read</Link></Button></li>); })}</Rows>
+      <div className="flex items-center gap-2.5">{row.match && <Badge variant="brand">{row.match.score}% fit</Badge>}<Button asChild variant="outline"><Link href={`/recruiter/applicants/${row._id}`} aria-label={`Read the application of ${name}`}>Read</Link></Button></div></li>); })}</Rows>
     : <p className={quiet}>New applicants appear here.</p>}</Panel>;
 }
 
@@ -41,7 +41,7 @@ function Next({ rows }: { rows: Data["interviews"]["next"] }) {
   const today = new Date().toDateString();
   return <Panel title="Today and next">{rows.length ? <Rows className="*:py-3.5">{rows.map((row) => {
     const start = new Date(row.startAt || row.date), hour = row.startAt ? clockTime(row.startAt) : row.start_time, name = row.interviewee?.name || "Candidate", link = safeLink(row.meet_link), now = start.toDateString() === today;
-    return <li key={row._id} className="flex flex-wrap items-center gap-x-3 gap-y-3"><time dateTime={start.toISOString()} className="w-13.5 shrink-0 text-lg leading-tight font-bold text-brand-700">{now ? hour : start.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: row.startAt ? undefined : "UTC" })}</time>
+    return <li key={row._id} className="flex flex-wrap items-center gap-x-3 gap-y-3"><time dateTime={start.toISOString()} className="min-w-13.5 shrink-0 whitespace-nowrap text-lg leading-tight font-bold text-brand-700">{now ? hour : start.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: row.startAt ? undefined : "UTC" })}</time>
       <div className="min-w-0 flex-[1_1_100px]"><p className="text-field leading-snug font-bold wrap-break-word text-ink">{name}</p><p className="text-note text-ink-soft">{now ? talkText(row) : `${hour}, ${talkText(row).toLowerCase()}`}</p></div>
       {link ? <Button asChild variant={now ? "default" : "outline"}><a href={link} target="_blank" rel="noopener noreferrer"><Video />Join<span className="sr-only"> the talk with {name}</span></a></Button>
         : <Button asChild variant="outline"><Link href={row.application_id ? `/recruiter/applicants/${row.application_id}` : "/recruiter/interview-schedule"} aria-label={`Open the talk with ${name}`}>Open</Link></Button>}</li>; })}</Rows>

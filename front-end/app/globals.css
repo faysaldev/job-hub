@@ -55,8 +55,11 @@ select:not([multiple]) {
 .skip-to-content:focus { transform: translateY(0); }
 
 /* Workspace tables */
-.jobhub-workspace table { width: 100%; border-collapse: collapse; }
-.jobhub-workspace th, .jobhub-workspace td { text-align: left; border-bottom: 1px solid var(--jh-line); }
+/* In the base layer, so that a cell can still ask for its own alignment. */
+@layer base {
+  .jobhub-workspace table { width: 100%; border-collapse: collapse; }
+  .jobhub-workspace :where(th, td) { text-align: left; border-bottom: 1px solid var(--jh-line); }
+}
 
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 @keyframes mark { from { transform: scaleX(0); } to { transform: none; } }

@@ -1,7 +1,7 @@
 "use client";
 import type { DayCount } from "@/src/lib/stages";
 
-const dayName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+const dayName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /** New items for each day or week. Point at a bar for its number; screen readers get a table. */
 export function TimeBars({ rows, label, weekly = false }: { rows: DayCount[]; label: string; weekly?: boolean }) {

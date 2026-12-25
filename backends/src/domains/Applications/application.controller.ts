@@ -15,7 +15,7 @@ const createApplication = asyncHandler(async (req: ProtectedRequest, res: Respon
   const { application, job } = await service.createApplication({ ...req.body, applicant: req.user!._id });
   // Side effects must not turn an already-saved application into a client-visible failure.
   await Promise.allSettled([
-    service.notifyNewApplication(job, req.user!._id),
+    service.notifyNewApplication(job, req.user!._id, application._id),
     notifyReferrer(application._id, "applied"),
     addActivityLogService(req.user!._id, `Applied for ${job.title}`),
   ]);

@@ -15,6 +15,8 @@ export const FOOTER_LINKS = [
 export const LEGAL_LINKS = [{ label: "Privacy", href: "/privacy-policy" }, { label: "Terms", href: "/terms-of-service" }, { label: "Cookies", href: "/cookie-policy" }];
 
 /** The most exact match only, so that "Saved jobs" does not also light up "Browse jobs". */
-export const activeHref = (pathname: string, hrefs: string[]) =>
-  hrefs.filter((href) => pathname === href || (!["/recruiter", "/job-seeker", "/admin"].includes(href) && pathname.startsWith(`${href}/`)))
+export const activeHref = (pathname: string, hrefs: string[]) => {
+  const here = pathname === "/recruiter/create-job" ? "/recruiter/jobs" : pathname;
+  return hrefs.filter((href) => here === href || (!["/recruiter", "/job-seeker", "/admin"].includes(href) && here.startsWith(`${href}/`)))
     .sort((a, b) => b.length - a.length)[0];
+};

@@ -129,9 +129,10 @@ function Thread({ chat, box, open, userId, role }: { chat: ReturnType<typeof use
       <Avatar name={person.name} src={person.image} className="size-10.5" />
       <div className="min-w-0 flex-1"><h2 className="truncate text-field font-bold text-ink">{person.name}</h2><p className="line-clamp-2 text-note text-ink-soft">{under}</p></div>
       {role === "recruiter" && <UseTemplate person={person.name} job={open.about?.job?.title || open.role} onPick={setText} />}
-      <Button variant="outline" size="icon" aria-label="Report this chat" onClick={() => setReporting(true)}><Flag /></Button>
+      {role !== "recruiter" && <Button variant="outline" size="icon" aria-label="Report this chat" onClick={() => setReporting(true)}><Flag /></Button>}
       <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label="More actions"><MoreVertical /></Button></DropdownMenuTrigger>
         <DropdownMenuContent align="end">{open.about?.application && <DropdownMenuItem asChild className="xl:hidden"><Link href={`/${role === "seeker" ? "job-seeker/applications" : "recruiter/applicants"}/${open.about.application._id}`}><FileText />See application</Link></DropdownMenuItem>}
+          {role === "recruiter" && <DropdownMenuItem onSelect={() => setReporting(true)}><Flag />Report this chat</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => void block()}><Ban />Block this person</DropdownMenuItem><DropdownMenuItem variant="destructive" onSelect={() => void drop()}><Trash2 />Delete conversation</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
     </header>
     {reporting && <ReportDialog title="Report this chat" note={`We read the report and look into it. ${firstName(person.name)} is not told who sent it.`} targetKind="user" targetId={person._id} onClose={() => setReporting(false)} />}

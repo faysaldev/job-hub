@@ -65,7 +65,8 @@ test('one application shows its story to its owner only, without the team\'s not
   const chats = await require('../../dist/domains/Conversations/conversations.services').default.getUserConversationsService(seeker.id);
   assert.equal(chats[0].about.company.companyName, 'Story Works'); assert.equal(String(chats[0].about.application._id), id); assert.equal(chats[0].about.job.title, 'Developer');
   const theirs = await require('../../dist/domains/Conversations/conversations.services').default.getUserConversationsService(owner.id);
-  assert.equal(theirs[0].about, undefined);
+  assert.equal(String(theirs[0].about.application._id), id); assert.equal(theirs[0].about.job.title, 'Developer');
+  assert.doesNotMatch(JSON.stringify([chats, theirs]), /secret/);
 });
 
 test('the overview names what is waiting and which saved jobs close soon', async () => {

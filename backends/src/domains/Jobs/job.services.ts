@@ -81,7 +81,7 @@ const getWorkspaceJobs = async (actorId: string, options: { status?: string; q?:
   else if (options.status) throw new AppError("Invalid job status", 400);
   const now = new Date();
   const [jobs, total, usage, { entitlement }, byStatus] = await Promise.all([
-    Job.find(query).select("title status isActive publishAt publishedAt applicationDeadline location type createdAt author companyId positions sponsoredUntil pendingDraft moderation.status bannerUrl viewCount salaryMin salaryMax salaryPeriod salaryCurrency")
+    Job.find(query).select("title status isActive publishAt publishedAt applicationDeadline location locationType type createdAt author companyId positions sponsoredUntil pendingDraft moderation.status bannerUrl viewCount salaryMin salaryMax salaryPeriod salaryCurrency")
       .sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Job.countDocuments(query), getUsage(company), currentEntitlement(String(company._id)),
     Job.aggregate<{ _id: string; count: number }>([{ $match: every }, { $group: { _id: { $ifNull: ["$status", "published"] }, count: { $sum: 1 } } }]),

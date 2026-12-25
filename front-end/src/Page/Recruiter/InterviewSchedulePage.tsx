@@ -57,8 +57,8 @@ function More({ row, onMove }: { row: Row; onMove: () => void }) {
 }
 function Slot({ row, today, by, onMove }: { row: Row; today?: boolean; by?: string; onMove: () => void }) {
   const link = safeLink(row.meet_link), day = new Date(start(row)), time = row.startAt ? clockTime(row.startAt) : row.start_time, near = when(row) - Date.now() < 7 * 86_400_000;
-  return <li className="flex flex-wrap items-center gap-x-4 gap-y-3"><time dateTime={day.toISOString()} className={`shrink-0 text-prose font-bold text-brand-700 ${today ? "w-13" : "w-24"}`}>{today ? time : `${near ? day.toLocaleDateString("en-GB", { weekday: "short" }) : day.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}`}</time>
-    <div className="min-w-0 flex-[1_1_220px]"><p className="text-field font-bold text-ink"><Link href={`/recruiter/applicants/${appOf(row)}`} className="hover:text-brand">{who(row)}</Link></p><p className="text-note text-ink-soft">{about(row)}. {row.job_id?.title}{by && `. With ${by}`}{!row.startAt && ` (${row.timeZone || "UTC"})`}</p></div>
+  return <li className="flex flex-wrap items-center gap-x-5 gap-y-3"><time dateTime={day.toISOString()} className="w-26 shrink-0 text-prose font-bold text-brand-700">{today ? time : `${near ? day.toLocaleDateString("en-GB", { weekday: "short" }) : day.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}`}</time>
+    <Who className="flex-[1_1_220px]" picture={<Face row={row} />} name={<Link href={`/recruiter/applicants/${appOf(row)}`} className="hover:text-brand">{who(row)}</Link>} note={`${about(row)}. ${row.job_id?.title || ""}${by ? `. With ${by}` : ""}${row.startAt ? "" : ` (${row.timeZone || "UTC"})`}`} />
     <div className="flex gap-2">{today && (link ? <Button asChild><a href={link} target="_blank" rel="noopener noreferrer"><Video />Join</a></Button> : <Button asChild variant="outline"><Link href={`/recruiter/applicants/${appOf(row)}`}>Open</Link></Button>)}<More row={row} onMove={onMove} /></div></li>;
 }
 function Move({ row, onClose }: { row: Row; onClose: () => void }) {

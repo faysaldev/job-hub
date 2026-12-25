@@ -50,10 +50,10 @@ const hiringTeam = async (job: { author: Types.ObjectId; companyId?: Types.Objec
   return [...new Set([String(job.author), ...members.flatMap((member) => member.userId ? [String(member.userId)] : [])])];
 };
 /** Whoever posted the job gets the email; the rest of the team is told in the app only. */
-const notifyNewApplication = async (job: { title?: string; author: Types.ObjectId; companyId?: Types.ObjectId; createdBy?: Types.ObjectId }, applicantId: string) => {
-  const team = await hiringTeam(job);
+const notifyNewApplication = async (job: { title?: string; author: Types.ObjectId; companyId?: Types.ObjectId; createdBy?: Types.ObjectId }, applicantId: string, applicationId: Types.ObjectId) => {
+  const [team, applicant] = await Promise.all([hiringTeam(job), User.findById(applicantId).select("name").lean()]);
   const poster = team.includes(String(job.createdBy)) ? String(job.createdBy) : String(job.author);
-  await Promise.all(team.map((userId) => notify(userId, applicantId, `New application for "${job.title}"`, { link: RECRUITER_LINK,
+  await Promise.all(team.map((userId) => notify(userId, applicantId, `${applicant?.name || "Somebody"} applied for ${job.title}`, { link: `${RECRUITER_LINK}/${applicationId}`,
     ...(userId === poster ? { email: `A candidate has applied for "${job.title}".` } : {}) })));
 };
 
@@ -286,9 +286,9 @@ const atsAction = async (id: string, actorId: string, role: string, body: any) =
     await syncConversation(application, next);
     if (next === "rejected") await closeOpenInterviews(application._id, actorId, "the candidate declined the offer");
     const job = await Job.findById(application.job_id).select("author title");
-    const recipients = [...new Set([job?.author, application.offer?.sentBy].filter(Boolean).map(String))];
-    await Promise.all(recipients.map((id) => notify(id, actorId, `Candidate ${decision} the offer for ${job?.title || "a job"}`,
-      { link: RECRUITER_LINK, email: `The candidate has ${decision} your offer for "${job?.title || "a job"}".` })));
+    const recipients = [...new Set([job?.author, application.offer?.sentBy].filter(Boolean).map(String))], person = await User.findById(actorId).select("name").lean();
+    await Promise.all(recipients.map((to) => notify(to, actorId, `${person?.name || "The candidate"} ${decision} your offer for ${job?.title || "a job"}`,
+      { link: `${RECRUITER_LINK}/${id}`, email: `The candidate has ${decision} your offer for "${job?.title || "a job"}".` })));
     return updated;
   }
   if (role !== "recruiter" && role !== "admin") throw new AppError("Recruiter access required", 403);
@@ -366,7 +366,7 @@ const expireOffers = async (now = new Date()) => {
     await notify(String(application.applicant), String(job.author), `Your offer for ${job.title} has expired`, { link: applicationLink(_id) });
     const recipients = [...new Set([job.author, application.offer?.sentBy].filter(Boolean).map(String))];
     await Promise.all(recipients.map((id) => notify(id, String(application.applicant), `Offer for ${job.title} expired without an answer`,
-      { link: RECRUITER_LINK, email: `Your offer for "${job.title}" expired without an answer. You can send a new one from the applicants page.` })));
+      { link: `${RECRUITER_LINK}/${_id}`, email: `Your offer for "${job.title}" expired without an answer. You can send a new one from the applicants page.` })));
   }
   return expired;
 };
